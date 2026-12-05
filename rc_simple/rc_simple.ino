@@ -3,16 +3,21 @@
 //
 // A mode (A/a):                          D mode (D/d):
 //   t =   0 ms  cycle start                t =   0 ms  cycle start
+//   t =  10 ms  HOLDL  (U7 GPB0) LOW       t =  10 ms  HOLDL  (U7 GPB0) LOW
+//   t =  45 ms  HOLDL  HIGH                t =  45 ms  HOLDL  HIGH
 //   t =  50 ms  A7..A0 (U3 GPB) = VAL      t =  50 ms  D7..D0 (U2 GPB) = VAL
 //   t = 100 ms  A_2_R  (U7 GPB5) HIGH      t = 100 ms  D_2_RL (U7 GPB1) HIGH
 //   t = 150 ms  OBSERVE U3 GPA (ABUS)      t = 150 ms  OBSERVE U2 GPA (DBUS)
 //   t = 200 ms  A_2_R  LOW                 t = 200 ms  D_2_RL LOW
+//   t = 250 ms  A7..A0 = 0x00              t = 250 ms  D7..D0 = 0x00
 //   t = 300 ms  cycle end                  t = 300 ms  cycle end
 // E mode (E/e): same as D mode (VAL on D7..D0, OBSERVE U2 GPA), but pulses
-//   D_2_RH (U7 GPB3) instead of D_2_RL.
+//   D_2_RH (U7 GPB3) instead of D_2_RL, and does not pulse HOLDL.
+// HOLDL is active LOW: idle HIGH; LOW cuts the hold supply so the relays
+// release. It is pulsed LOW 10..45 ms, before VAL is loaded (clear, then load).
 // GPA is bit-flipped on both chips (GPA0 = bit 7 .. GPA7 = bit 0).
 // The bus not in use is held at 0x00; only the active mode's strobe pulses.
-// VAL stays on the lines until the next cycle.
+// VAL is on the lines only from 50 to 250 ms; the variable keeps it for SPACE / '/'.
 // SPACE = next value, / = same value again, 0 = restart at 0, F/f = 0xFF,
 // A/a, D/d, E/e = switch to that mode (reruns the same value).
 // Serial and the SSD1306 OLED show XX-YY: XX = VAL sent, YY = bus watched.
@@ -36,6 +41,7 @@ const int D0_PIN = 8;     // pins 8..15 = GPB0..GPB7 on U2 (D0..D7)
 const int D_2_RL = 9;     // pin 9  = GPB1 on U7 (was ENL)
 const int D_2_RH = 11;    // pin 11 = GPB3 on U7 (was ENH)
 const int A_2_R  = 13;    // pin 13 = GPB5 on U7 (was ENHL)
+const int HOLDL  = 8;     // pin 8  = GPB0 on U7 (was D_LDL), active LOW: idle HIGH
 
 char mode = 'A';          // 'A' (boot), 'D' or 'E'
 uint8_t val = 0;          // first pass 0, then +1 each pass up to 255
@@ -99,6 +105,8 @@ void setup() {
   U7.digitalWrite(D_2_RL, LOW);
   U7.pinMode(D_2_RH, OUTPUT);
   U7.digitalWrite(D_2_RH, LOW);
+  U7.digitalWrite(HOLDL, HIGH);       // set HIGH before enabling so it never glitches LOW
+  U7.pinMode(HOLDL, OUTPUT);
 }
 
 void loop() {
@@ -107,6 +115,12 @@ void loop() {
   int strobe = mode == 'A' ? A_2_R : mode == 'D' ? D_2_RL : D_2_RH;
 
   unsigned long t0 = millis();
+  if (mode != 'E') {                  // HOLDL pulse in A and D modes only
+    waitUntil(t0, 10);
+    U7.digitalWrite(HOLDL, LOW);      // t = 10 ms: cut hold, release relays
+    waitUntil(t0, 45);
+    U7.digitalWrite(HOLDL, HIGH);     // t = 45 ms: hold back on, before VAL
+  }
   waitUntil(t0, 50);
   bus.writeGPIOB(val);                // t = 50 ms: apply VAL
   waitUntil(t0, 100);
@@ -115,7 +129,9 @@ void loop() {
   seen = flip8(bus.readGPIOA());      // t = 150 ms: OBSERVE the bus
   waitUntil(t0, 200);
   U7.digitalWrite(strobe, LOW);       // t = 200 ms: strobe LOW
-  waitUntil(t0, 300);                 // t = 300 ms: end of cycle
+  waitUntil(t0, 250);
+  bus.writeGPIOB(0);                  // t = 250 ms: drive 0x00 (val kept for next step)
+  waitUntil(t0, 300);               // t = 300 ms: end of cycle
 
   Serial.printf("%c: SENT-WATCHED = %02X-%02X%s\n", mode,
                 val, seen, val == seen ? "" : "  <-- MISMATCH");
