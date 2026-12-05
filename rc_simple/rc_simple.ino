@@ -31,6 +31,10 @@
 // The four paths AA, AD, DA, DD get 25 runs each, in shuffled order.
 // Every run is checked (read == written); a summary lists fails per path and
 // per bit (missing = should be 1, read 0; extra = should be 0, read 1).
+// On a FAIL it retries: read again on the same bus, read on the other bus,
+// then write the same value again and read on the same read bus; each step
+// prints PASS/FAIL and the summary counts how many fails each step fixed.
+// Pass/fail and the bit counts use the first read only.
 // OLED shows VV-RR and "T<n> F<fails>", then PASS/FAIL. Any key aborts.
 
 #include <Wire.h>
@@ -171,6 +175,7 @@ void randomTest() {
   int runs[4] = {0}, fails[4] = {0};
   int missing[8] = {0}, extra[8] = {0};
   int pass = 0, echoBad = 0, done = 0;
+  int reSame = 0, reOther = 0, reWrite = 0;   // fails that PASS on each retry step
   char top[8], bottom[12];
 
   while (Serial.available()) Serial.read();   // drop the 'T' and anything after it
@@ -204,7 +209,25 @@ void randomTest() {
     if (echo != v) Serial.printf(" (bus %02X!)", echo);
     Serial.printf("  R=%c %02X  ", rb, r);
     if (r == v) Serial.println("OK");
-    else Serial.printf("FAIL  missing %02X  extra %02X\n", miss, ext);
+    else {
+      Serial.printf("FAIL  missing %02X  extra %02X\n", miss, ext);
+      // Retry steps, in order, each checked against v:
+      //   1. read again on the same bus   (register unchanged?)
+      //   2. read on the other bus        (bus-side read problem?)
+      //   3. write v again on the same write bus, then read on the read bus
+      char ob = rb == 'A' ? 'D' : 'A';
+      uint8_t r2 = runCycle(rb, 0, false);
+      uint8_t r3 = runCycle(ob, 0, false);
+      runCycle(wb, v, true);
+      uint8_t r4 = runCycle(rb, 0, false);
+      if (r2 == v) reSame++;
+      if (r3 == v) reOther++;
+      if (r4 == v) reWrite++;
+      Serial.printf("        reread %c %02X %s   other %c %02X %s   rewrite %c->%c %02X %s\n",
+                    rb, r2, r2 == v ? "PASS" : "FAIL",
+                    ob, r3, r3 == v ? "PASS" : "FAIL",
+                    wb, rb, r4, r4 == v ? "PASS" : "FAIL");
+    }
 
     sprintf(top, "%02X-%02X", v, r);
     snprintf(bottom, sizeof bottom, "T%d F%d", i + 1, done - pass);
@@ -214,6 +237,11 @@ void randomTest() {
   Serial.printf("\nT done: %d/%d passed", pass, done);
   if (echoBad) Serial.printf(", %d write echoes wrong", echoBad);
   Serial.println();
+  if (done > pass) {
+    int f = done - pass;
+    Serial.printf("  of %d fails, PASS on: reread same bus %d, other bus %d, rewrite %d\n",
+                  f, reSame, reOther, reWrite);
+  }
   Serial.print("  path fails:");
   for (int p = 0; p < 4; p++) Serial.printf("  %s %d/%d", pathName[p], fails[p], runs[p]);
   Serial.println();
