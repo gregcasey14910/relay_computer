@@ -20,7 +20,7 @@
 // GPA is bit-flipped on both chips (GPA0 = bit 7 .. GPA7 = bit 0).
 // The bus not in use is held at 0x00; only the active mode's strobe pulses.
 // VAL is on the lines only from 50 to 150+S ms; the variable keeps it for SPACE / '/'.
-// SPACE = next value, / = same value again, 0 = restart at 0, F/f = 0xFF,
+// SPACE = next value (+0x10: 00,10,20,...,F0), / = same value again, 0 = restart at 0, F/f = 0xFF,
 // A/a, D/d, E/e = switch to that mode (reruns the same value).
 // Serial and the SSD1306 OLED show XX-YY: XX = VAL sent, YY = bus watched.
 
@@ -46,7 +46,7 @@ const int A_2_R  = 13;    // pin 13 = GPB5 on U7 (was ENHL)
 const int HOLDL  = 8;     // pin 8  = GPB0 on U7 (was D_LDL), active LOW: idle HIGH
 
 char mode = 'A';          // 'A' (boot), 'D' or 'E'
-uint8_t val = 0;          // first pass 0, then +1 each pass up to 255
+uint8_t val = 0;          // first pass 0, then +0x10 each pass (00,10,...,F0)
 uint8_t seen = 0;         // bus value watched on GPA at the strobe midpoint
 unsigned long strobeMs = 100;  // strobe length; + / - adjust in 50 ms steps (50..2000)
 
@@ -148,7 +148,7 @@ void loop() {
   Serial.println("Press SPACE for next, / to repeat, 0 to reset, F for 0xFF, A, D or E for mode, + / - strobe");
   while (true) {
     int c = Serial.read();
-    if (c == ' ') { val++; break; }   // 0,1,...,255 then wraps back to 0
+    if (c == ' ') { val += 0x10; break; }  // upper nibble: 00,10,...,F0 then wraps to 00
     if (c == '0') { val = 0; break; }
     if (c == '/') break;              // same VAL again
     if ((c == '+' || c == '=') && strobeMs < 2000) {  // longer strobe (no cycle run)
