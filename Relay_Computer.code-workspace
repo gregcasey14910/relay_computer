@@ -1,0 +1,18 @@
+{
+  "folders": [
+    { "name": "Relay_Computer (all)", "path": "." },
+    { "path": "rc_simple" },
+    { "path": "RC_Test" },
+    { "path": "RC_Diag" },
+    { "path": "Master" },
+    { "path": "CYD_MONITOR" },
+    { "path": "alu" },
+    { "path": "Reg_A" },
+    { "path": "Reg_B" },
+    { "path": "Reg_C" },
+    { "path": "Reg_D" },
+    { "path": "RC_REG_ESP32C3" },
+    { "path": "discover_mac" }
+  ],
+  "settings": {}
+}
