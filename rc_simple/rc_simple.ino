@@ -23,6 +23,15 @@
 // SPACE = next value (+0x10: 00,10,20,...,F0), / = same value again, 0 = restart at 0, F/f = 0xFF,
 // A/a, D/d, E/e = switch to that mode (reruns the same value).
 // Serial and the SSD1306 OLED show XX-YY: XX = VAL sent, YY = bus watched.
+//
+// T/t = random test: 100 random values 00..FF. Each is written on a random bus
+// (A or D, normal cycle with HOLDL release), then read back on a random bus
+// (A or D) with a read cycle: no HOLDL pulse, MCP drives 0x00, strobe on, so
+// the held R relays drive the bus through the MUX and GPA reads the register.
+// The four paths AA, AD, DA, DD get 25 runs each, in shuffled order.
+// Every run is checked (read == written); a summary lists fails per path and
+// per bit (missing = should be 1, read 0; extra = should be 0, read 1).
+// OLED shows VV-RR and "T<n> F<fails>", then PASS/FAIL. Any key aborts.
 
 #include <Wire.h>
 #include <Adafruit_MCP23X17.h>
@@ -64,23 +73,27 @@ void waitUntil(unsigned long start, unsigned long ms) {
   while (millis() - start < ms) { }
 }
 
-// Show "XX-YY" (sent-watched) on the OLED, 5 x 24 = 120 wide, centered
+// OLED: 'top' in large text (24 px per char, up to 5 chars), 'bottom' in
+// smaller text (12 px per char, up to 10 chars), both centered
+void showScreen(const char *top, const char *bottom) {
+  display.clearDisplay();
+  display.setTextSize(4);             // 24 x 32 pixels per character
+  display.setCursor((SCREEN_WIDTH - 24 * strlen(top)) / 2, 8);   // rows 8..39
+  display.print(top);
+  display.setTextSize(2);             // 12 x 16 pixels per character
+  display.setCursor((SCREEN_WIDTH - 12 * strlen(bottom)) / 2, SCREEN_HEIGHT - 16);  // rows 48..63
+  display.print(bottom);
+  display.display();
+}
+
+// Show "XX-YY" (sent-watched), with the mode and strobe length below
 void showResult() {
   char buf[6];
   sprintf(buf, "%02X-%02X", val, seen);
-  display.clearDisplay();
-  display.setCursor((SCREEN_WIDTH - 120) / 2, 8);   // rows 8..39
-  display.print(buf);
-
-  // Mode at the bottom in smaller text: 12 px per char, centered
   char label[12];             // e.g. "DL 500ms": mode and strobe length
   snprintf(label, sizeof label, "%s %lums",
            mode == 'A' ? "A" : mode == 'D' ? "DL" : "DU", strobeMs);
-  display.setTextSize(2);             // 12 x 16 pixels per character
-  display.setCursor((SCREEN_WIDTH - 12 * strlen(label)) / 2, SCREEN_HEIGHT - 16);  // rows 48..63
-  display.print(label);
-  display.setTextSize(4);
-  display.display();
+  showScreen(buf, label);
 }
 
 void setup() {
@@ -114,38 +127,117 @@ void setup() {
   U7.pinMode(HOLDL, OUTPUT);
 }
 
-void loop() {
-  // Pick the chip and strobe for this mode; the other bus stays at 0x00
-  Adafruit_MCP23X17 &bus = mode == 'A' ? U3 : U2;
-  int strobe = mode == 'A' ? A_2_R : mode == 'D' ? D_2_RL : D_2_RH;
+// One cycle on bus m ('A', 'D' or 'E'); returns the bus value watched at the
+// strobe midpoint.
+//   Write: release = true,  value = VAL -> cut hold, then load VAL.
+//   Read:  release = false, value = 0   -> hold kept, MCP drives 0x00, the MUX
+//          connects the held R relays to the bus, so GPA sees the register.
+uint8_t runCycle(char m, uint8_t value, bool release) {
+  Adafruit_MCP23X17 &bus = m == 'A' ? U3 : U2;
+  Adafruit_MCP23X17 &other = m == 'A' ? U2 : U3;
+  int strobe = m == 'A' ? A_2_R : m == 'D' ? D_2_RL : D_2_RH;
+  other.writeGPIOB(0);                // the bus not in use stays at 0x00
 
   unsigned long t0 = millis();
-  if (mode != 'E') {                  // HOLDL pulse in A and D modes only
+  if (release) {
     waitUntil(t0, 10);
     U7.digitalWrite(HOLDL, LOW);      // t = 10 ms: cut hold, release relays
     waitUntil(t0, 45);
     U7.digitalWrite(HOLDL, HIGH);     // t = 45 ms: hold back on, before VAL
   }
   waitUntil(t0, 50);
-  bus.writeGPIOB(val);                // t = 50 ms: apply VAL
+  bus.writeGPIOB(value);              // t = 50 ms: apply VAL
   unsigned long S = strobeMs;
   waitUntil(t0, 100);
   U7.digitalWrite(strobe, HIGH);      // t = 100 ms: strobe HIGH
   waitUntil(t0, 100 + S / 2);
-  seen = flip8(bus.readGPIOA());      // strobe midpoint: OBSERVE the bus
+  uint8_t w = flip8(bus.readGPIOA()); // strobe midpoint: OBSERVE the bus
   waitUntil(t0, 100 + S);
   U7.digitalWrite(strobe, LOW);       // t = 100 + S: strobe LOW
   waitUntil(t0, 150 + S);
-  bus.writeGPIOB(0);                  // t = 150 + S: drive 0x00 (val kept for next step)
+  bus.writeGPIOB(0);                  // t = 150 + S: drive 0x00
   waitUntil(t0, 200 + S);             // t = 200 + S: end of cycle
+  return w;
+}
+
+// T: 100 random values. Each one is written on a random bus (A or D), then
+// read back on a random bus (A or D) and checked. The four write/read paths
+// (AA, AD, DA, DD) are shuffled in every group of 4, so each gets 25 runs.
+// Any key aborts.
+void randomTest() {
+  const int N = 100;
+  const char *pathName[4] = {"AA", "AD", "DA", "DD"};   // write bus, read bus
+  int order[4] = {0, 1, 2, 3};
+  int runs[4] = {0}, fails[4] = {0};
+  int missing[8] = {0}, extra[8] = {0};
+  int pass = 0, echoBad = 0, done = 0;
+  char top[8], bottom[12];
+
+  while (Serial.available()) Serial.read();   // drop the 'T' and anything after it
+  Serial.println("\nT: 100 random values, write on A/D, read back on A/D (any key aborts)");
+  for (int i = 0; i < N; i++) {
+    if (Serial.available()) { Serial.println("T: aborted"); break; }
+    if (i % 4 == 0) {                 // reshuffle the 4 paths
+      for (int k = 3; k > 0; k--) {
+        int j = random(k + 1);
+        int t = order[k]; order[k] = order[j]; order[j] = t;
+      }
+    }
+    int p = order[i % 4];
+    char wb = p < 2 ? 'A' : 'D';
+    char rb = (p & 1) ? 'D' : 'A';
+    uint8_t v = random(256);
+
+    uint8_t echo = runCycle(wb, v, true);   // write: bus should show v
+    uint8_t r = runCycle(rb, 0, false);     // read: register onto the bus
+    done++;
+    runs[p]++;
+    if (echo != v) echoBad++;
+    uint8_t miss = v & ~r, ext = r & ~v;
+    for (int b = 0; b < 8; b++) {
+      if (miss & (1 << b)) missing[b]++;
+      if (ext & (1 << b)) extra[b]++;
+    }
+    if (r == v) pass++; else fails[p]++;
+
+    Serial.printf("T %3d  W=%c %02X", i + 1, wb, v);
+    if (echo != v) Serial.printf(" (bus %02X!)", echo);
+    Serial.printf("  R=%c %02X  ", rb, r);
+    if (r == v) Serial.println("OK");
+    else Serial.printf("FAIL  missing %02X  extra %02X\n", miss, ext);
+
+    sprintf(top, "%02X-%02X", v, r);
+    snprintf(bottom, sizeof bottom, "T%d F%d", i + 1, done - pass);
+    showScreen(top, bottom);
+  }
+
+  Serial.printf("\nT done: %d/%d passed", pass, done);
+  if (echoBad) Serial.printf(", %d write echoes wrong", echoBad);
+  Serial.println();
+  Serial.print("  path fails:");
+  for (int p = 0; p < 4; p++) Serial.printf("  %s %d/%d", pathName[p], fails[p], runs[p]);
+  Serial.println();
+  Serial.println("  bit      7  6  5  4  3  2  1  0");
+  Serial.print("  missing");
+  for (int b = 7; b >= 0; b--) Serial.printf(" %2d", missing[b]);
+  Serial.print("\n  extra  ");
+  for (int b = 7; b >= 0; b--) Serial.printf(" %2d", extra[b]);
+  Serial.println();
+
+  snprintf(bottom, sizeof bottom, "%d/%d", pass, done);
+  showScreen(pass == done ? "PASS" : "FAIL", bottom);
+}
+
+void loop() {
+  seen = runCycle(mode, val, mode != 'E');   // HOLDL release in A and D modes only
 
   Serial.printf("%c: SENT-WATCHED = %02X-%02X  strobe %lu ms%s\n", mode,
-                val, seen, S, val == seen ? "" : "  <-- MISMATCH");
+                val, seen, strobeMs, val == seen ? "" : "  <-- MISMATCH");
   showResult();                       // OLED: XX-YY
 
   // Wait here until SPACE (next value), '0' (restart at 0), '/' (repeat), F (0xFF),
   // or A/D/E (switch mode and repeat the same value)
-  Serial.println("Press SPACE for next, / to repeat, 0 to reset, F for 0xFF, A, D or E for mode, + / - strobe");
+  Serial.println("Press SPACE for next, / to repeat, 0 to reset, F for 0xFF, A, D or E for mode, + / - strobe, T test");
   while (true) {
     int c = Serial.read();
     if (c == ' ') { val += 0x10; break; }  // upper nibble: 00,10,...,F0 then wraps to 00
@@ -160,6 +252,12 @@ void loop() {
       strobeMs -= 50;
       showResult();
       Serial.printf("strobe %lu ms\n", strobeMs);
+    }
+    if (c == 't' || c == 'T') {       // random write/read test, then wait again
+      randomTest();
+      U2.writeGPIOB(0);
+      U3.writeGPIOB(0);
+      Serial.println("Press SPACE for next, / to repeat, 0 to reset, F for 0xFF, A, D or E for mode, + / - strobe, T test");
     }
     if (c == 'f' || c == 'F') { val = 0xFF; break; }  // all 8 lines HIGH
     if (c == 'd' || c == 'D' || c == 'e' || c == 'E') {  // D/E mode: release ABUS
