@@ -30,7 +30,18 @@ Test sketch: `rc_simple/` (ESP32-C3 on COM3, monitor 115200).
 
 ## Open faults
 
-### Bit 2: D path open (hard fault)
+### Bit 2: D path open — FIXED by replacing MK6 (T test 85/100, bit 2 never missing)
+
+### Bit 3 update after MK6 swap (T test 85/100)
+- All 15 fails are bit 3 read on the A bus; the D read of the same value always passes.
+- Rereads on A mostly give the same wrong result (13/15), but a rewrite sometimes fixes it (5/15).
+  The state follows the *write*, not the read: each read re-closes MK10, so a dirty MK10 contact
+  would vary per read. This points at **K20's hold contact (pin 4 <-> 8)** landing with high
+  resistance on some writes, leaving R3 below the A-side input threshold but still holding the coil.
+- **Next:** write 0F on A, then at rest meter K18-1, K17-1, K19-1, K20-1 to GND. A low K20-1
+  (vs ~5 V on the others) confirms K20. Repeat a few writes until one fails (mode Y, value 08).
+
+### Bit 2: D path open (hard fault) — original notes
 - D writes never latch bit 2; D reads never see it. A path is perfect.
 - Manual check: `D` + `F` -> LED2 dark; `A` + `F` -> LED2 lit.
 - K19, the MK6 coil (bit 3 works through MK6) and the D2 driver/readback are good.
