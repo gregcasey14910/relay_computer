@@ -22,6 +22,10 @@
 // VAL is on the lines only from 50 to 150+S ms; the variable keeps it for SPACE / '/'.
 // SPACE = next value (+0x10: 00,10,20,...,F0), / = same value again, 0 = restart at 0, F/f = 0xFF,
 // A/a, D/d, E/e = switch to that mode (reruns the same value).
+// X/x = write on ABUS, read back on DBUS; Y/y = write on DBUS, read back on ABUS.
+//   Each step is a write cycle (HOLDL release, load VAL) then a read cycle (no
+//   HOLDL, bus 0x00, MUX on, GPA reads the register). OLED XX-YY = written-read;
+//   serial shows OK/FAIL with missing/extra bits.
 // Serial and the SSD1306 OLED show XX-YY: XX = VAL sent, YY = bus watched.
 //
 // T/t = random test: 100 random values 00..FF. Each is written on a random bus
@@ -58,7 +62,7 @@ const int D_2_RH = 11;    // pin 11 = GPB3 on U7 (was ENH)
 const int A_2_R  = 13;    // pin 13 = GPB5 on U7 (was ENHL)
 const int HOLDL  = 8;     // pin 8  = GPB0 on U7 (was D_LDL), active LOW: idle HIGH
 
-char mode = 'A';          // 'A' (boot), 'D' or 'E'
+char mode = 'A';          // 'A' (boot), 'D', 'E', 'X' (A->D) or 'Y' (D->A)
 uint8_t val = 0;          // first pass 0, then +0x10 each pass (00,10,...,F0)
 uint8_t seen = 0;         // bus value watched on GPA at the strobe midpoint
 unsigned long strobeMs = 100;  // strobe length; + / - adjust in 50 ms steps (50..2000)
@@ -96,7 +100,8 @@ void showResult() {
   sprintf(buf, "%02X-%02X", val, seen);
   char label[12];             // e.g. "DL 500ms": mode and strobe length
   snprintf(label, sizeof label, "%s %lums",
-           mode == 'A' ? "A" : mode == 'D' ? "DL" : "DU", strobeMs);
+           mode == 'A' ? "A" : mode == 'D' ? "DL" : mode == 'E' ? "DU" :
+           mode == 'X' ? "A>D" : "D>A", strobeMs);
   showScreen(buf, label);
 }
 
@@ -257,15 +262,28 @@ void randomTest() {
 }
 
 void loop() {
-  seen = runCycle(mode, val, mode != 'E');   // HOLDL release in A and D modes only
-
-  Serial.printf("%c: SENT-WATCHED = %02X-%02X  strobe %lu ms%s\n", mode,
-                val, seen, strobeMs, val == seen ? "" : "  <-- MISMATCH");
+  if (mode == 'X' || mode == 'Y') {   // write on one bus, read back on the other
+    char wb = mode == 'X' ? 'A' : 'D';
+    char rb = mode == 'X' ? 'D' : 'A';
+    uint8_t echo = runCycle(wb, val, true);  // write cycle (HOLDL release, load VAL)
+    seen = runCycle(rb, 0, false);           // read cycle (register onto the bus)
+    Serial.printf("%c: W=%c %02X", mode, wb, val);
+    if (echo != val) Serial.printf(" (bus %02X!)", echo);
+    Serial.printf("  R=%c %02X  strobe %lu ms  %s", rb, seen, strobeMs,
+                  val == seen ? "OK" : "FAIL");
+    if (val != seen)
+      Serial.printf("  missing %02X  extra %02X", val & ~seen, seen & ~val);
+    Serial.println();
+  } else {
+    seen = runCycle(mode, val, mode != 'E');   // HOLDL release in A and D modes only
+    Serial.printf("%c: SENT-WATCHED = %02X-%02X  strobe %lu ms%s\n", mode,
+                  val, seen, strobeMs, val == seen ? "" : "  <-- MISMATCH");
+  }
   showResult();                       // OLED: XX-YY
 
   // Wait here until SPACE (next value), '0' (restart at 0), '/' (repeat), F (0xFF),
   // or A/D/E (switch mode and repeat the same value)
-  Serial.println("Press SPACE for next, / to repeat, 0 to reset, F for 0xFF, A, D or E for mode, + / - strobe, T test");
+  Serial.println("Press SPACE for next, / to repeat, 0 to reset, F for 0xFF, A D E X Y for mode, + / - strobe, T test");
   while (true) {
     int c = Serial.read();
     if (c == ' ') { val += 0x10; break; }  // upper nibble: 00,10,...,F0 then wraps to 00
@@ -285,13 +303,17 @@ void loop() {
       randomTest();
       U2.writeGPIOB(0);
       U3.writeGPIOB(0);
-      Serial.println("Press SPACE for next, / to repeat, 0 to reset, F for 0xFF, A, D or E for mode, + / - strobe, T test");
+      Serial.println("Press SPACE for next, / to repeat, 0 to reset, F for 0xFF, A D E X Y for mode, + / - strobe, T test");
     }
     if (c == 'f' || c == 'F') { val = 0xFF; break; }  // all 8 lines HIGH
     if (c == 'd' || c == 'D' || c == 'e' || c == 'E') {  // D/E mode: release ABUS
       mode = toupper(c);
       U3.writeGPIOB(0);
       break;
+    }
+    if (c == 'x' || c == 'X' || c == 'y' || c == 'Y') {  // X: A->D, Y: D->A
+      mode = toupper(c);
+      break;                          // runCycle zeroes the bus not in use
     }
     if (c == 'a' || c == 'A') {       // A mode: release DBUS
       mode = 'A';
