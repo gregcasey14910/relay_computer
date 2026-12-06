@@ -17,6 +17,7 @@ Test sketch: `rc_simple/` (ESP32-C3 on COM3, monitor 115200).
 
 - Register relay K latches itself: pin 4 (R net) closes to pin 8 (HOLDH), feeding its own coil (pin 1, pin 16 = GND).
 - The LED is driven by K's second pole (pin 13 = +5 V, pin 9 = LED), so LEDs show the latched register state.
+- **PCB bug:** K20-9 and LED3-2 have no trace (each alone on its net). Fixed on this board with a jumper K20-9 -> LED3-2.
 - The MUX relays are bidirectional. Read = close the MUX with the MCP driving 0x00 and no HOLDL pulse; the held R relays drive the bus and GPA reads it (A1 -> R5 -> W_ABUS1 -> U3 GPA).
 - WATCHED during a write cycle shows the driven bus, not the latched state.
 
@@ -40,6 +41,32 @@ Test sketch: `rc_simple/` (ESP32-C3 on COM3, monitor 115200).
   resistance on some writes, leaving R3 below the A-side input threshold but still holding the coil.
 - **Next:** write 0F on A, then at rest meter K18-1, K17-1, K19-1, K20-1 to GND. A low K20-1
   (vs ~5 V on the others) confirms K20. Repeat a few writes until one fails (mode Y, value 08).
+
+### Bit 3 after replacing K20 (2026-12-06, T test 74/100)
+- K20 was NOT the cause. Bit 3 read on the A bus now fails **26/26** (was ~60%); rereads and
+  rewrites never pass. D reads always see bit 3; A writes of bit 3 latch (AD path 0/25 fails).
+- Went from intermittent to solid after soldering near K20: suspect a joint/trace in the
+  R3 -> MK10-13 -> contact -> MK10-9 -> A3 -> R15 -> U3-25 read path, or the A3 driver loading A3.
+- **Next:** mode Y, value 08, strobe 2000 ms, `/` to repeat. During the read, meter to GND:
+  MK10-13 (R3), MK10-9 (A3), U3-25 (W_ABUS3). Compare with bit 2: MK10-4, MK10-8, U3-26.
+  The first point that is low (where bit 2's matching point is high) is the break.
+
+### Bit 3 FIXED by replacing MK10 (2026-12-06): T test 100/100. Lower byte R0-R7 done.
+
+## Upper byte R8-RF (next)
+| Bit | D-bus MUX (ENH / D_2_RH) | A-bus MUX (ENHL / A_2_R) | Register relay |
+|-----|--------------------------|--------------------------|----------------|
+| R8 | MK2 8->4 (D0)   | MK13 8->4 (A8)  | K8  |
+| R9 | MK2 9->13 (D1)  | MK13 9->13 (A9) | K25 |
+| RA | MK1 8->4 (D2)   | MK14 8->4 (AA)  | K9  |
+| RB | MK1 9->13 (D3)  | MK14 9->13 (AB) | K12 (pin 8 NOT on HOLDH: PCB bug) |
+| RC | MK3 8->4 (D4)   | MK15 8->4 (AC)  | K14 |
+| RD | MK3 9->13 (D5)  | MK15 9->13 (AD) | K13 |
+| RE | MK4 8->4 (D6)   | MK16 8->4 (AE)  | K15 |
+| RF | MK4 9->13 (D7)  | MK16 9->13 (AF) | K16 |
+- The A bus is 16 bits: A_2_R closes MK9-12 and MK13-16 together. A8-AF are driven by U4 GPB and
+  read on U4 GPA (I2C 0x23, same layout and bit flip as U3).
+- HOLDH is common to all 16 relays, so one HOLDL pulse clears both bytes.
 
 ### Bit 2: D path open (hard fault) — original notes
 - D writes never latch bit 2; D reads never see it. A path is perfect.
