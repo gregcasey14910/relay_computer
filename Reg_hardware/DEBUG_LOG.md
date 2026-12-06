@@ -53,6 +53,17 @@ Test sketch: `rc_simple/` (ESP32-C3 on COM3, monitor 115200).
 
 ### Bit 3 FIXED by replacing MK10 (2026-12-06): T test 100/100. Lower byte R0-R7 done.
 
+## Upper byte status (2026-12-06, paused to rethink)
+- R8, R9, RB latch but never release (LDL, LDH, and even LDL+LDH+LDHL pulses); RA only
+  flashes; RC releases. Power-off is the only sure clear.
+- Control LED mapping is uncertain: the "LDH" yellow LED stays dark with GPB2 HIGH. Being
+  checked whether it follows GPB4 instead (board vs netlist mismatch?).
+- Board has rework and the netlist may not match it (e.g. LDL releases R0-R7 although the
+  netlist shows no LDL path to HOLDH; K12-8 and K20-9 PCB bugs).
+- Sketch state is experimental (Q/R/S modes, GPB4 driven HIGH idle). Not committed.
+- Plan: build a ground-truth table from the board itself (each U7 GPB pin alone -> which
+  LED, which relays, which net) before more firmware changes.
+
 ## Upper byte R8-RF (next)
 | Bit | D-bus MUX (ENH / D_2_RH) | A-bus MUX (ENHL / A_2_R) | Register relay |
 |-----|--------------------------|--------------------------|----------------|
