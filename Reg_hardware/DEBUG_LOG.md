@@ -64,6 +64,28 @@ Test sketch: `rc_simple/` (ESP32-C3 on COM3, monitor 115200).
 - Plan: build a ground-truth table from the board itself (each U7 GPB pin alone -> which
   LED, which relays, which net) before more firmware changes.
 
+## Ohm check results (2026-12-07, OHM_CHECKLIST / relay_BP slides 13-15)
+- ENL, ENH, ENHL: all coil links and resistor-to-first-coil checks pass (1.1-3.9).
+- Hold is ALREADY SPLIT on the board (netlist shows one HOLDH):
+  - HOLD_L group: CK4-11, J4-5, K18/K17/K19/K20/K22/K21/K23/K24 pin 8 all connected.
+  - HOLD_H group "A": K8/K25/K9/K12/K14/K13/K15/K16 pin 8 connected to each other, NOT to HOLD_L.
+    K12-8 is in the group (PCB bug already worked around).
+- 4.2/4.3 (K36-16 -> CK4-11, K36-16 -> J4-4): "X, don't care, removed" (not measured).
+- Sheet 3 (LDH/LDHL/shorts 7.x, unknown wires) not measured yet.
+- User plan: jumper the LDH driven net (R135 net pad / CK4-16 pad, U7 GPB2) to the HOLD_H group,
+  so LDL = hold/release R7..R0 and LDH = hold/release R15..R8. LDH driver = AO3401A + 1 ohm,
+  same as LDL.
+
+## Both blue wires cut (2026-12-07)
+- User cut both blue rework wires (they went to pads of the removed control-logic relays).
+- Firmware now: HOLDL = GPB0, HOLDH = GPB2, GPB4 held LOW; U7 GPA net readback printed.
+- Result: **DL (D mode, R7..R0) works great**, so LDL reaches the lower hold group without
+  those wires. **E (R15..R8) no longer sticks the old value** (additive fault gone): the data
+  shows on the LEDs during the strobe (mux works; one bit shaky, later) but **does not latch**.
+- Conclusion: one blue wire was the always-on feed for the upper hold group; now the group has
+  no feed at all. Next: jumper LDH net (R135 net pad / CK4-16 pad, U7 GPB2) to the upper group
+  (any K8/K25/K9/K12/K14/K13/K15/K16 pin 8, e.g. K8-8). Firmware already drives HOLDH = GPB2.
+
 ## Upper byte R8-RF (next)
 | Bit | D-bus MUX (ENH / D_2_RH) | A-bus MUX (ENHL / A_2_R) | Register relay |
 |-----|--------------------------|--------------------------|----------------|

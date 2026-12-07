@@ -6,13 +6,13 @@
 //   D bus, 8 bits:  D0..D7 = U2 GPB (read U2 GPA).
 //                   D_2_RL (U7 GPB1) closes MK5..MK8: D0..D7 <-> R0..R7.
 //                   D_2_RH (U7 GPB3) closes MK1..MK4: D0..D7 <-> R8..RF.
-//   Release (LOAD) signals on U7, active LOW (idle HIGH, LOW = cut hold, relays drop):
-//     LDL (GPB0, D_LDL) releases R0..R7 (bottom half)
-//     LDH (GPB2, D_LDH) releases R8..RF (top half)
-//   There is no LDHL: a full 16-bit release toggles LDL and LDH together.
-//   U7 GPB4 (D_LDHL) is left as an input (not driven).
-//   A writes and 16-bit D writes pulse LDL + LDH; D mode pulses LDL only;
-//   E mode pulses LDH only.
+//   Hold signals on U7, active LOW (idle HIGH = relays hold, LOW pulse = release):
+//     HOLDL (GPB0, net "LDL") holds R0..R7  (bottom half)
+//     HOLDH (GPB2, net "LDH") holds R8..RF  (top half)  -- assumed, see DEBUG_LOG
+//   Only five real control lines: A_2_R, D_2_RL, D_2_RH, HOLDL, HOLDH.
+//   A-bus write (16 bits) releases HOLDL + HOLDH together; D low byte releases
+//   HOLDL only; D high byte releases HOLDH only.
+//   U7 GPB4 (net "LDHL") is not used: driven LOW.
 //
 // One cycle (S = strobe length, default 100 ms; + / - change it by 50 ms):
 //   t =   10 ms  release LOW  (write cycles that clear the register only)
@@ -31,27 +31,24 @@
 //
 // Register write / read on a bus (used by X, Y and T):
 //   A: one cycle, all 16 bits.
-//   D: two cycles, D_2_RL for the low byte (after LDL + LDH release), then D_2_RH
-//      for the high byte (no release, so the low byte stays).
+//   D: two cycles, D_2_RL for the low byte (HOLDL release), then D_2_RH for the
+//      high byte (HOLDH release).
 //
 // Modes (VAL is 16 bits; SPACE = +1, > / < = +/- 0x100, 0 = 0000 and release
 // all 16 bits in any mode, F = FFFF,
 // / = same again):
-//   A    write the low byte of VAL to R0..R7 on the A bus (LDL release, ENHL,
-//        A8..AF = 0x00), show SENT-WATCHED.
-//   D    write the low byte of VAL to R0..R7 via D_2_RL, show SENT-WATCHED.
-//   E    write the low byte of VAL to R8..RF via D_2_RH, show SENT-WATCHED.
-//        (D releases R0..R7 only, E releases R8..RF only.)
+//   A    write all 16 bits of VAL on the A bus (HOLDL + HOLDH release, A_2_R).
+//   D    write the low byte of VAL to R0..R7 via D_2_RL (HOLDL release).
+//   E    write the low byte of VAL to R8..RF via D_2_RH (HOLDH release).
 //   X    write VAL on the A bus, read the register back on the D bus.
 //   Y    write VAL on the D bus, read the register back on the A bus.
 // Serial and the SSD1306 OLED show SENT-WATCHED (A, D, E) or WRITTEN-READ (X, Y).
 //
-// Q / R / S = A-bus release tests, 16 bits: start at A5A5, SPACE alternates
-//   A5A5 <-> 5A5A. Each write: one release pulse, then ENHL with the value.
-//   Q releases with LDH (GPB2), R with LDHL (GPB4, driven only in R mode),
-//   S with LDL (GPB0).
-// H/h = hold LDL and LDH LOW until any key (meter the hold supply).
-// 0 = clear: write 0x0000 on the A bus (LDL + LDH release), then VAL = 0000.
+// After each A/D/E/X/Y step the six control nets are printed, read back on U7
+// GPA mid-release and mid-strobe (1 = HIGH).
+// K = logic-analyzer pattern: 10 x (FF00, 00FF) on the A bus, then 0000.
+// H/h = hold HOLDL and HOLDH LOW until any key (meter the hold supply).
+// 0 = clear: write 0x0000 on the A bus (HOLDL + HOLDH release), then VAL = 0000.
 //
 // T/t = random test: 100 random values 0000..FFFF. Each is written on a random
 // bus (A or D) and read back on a random bus (A or D); the four paths AA, AD,
@@ -80,18 +77,35 @@ Adafruit_MCP23X17 U4;     // 0x23: A bus high(GPB = A8..AF out, GPA = read)
 const int D_2_RL = 9;     // pin 9  = GPB1 on U7 (was ENL)
 const int D_2_RH = 11;    // pin 11 = GPB3 on U7 (was ENH)
 const int A_2_R  = 13;    // pin 13 = GPB5 on U7 (was ENHL)
-const int LDL    = 8;     // pin 8  = GPB0 on U7 (D_LDL):  release R0..R7  (was "HOLDL")
-const int LDH    = 10;    // pin 10 = GPB2 on U7 (D_LDH):  release R8..RF  (CK4)
+const int HOLDL  = 8;     // pin 8  = GPB0 on U7 (net LDL):  holds R0..R7
+const int HOLDH  = 10;    // pin 10 = GPB2 on U7 (net LDH):  holds R8..RF (assumed)
 // Both are active LOW: idle HIGH, pulsed LOW 10..45 ms to release.
-// U7 GPB4 (D_LDHL) is not used: left as an input.
-const int LDHL   = 12;    // pin 12 = GPB4 on U7 (D_LDHL): driven only in R mode
-const uint8_t REL_L = 1, REL_H = 2, REL_HL = 4;   // release masks for runCycle()
-const uint8_t REL_ALL = REL_L | REL_H;            // full release: LDL + LDH together
+const int SPARE4 = 12;    // pin 12 = GPB4 on U7 (net LDHL): not used, driven LOW
+const uint8_t REL_L = 1, REL_H = 2;               // release masks for runCycle()
+const uint8_t REL_ALL = REL_L | REL_H;            // A-bus write: both halves
 
-// Set LDHL (GPB4) driven HIGH (R mode) or back to an undriven input (other modes)
-void driveLDHL(bool on) {
-  if (on) { U7.digitalWrite(LDHL, HIGH); U7.pinMode(LDHL, OUTPUT); }
-  else U7.pinMode(LDHL, INPUT);
+// Net readback on U7 GPA (each control net through a divider, netlist W_* nets).
+// U7 GPA0 = chip pin 21 ... GPA7 = pin 28; not bit-flipped (pins from the netlist).
+const uint8_t NB_ENHL = 2;   // U7-23 W_ENHL  (A_2_R  select, green G0)
+const uint8_t NB_LDHL = 3;   // U7-24 W_LDHL  (spare, GPB4)
+const uint8_t NB_ENH  = 4;   // U7-25 W_ENH   (D_2_RH select, green G2)
+const uint8_t NB_LDH  = 5;   // U7-26 W_LDH   (HOLDH)
+const uint8_t NB_ENL  = 6;   // U7-27 W_ENL   (D_2_RL select, green G1)
+const uint8_t NB_LDL  = 7;   // U7-28 W_LDL   (HOLDL)
+uint8_t netsRel = 0, netsMid = 0;   // U7 GPA sampled mid-release and mid-strobe
+bool relSampled = false;
+
+// Print the six nets from one U7 GPA sample
+void printNets(const char *when, uint8_t g) {
+  Serial.printf("    nets %-8s ENHL(G0)=%d ENL(G1)=%d ENH(G2)=%d  HOLDL=%d HOLDH=%d LDHL=%d\n", when,
+                (g >> NB_ENHL) & 1, (g >> NB_ENL) & 1, (g >> NB_ENH) & 1,
+                (g >> NB_LDL) & 1, (g >> NB_LDH) & 1, (g >> NB_LDHL) & 1);
+}
+
+// Print the samples from the last runCycle()
+void printLastNets() {
+  if (relSampled) printNets("release:", netsRel);
+  printNets("strobe:", netsMid);
 }
 
 char mode = 'A';          // 'A' (boot), 'D', 'E', 'X' (A->D) or 'Y' (D->A)
@@ -101,7 +115,7 @@ unsigned long strobeMs = 100;  // strobe length; + / - adjust in 50 ms steps (50
 
 const char *PROMPT =
   "SPACE next, / again, 0 = 0000, F = FFFF, > / < +-0x100, "
-  "A D E X Y Q R S mode, + / - strobe, T test, H hold release";
+  "A D E X Y mode, + / - strobe, T test, H hold release, K FF00/00FF x10";
 
 // GPA is wired in reverse order (GPA0 = bit 7 .. GPA7 = bit 0): flip the 8 bits
 uint8_t flip8(uint8_t v) {
@@ -135,8 +149,7 @@ void showScreen(const char *top, const char *bottom) {
   display.display();
 }
 
-bool is16(char m) { return strchr("XYQRS", m) != nullptr; }
-bool isQRS(char m) { return m == 'Q' || m == 'R' || m == 'S'; }
+bool is16(char m) { return strchr("AXY", m) != nullptr; }
 
 // Show SENT-WATCHED / WRITTEN-READ, with the mode and strobe length below
 void showResult() {
@@ -146,8 +159,7 @@ void showResult() {
   char label[12];             // e.g. "DL 500ms": mode and strobe length
   snprintf(label, sizeof label, "%s %lums",
            mode == 'A' ? "A" : mode == 'D' ? "DL" : mode == 'E' ? "DH" :
-           mode == 'X' ? "A>D" : mode == 'Y' ? "D>A" :
-           mode == 'Q' ? "Q:H" : mode == 'R' ? "R:HL" : "S:L", strobeMs);  // fits 10 chars
+           mode == 'X' ? "A>D" : "D>A", strobeMs);  // fits 10 chars
   showScreen(buf, label);
 }
 
@@ -175,17 +187,19 @@ void setup() {
   U2.writeGPIOB(0);
   U3.writeGPIOB(0);
   U4.writeGPIOB(0);
+  for (int b = 0; b < 8; b++) U7.pinMode(b, INPUT);   // GPA: net readback
   U7.pinMode(A_2_R, OUTPUT);
   U7.digitalWrite(A_2_R, LOW);
   U7.pinMode(D_2_RL, OUTPUT);
   U7.digitalWrite(D_2_RL, LOW);
   U7.pinMode(D_2_RH, OUTPUT);
   U7.digitalWrite(D_2_RH, LOW);
-  U7.digitalWrite(LDL, HIGH);         // set HIGH before enabling so they never glitch LOW
-  U7.pinMode(LDL, OUTPUT);
-  U7.digitalWrite(LDH, HIGH);
-  U7.pinMode(LDH, OUTPUT);
-  driveLDHL(true);                    // GPB4 (D_LDHL): driven HIGH idle (test: does its LED light?)
+  U7.digitalWrite(HOLDL, HIGH);       // set HIGH before enabling so they never glitch LOW
+  U7.pinMode(HOLDL, OUTPUT);
+  U7.digitalWrite(HOLDH, HIGH);
+  U7.pinMode(HOLDH, OUTPUT);
+  U7.digitalWrite(SPARE4, LOW);       // GPB4 (net LDHL): unused, held LOW
+  U7.pinMode(SPARE4, OUTPUT);
 }
 
 // One cycle; returns the bus watched at the strobe midpoint.
@@ -202,15 +216,16 @@ uint16_t runCycle(char kind, uint16_t value, uint8_t rel) {
   else { U3.writeGPIOB(0); U4.writeGPIOB(0); }
 
   unsigned long t0 = millis();
+  relSampled = rel != 0;
   if (rel) {
     waitUntil(t0, 10);                // t = 10 ms: cut hold, release relays
-    if (rel & REL_L)  U7.digitalWrite(LDL, LOW);
-    if (rel & REL_H)  U7.digitalWrite(LDH, LOW);
-    if (rel & REL_HL) U7.digitalWrite(LDHL, LOW);
+    if (rel & REL_L) U7.digitalWrite(HOLDL, LOW);
+    if (rel & REL_H) U7.digitalWrite(HOLDH, LOW);
+    waitUntil(t0, 27);                // mid-release: sample the nets
+    netsRel = U7.readGPIOA();
     waitUntil(t0, 45);                // t = 45 ms: hold back on, before VAL
-    U7.digitalWrite(LDL, HIGH);
-    U7.digitalWrite(LDH, HIGH);
-    if (rel & REL_HL) U7.digitalWrite(LDHL, HIGH);
+    U7.digitalWrite(HOLDL, HIGH);
+    U7.digitalWrite(HOLDH, HIGH);
   }
   waitUntil(t0, 50);
   if (a) { U3.writeGPIOB(value & 0xFF); U4.writeGPIOB(value >> 8); }
@@ -219,6 +234,7 @@ uint16_t runCycle(char kind, uint16_t value, uint8_t rel) {
   waitUntil(t0, 100);
   U7.digitalWrite(strobe, HIGH);      // t = 100 ms: strobe HIGH
   waitUntil(t0, 100 + S / 2);
+  netsMid = U7.readGPIOA();           // strobe midpoint: sample the nets
   uint16_t w;                         // strobe midpoint: OBSERVE the bus
   if (a) w = flip8(U3.readGPIOA()) | (uint16_t)flip8(U4.readGPIOA()) << 8;
   else w = flip8(U2.readGPIOA());
@@ -234,8 +250,8 @@ uint16_t runCycle(char kind, uint16_t value, uint8_t rel) {
 // Write all 16 bits on bus 'A' or 'D'; returns what the bus showed (echo)
 uint16_t writeReg(char bus, uint16_t v) {
   if (bus == 'A') return runCycle('A', v, REL_ALL);
-  uint16_t lo = runCycle('L', v & 0xFF, REL_L | REL_H);  // clears both bytes, loads R0..R7
-  uint16_t hi = runCycle('H', v >> 8, 0);                // loads R8..RF, keeps R0..R7
+  uint16_t lo = runCycle('L', v & 0xFF, REL_L);   // HOLDL release, loads R0..R7
+  uint16_t hi = runCycle('H', v >> 8, REL_H);     // HOLDH release, loads R8..RF
   return lo | hi << 8;
 }
 
@@ -336,6 +352,34 @@ void randomTest() {
   showScreen(pass == done ? "PASS" : "FAIL", bottom);
 }
 
+// K: for a logic analyzer. 10 x (write FF00, write 00FF) on the A bus.
+// Each write pulses HOLDL and HOLDH LOW together (10-45 ms), then the
+// normal A-bus cycle (value at 50 ms, ENHL strobe at 100 ms for strobeMs).
+// No read cycles in between, so the trace shows only the writes.
+// The last write is 0000 (also after an abort).
+void kPattern() {
+  const uint16_t pat[2] = {0xFF00, 0x00FF};
+  char top[12], bottom[12];
+  while (Serial.available()) Serial.read();
+  Serial.printf("\nK: 10 x (FF00, 00FF) on A bus, release HOLDL+HOLDH, strobe %lu ms (any key aborts)\n",
+                strobeMs);
+  for (int i = 0; i < 10; i++) {
+    for (int j = 0; j < 2; j++) {
+      if (Serial.available()) { Serial.println("K: aborted"); i = 10; break; }
+      uint16_t w = runCycle('A', pat[j], REL_ALL);
+      Serial.printf("K %2d  W=A %04X  bus %04X%s\n", i + 1, pat[j], w, w == pat[j] ? "" : "  <-- bus mismatch");
+      sprintf(top, "%04X", pat[j]);
+      snprintf(bottom, sizeof bottom, "K%d", i + 1);
+      showScreen(top, bottom);
+    }
+  }
+  uint16_t w = runCycle('A', 0x0000, REL_ALL);   // finish with the register cleared
+  Serial.printf("K end W=A 0000  bus %04X\n", w);
+  val = 0;
+  Serial.println("K done");
+  showResult();
+}
+
 void loop() {
   if (mode == 'X' || mode == 'Y') {   // write on one bus, read back on the other
     char wb = mode == 'X' ? 'A' : 'D';
@@ -349,40 +393,33 @@ void loop() {
     if (val != seen)
       Serial.printf("  missing %04X  extra %04X", val & ~seen, seen & ~val);
     Serial.println();
-  } else if (isQRS(mode)) {           // A bus, 16 bits, one release signal per mode
-    uint8_t rel = mode == 'Q' ? REL_H : mode == 'R' ? REL_HL : REL_L;
-    const char *name = mode == 'Q' ? "LDH" : mode == 'R' ? "LDHL" : "LDL";
-    seen = runCycle('A', val, rel);
-    Serial.printf("%c: A bus %04X, release %s, SENT-WATCHED = %04X-%04X  strobe %lu ms%s\n",
-                  mode, val, name, val, seen, strobeMs, val == seen ? "" : "  <-- MISMATCH");
-  } else if (mode == 'A') {           // A -> R0..R7: LDL release, ENHL, A7..A0 = low byte
-    uint8_t v8 = val & 0xFF;          // A8..AF stay 0x00
-    seen = runCycle('A', v8, REL_L) & 0xFF;
-    Serial.printf("A: SENT-WATCHED = %02X-%02X  (R0..R7)  strobe %lu ms%s\n",
-                  v8, seen, strobeMs, v8 == seen ? "" : "  <-- MISMATCH");
+  } else if (mode == 'A') {           // A bus, 16 bits: HOLDL + HOLDH release, A_2_R
+    seen = runCycle('A', val, REL_ALL);
+    Serial.printf("A: SENT-WATCHED = %04X-%04X  (R0..RF)  strobe %lu ms%s\n",
+                  val, seen, strobeMs, val == seen ? "" : "  <-- MISMATCH");
   } else {                            // D -> R0..R7, E -> R8..RF (low byte of VAL)
     uint8_t v8 = val & 0xFF;
-    uint8_t rel = mode == 'D' ? REL_L : REL_H;       // D: R0..R7 (LDL), E: R8..RF (LDH)
+    uint8_t rel = mode == 'D' ? REL_L : REL_H;       // D: HOLDL, E: HOLDH
     seen = runCycle(mode == 'D' ? 'L' : 'H', v8, rel);
     Serial.printf("%c: SENT-WATCHED = %02X-%02X  (R%s)  strobe %lu ms%s\n", mode,
                   v8, seen, mode == 'D' ? "0..R7" : "8..RF", strobeMs,
                   v8 == seen ? "" : "  <-- MISMATCH");
   }
+  printLastNets();                    // nets of the last cycle (X/Y: the read cycle)
   showResult();
 
   Serial.println(PROMPT);
   while (true) {
     int c = Serial.read();
     if (c == ' ') {                               // +1, wraps FFFF -> 0000
-      if (isQRS(mode)) val = val == 0xA5A5 ? 0x5A5A : 0xA5A5;   // Q/R/S: alternate
-      else val++;
+      val++;
       break;
     }
     if (c == '>') { val += 0x100; break; }        // next high byte
     if (c == '<') { val -= 0x100; break; }        // previous high byte
     if (c == '0') {                   // clear: full 0x0000 write on the A bus
       runCycle('A', 0, REL_ALL);
-      Serial.println("0: register cleared (A bus write 0000, LDL + LDH)");
+      Serial.println("0: register cleared (A bus write 0000, HOLDL + HOLDH)");
       val = 0;
       break;
     }
@@ -398,17 +435,17 @@ void loop() {
       showResult();
       Serial.printf("strobe %lu ms\n", strobeMs);
     }
-    if (c == 'h' || c == 'H') {       // hold LDL + LDH LOW until a key is pressed
-      U7.digitalWrite(LDL, LOW);
-      U7.digitalWrite(LDH, LOW);
-      Serial.println("H: LDL and LDH held LOW (all holds should be cut). Any key ends.");
+    if (c == 'h' || c == 'H') {       // hold HOLDL + HOLDH LOW until a key is pressed
+      U7.digitalWrite(HOLDL, LOW);
+      U7.digitalWrite(HOLDH, LOW);
+      Serial.println("H: HOLDL and HOLDH held LOW (all holds should be cut). Any key ends.");
       showScreen("REL", "any key");
       while (Serial.available()) Serial.read();
       while (!Serial.available()) delay(10);
       while (Serial.available()) Serial.read();
-      U7.digitalWrite(LDL, HIGH);
-      U7.digitalWrite(LDH, HIGH);
-      Serial.println("H: released lines back HIGH");
+      U7.digitalWrite(HOLDL, HIGH);
+      U7.digitalWrite(HOLDH, HIGH);
+      Serial.println("H: hold lines back HIGH");
       showResult();
       Serial.println(PROMPT);
     }
@@ -416,10 +453,12 @@ void loop() {
       randomTest();
       Serial.println(PROMPT);
     }
-    if (c > 0 && strchr("aAdDeExXyYqQrRsS", c)) { // switch mode
+    if (c == 'k' || c == 'K') {       // logic-analyzer pattern: FF00 / 00FF, 10 times
+      kPattern();
+      Serial.println(PROMPT);
+    }
+    if (c > 0 && strchr("aAdDeExXyY", c)) { // switch mode
       mode = toupper(c);
-      // GPB4 stays driven HIGH in every mode (test); pulsed LOW only in R mode
-      if (isQRS(mode)) val = 0xA5A5;  // Q/R/S start at A5A5
       break;                          // runCycle zeroes the buses not in use
     }
     delay(10);
