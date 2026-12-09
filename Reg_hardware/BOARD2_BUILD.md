@@ -39,15 +39,20 @@ nets that no longer have a source or a coil. Leave them.
 
 ## Phase 1: bare board, unpowered (meter in ohms)
 
-| Step | Meter | Expect |
-|---|---|---|
-| 1.1 | P4 +5V to P4 GND | not a short (well above 100 ohm, climbing as caps charge) |
-| 1.2 | VDD (CON1-3 / H5-3) to GND | not a short |
-| 1.3 | +5V to VDD | not a short |
-| 1.4 | **K18-8 to K8-8** (hold groups) | record: open = PCB split, ~0 ohm = one HOLDH net |
-| 1.5 | K18-8 to J4-5, K8-8 to J4-5 | record (says which group J4-5 is on) |
-| 1.6 | K12-8 to K8-8 | open (confirms PCB bug F2) |
-| 1.7 | K20-9 to LED3-2 pad | open (confirms PCB bug F1) |
+Setup: power off, ESP32 USB unplugged, no through-hole parts fitted (probe the bare pads).
+Part-pin = ref des and pin number, as in `Netlist_PCB_2026-10-01.txt`. Relay pads: 1/16 coil,
+4/13 COM, 6/11 NC, 8/9 NO. MCP23017 (SOIC-28): pin 9 VDD, pin 10 VSS.
+
+| Step | Probe A | Probe B | What it checks | Expect |
+|---|---|---|---|---|
+| 1.1 | P4-1 (+5V) | P4-5 (GND) | 5 V rail shorted to ground | no short: above 100 ohm, climbing as C1 charges |
+| 1.2 | CON1-3 (VDD) | CON1-4 (GND) | 3.3 V rail shorted to ground (same nets: U2-9 / U2-10) | no short: above 100 ohm |
+| 1.3 | P4-1 (+5V) | CON1-3 (VDD) | 5 V rail shorted to the 3.3 V rail | no short: above 100 ohm |
+| 1.4 | K18-8 | K8-8 | lower hold group (K17-K24, R0-R7) joined to upper (K8 K9 K12-K16 K25, R8-RF)? | record: open = split, good; ~0 ohm = joined, do F5 |
+| 1.5a | J4-5 | K18-8 | which hold group test pin J4-5 is on | record |
+| 1.5b | J4-5 | K8-8 | (same, other group) | record; if split, only one of 1.5a / 1.5b reads ~0 ohm |
+| 1.6 | K12-8 | K8-8 | PCB bug F2: K12 hold pin has no trace | open (fix: jumper K12-8 to K25-8) |
+| 1.7 | K20-9 | LED3-2 | PCB bug F1: LED3 has no drive | open (fix: jumper K20-9 to LED3-2) |
 
 ## Phase 2: power entry
 
@@ -91,7 +96,7 @@ Control-line test points (driven side):
 | F2 | **K12-8 -> K25-8** (upper hold group) | PCB bug: RB never holds |
 | F3 | **LDL -> lower hold group**: J3-6 pad -> K18-8 | feed for R0..R7 hold |
 | F4 | **LDH -> upper hold group**: J3-4 pad (or CK4-16) -> K8-8 | feed for R8..RF hold (as on board #1) |
-| F5 | Only if step 1.4 read ~0 ohm: cut the trace joining the two groups (find it with 1.5) | the two halves must hold separately |
+| F5 | **Needed: 1.4 read a short on board #2 (2026-12-09).** Cut the HOLDH trace between the upper block (K8/K25 column, x ~41 mm) and CK4 (x ~64 mm), in the unfitted K37/CK3 column (deck slide 22). Find the exact spot on board #1, which is already split with CK4-11 and J4-5 on the lower group. Two knife cuts ~1 mm apart, lift the copper. | K18-8 to K8-8 open; K18-8 to CK4-11 and J4-5 ~0 ohm; K8-8 to K25-8, K9-8, K13-8..K16-8 ~0 ohm |
 
 | Step | Check | Pass |
 |---|---|---|
