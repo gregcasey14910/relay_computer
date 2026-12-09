@@ -43,16 +43,19 @@ Setup: power off, ESP32 USB unplugged, no through-hole parts fitted (probe the b
 Part-pin = ref des and pin number, as in `Netlist_PCB_2026-10-01.txt`. Relay pads: 1/16 coil,
 4/13 COM, 6/11 NC, 8/9 NO. MCP23017 (SOIC-28): pin 9 VDD, pin 10 VSS.
 
-| Step | Probe A | Probe B | What it checks | Expect |
-|---|---|---|---|---|
-| 1.1 | P4-1 (+5V) | P4-5 (GND) | 5 V rail shorted to ground | no short: above 100 ohm, climbing as C1 charges |
-| 1.2 | CON1-3 (VDD) | CON1-4 (GND) | 3.3 V rail shorted to ground (same nets: U2-9 / U2-10) | no short: above 100 ohm |
-| 1.3 | P4-1 (+5V) | CON1-3 (VDD) | 5 V rail shorted to the 3.3 V rail | no short: above 100 ohm |
-| 1.4 | K18-8 | K8-8 | lower hold group (K17-K24, R0-R7) joined to upper (K8 K9 K12-K16 K25, R8-RF)? | record: open = split, good; ~0 ohm = joined, do F5 |
-| 1.5a | J4-5 | K18-8 | which hold group test pin J4-5 is on | record |
-| 1.5b | J4-5 | K8-8 | (same, other group) | record; if split, only one of 1.5a / 1.5b reads ~0 ohm |
-| 1.6 | K12-8 | K8-8 | PCB bug F2: K12 hold pin has no trace | open (fix: jumper K12-8 to K25-8) |
-| 1.7 | K20-9 | LED3-2 | PCB bug F1: LED3 has no drive | open (fix: jumper K20-9 to LED3-2) |
+| Step | Probe A | Probe B | What it checks | Expect | Board #2 (2026-12-09) |
+|---|---|---|---|---|---|
+| 1.1 | P4-1 (+5V) | P4-5 (GND) | 5 V rail shorted to ground | no short: above 100 ohm, climbing as C1 charges | good |
+| 1.2 | CON1-3 (VDD) | CON1-4 (GND) | 3.3 V rail shorted to ground (same nets: U2-9 / U2-10) | no short: above 100 ohm | good |
+| 1.3 | P4-1 (+5V) | CON1-3 (VDD) | 5 V rail shorted to the 3.3 V rail | no short: above 100 ohm | good |
+| 1.4 | K18-8 | K8-8 | lower hold group (K17-K24, R0-R7) joined to upper (K8 K9 K12-K16 K25, R8-RF)? | record: open = split, good; ~0 ohm = joined, do F5 | short at first; **open after the F5 cut** |
+| 1.5a | J4-5 | K18-8 | which hold group test pin J4-5 is on | record | short: **J4-5 is on the lower group** (as board #1) |
+| 1.5b | J4-5 | K8-8 | (same, other group) | record; if split, only one of 1.5a / 1.5b reads ~0 ohm | open |
+| 1.6 | K12-8 | K8-8 | PCB bug F2: K12 hold pin has no trace | open (fix: jumper K12-8 to K25-8) | open: F2 confirmed |
+| 1.7 | K20-9 | LED3-2 | PCB bug F1: LED3 has no drive | open (fix: jumper K20-9 to LED3-2) | open: F1 confirmed |
+
+Also done: ESP32-C3 (U1) soldered and tested on USB (COM18): chip answers, I2C scan finds U2 0x20, U3 0x21,
+U7 0x22, U4 0x23.
 
 ## Phase 2: power entry
 
@@ -88,22 +91,21 @@ Control-line test points (driven side):
 | ENH (D_2_RH) | GPB3 | MK1-1 pad |
 | ENHL (A_2_R) | GPB5 | J4-3 |
 
-## Phase 4: rework (before any relay)
+## Phase 4: rework
 
-| # | Jumper | Why |
-|---|---|---|
-| F1 | **K20-9 -> LED3-2** | PCB bug: LED3 never lights |
-| F2 | **K12-8 -> K25-8** (upper hold group) | PCB bug: RB never holds |
-| F3 | **LDL -> lower hold group**: J3-6 pad -> K18-8 | feed for R0..R7 hold |
-| F4 | **LDH -> upper hold group**: J3-4 pad (or CK4-16) -> K8-8 | feed for R8..RF hold (as on board #1) |
-| F5 | **Needed: 1.4 read a short on board #2 (2026-12-09).** Cut the HOLDH trace between the upper block (K8/K25 column, x ~41 mm) and CK4 (x ~64 mm), in the unfitted K37/CK3 column (deck slide 22). Find the exact spot on board #1, which is already split with CK4-11 and J4-5 on the lower group. Two knife cuts ~1 mm apart, lift the copper. | K18-8 to K8-8 open; K18-8 to CK4-11 and J4-5 ~0 ohm; K8-8 to K25-8, K9-8, K13-8..K16-8 ~0 ohm |
+**F5 (cut) is done before any relay. The jumpers F1-F4 go in with the relays they connect to**
+(decided 2026-12-09: easier to solder to fitted relay pins on the bottom side). Each one must be in
+before that byte's test in phase 7.
 
-| Step | Check | Pass |
-|---|---|---|
-| 4.1 | Ohms: J3-6 to each of K17..K24 pin 8 | ~0 ohm |
-| 4.2 | Ohms: J3-4 to each of K8 K9 K12 K13 K14 K15 K16 K25 pin 8 | ~0 ohm |
-| 4.3 | Ohms: K18-8 to K8-8 | open |
-| 4.4 | Powered: toggle LDL / LDH | K18-8 follows LDL only, K8-8 follows LDH only |
+| # | Jumper / cut | Why | When |
+|---|---|---|---|
+| F5 | cut HOLDH between CK4 and K24, top side (deck slide 22) | the two hold groups must hold separately | **done** (1.4 now open). Still run the rest of the slide 22 checks: K24-8 to K18-8 ~0 ohm; K8-8 to K25-8, K9-8, K13-8..K16-8, CK4-11 ~0 ohm |
+| F3 | **J3-6 pad (LDL) -> K18-8** | feed for the R0..R7 hold | with K17-K24, before 7.1 |
+| F1 | **K20-9 -> LED3-2** | PCB bug: LED3 never lights | with K20 and LED3 (LED3 may wait for the bracket); R3 itself works without it |
+| F4 | **J3-4 pad (LDH, or CK4-16) -> K8-8** | feed for the R8..RF hold (as on board #1) | with K8 K9 K12-K16 K25, before 7.3 |
+| F2 | **K12-8 -> K25-8** | PCB bug: RB never holds | with K12 and K25, before 7.3 |
+
+The phase 6 MUX relays need no jumper.
 
 ## Phase 5: control LEDs
 
@@ -130,9 +132,11 @@ ready, fit them on short leads or leave them for later, and use readback for the
 
 | Step | Fit | Test | Pass |
 |---|---|---|---|
-| 7.1 | K17 K18 K19 K20 K21 K22 K23 K24 + LED0-LED7 | rc_simple A mode, then D mode, low byte; `F`, `0`, SPACE | each LED follows its bit, holds after the strobe, clears on 0 |
+| 7.0 | K17 K18 K19 K20 K21 K22 K23 K24 + **jumper F3** (+ F1 if LED3 is fitted) | ohms, power off: J3-6 to each of K17..K24 pin 8 | ~0 ohm; J3-6 to K8-8 open |
+| 7.1 | LED0-LED7 (or leave for the bracket and use readback) | powered: toggle LDL; rc_simple A mode, then D mode, low byte; `F`, `0`, SPACE | K18-8 follows LDL only; each bit follows, holds after the strobe, clears on 0 |
 | 7.2 | (same) | T test | no fails on bits 0-7 (upper bits are not fitted yet: expect fails there only) |
-| 7.3 | K8 K9 K12 K13 K14 K15 K16 K25 + LED8-LEDF | E mode (high byte), G / H (A5A5) | LEDs show A5A5, H reads A5A5 |
+| 7.3a | K8 K9 K12 K13 K14 K15 K16 K25 + **jumpers F4 and F2** | ohms, power off: J3-4 to each of K8 K9 K12 K13 K14 K15 K16 K25 pin 8 | ~0 ohm; J3-4 to K18-8 open |
+| 7.3 | LED8-LEDF (or later) | powered: toggle LDH; E mode (high byte), G / H (A5A5) | K8-8 follows LDH only; A5A5 shown and read back |
 | 7.4 | (same) | T test | **T 50/50** on all 9 paths |
 
 ## Phase 8: finish
