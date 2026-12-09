@@ -2,62 +2,43 @@
 //
 // Buses and strobes (all strobes on U7 GPB, HIGH = MUX relays closed):
 //   A bus, 16 bits: A0..A7 = U3 GPB (read U3 GPA), A8..AF = U4 GPB (read U4 GPA).
-//                   A_2_R (U7 GPB5) closes MK9..MK16: A0..AF <-> R0..RF.
+//                   A_2_R (U7 GPB5) closes MK9..MK16: A0..AF -> R0..RF.
 //   D bus, 8 bits:  D0..D7 = U2 GPB (read U2 GPA).
-//                   D_2_RL (U7 GPB1) closes MK5..MK8: D0..D7 <-> R0..R7.
-//                   D_2_RH (U7 GPB3) closes MK1..MK4: D0..D7 <-> R8..RF.
+//                   D_2_RL (U7 GPB1) closes MK5..MK8: D0..D7 -> R0..R7.
+//                   D_2_RH (U7 GPB3) closes MK1..MK4: D0..D7 -> R8..RF.
 //   Hold signals on U7, active LOW (idle HIGH = relays hold, LOW pulse = release):
-//     HOLDL (GPB0, net "LDL") holds R0..R7  (bottom half)
-//     HOLDH (GPB2, net "LDH") holds R8..RF  (top half)  -- assumed, see DEBUG_LOG
-//   Only five real control lines: A_2_R, D_2_RL, D_2_RH, HOLDL, HOLDH.
-//   A-bus write (16 bits) releases HOLDL + HOLDH together; D low byte releases
-//   HOLDL only; D high byte releases HOLDH only.
+//     HOLDL (GPB0, net "LDL") holds R0..R7
+//     HOLDH (GPB2, net "LDH") holds R8..RF  (LDH net jumpered to the upper hold group)
 //   U7 GPB4 (net "LDHL") is not used: driven LOW.
 //
-// One cycle (S = strobe length, default 100 ms; + / - change it by 50 ms):
-//   t =   10 ms  release LOW  (write cycles that clear the register only)
+// One write cycle (S = strobe length, default 100 ms; + / - change it by 50 ms):
+//   t =   10 ms  release LOW  (all MUX relays open)
 //   t =   45 ms  release HIGH
-//   t =   50 ms  bus = VAL    (0x00 for a read cycle)
+//   t =   50 ms  bus = VAL
 //   t =  100 ms  strobe HIGH
-//   t = 100+S/2  OBSERVE the bus (GPA)
+//   t = 100+S/2  WATCH the bus (GPA): shows the driven bus, the LEDs show the register
 //   t = 100+S    strobe LOW
 //   t = 150+S    bus = 0x00
 //   t = 200+S    cycle end
-// A read cycle has no release pulse and drives 0x00: the MUX connects the held
-// R relays to the bus, so GPA reads the register. During a write cycle GPA
-// shows the driven bus (WATCHED), not the latched state; the LEDs show that.
-// Buses not in use are held at 0x00. GPA is bit-flipped on every chip
-// (GPA0 = bit 7 .. GPA7 = bit 0).
+// GPA is bit-flipped on every chip (GPA0 = bit 7 .. GPA7 = bit 0).
 //
-// Register write / read on a bus (used by X, Y and T):
-//   A: one cycle, all 16 bits.
-//   D: two cycles, D_2_RL for the low byte (HOLDL release), then D_2_RH for the
-//      high byte (HOLDH release).
-//
-// Modes (VAL is 16 bits; SPACE = +1, > / < = +/- 0x100, 0 = 0000 and release
-// all 16 bits in any mode, F = FFFF,
-// / = same again):
+// Modes:
 //   A    write all 16 bits of VAL on the A bus (HOLDL + HOLDH release, A_2_R).
 //   D    write the low byte of VAL to R0..R7 via D_2_RL (HOLDL release).
 //   E    write the low byte of VAL to R8..RF via D_2_RH (HOLDH release).
-//   X    write VAL on the A bus, read the register back on the D bus.
-//   Y    write VAL on the D bus, read the register back on the A bus.
-// Serial and the SSD1306 OLED show SENT-WATCHED (A, D, E) or WRITTEN-READ (X, Y).
-//
-// After each A/D/E/X/Y step the six control nets are printed, read back on U7
-// GPA mid-release and mid-strobe (1 = HIGH).
-// K = logic-analyzer pattern: 10 x (FF00, 00FF) on the A bus, then 0000.
-// H/h = hold HOLDL and HOLDH LOW until any key (meter the hold supply).
-// 0 = clear: write 0x0000 on the A bus (HOLDL + HOLDH release), then VAL = 0000.
-//
-// T/t = random test: 100 random values 0000..FFFF. Each is written on a random
-// bus (A or D) and read back on a random bus (A or D); the four paths AA, AD,
-// DA, DD get 25 runs each, in shuffled order. Every run is checked (read ==
-// written). On a FAIL it retries: read again on the same bus, read on the
-// other bus, then write again and read on the same read bus. The summary lists
-// fails per path and per bit (missing = should be 1, read 0; extra = should be
-// 0, read 1). Pass/fail and the bit counts use the first read only.
-// OLED shows VVVV-RRRR and "T<n> F<fails>", then PASS/FAIL. Any key aborts.
+// Pressing A, D or E first clears all 16 bits (A-bus write 0000) and sets VAL = 0000.
+// Keys: SPACE = VAL+1, / = same again, > / < = VAL +/- 0x100, F = FFFF,
+//       0 = clear (A-bus write 0000, HOLDL + HOLDH), + / - = strobe length.
+//       G = A-bus write A5A5 (HOLDL + HOLDH release).
+//       H = A-bus read: no release, bus driven 0000, A_2_R closed; the held R
+//           relays drive A0..AF and GPA reads them. Compared with A5A5.
+//       T = random test: 50 trials, each writes a random value on A (16 bits),
+//           DL or DH (8 bits) and reads back on A, DL or DH (9 combinations,
+//           shuffled evenly). A model of the register tracks half-writes, so
+//           every read also checks the other half was not disturbed. A FAIL is
+//           reread once. Summary: fails per write/read combination and per bit.
+//           Any key aborts.
+// Serial and the SSD1306 OLED show SENT-WATCHED.
 
 #include <Wire.h>
 #include <Adafruit_MCP23X17.h>
@@ -71,53 +52,27 @@ Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, -1);
 
 Adafruit_MCP23X17 U2;     // 0x20: D bus     (GPB = D0..D7 out, GPA = read)
 Adafruit_MCP23X17 U3;     // 0x21: A bus low (GPB = A0..A7 out, GPA = read)
-Adafruit_MCP23X17 U7;     // 0x22: control   (GPB = release signals and strobes)
+Adafruit_MCP23X17 U7;     // 0x22: control   (GPB = holds and strobes)
 Adafruit_MCP23X17 U4;     // 0x23: A bus high(GPB = A8..AF out, GPA = read)
 
-const int D_2_RL = 9;     // pin 9  = GPB1 on U7 (was ENL)
-const int D_2_RH = 11;    // pin 11 = GPB3 on U7 (was ENH)
-const int A_2_R  = 13;    // pin 13 = GPB5 on U7 (was ENHL)
-const int HOLDL  = 8;     // pin 8  = GPB0 on U7 (net LDL):  holds R0..R7
-const int HOLDH  = 10;    // pin 10 = GPB2 on U7 (net LDH):  holds R8..RF (assumed)
-// Both are active LOW: idle HIGH, pulsed LOW 10..45 ms to release.
-const int SPARE4 = 12;    // pin 12 = GPB4 on U7 (net LDHL): not used, driven LOW
-const uint8_t REL_L = 1, REL_H = 2;               // release masks for runCycle()
-const uint8_t REL_ALL = REL_L | REL_H;            // A-bus write: both halves
+const int HOLDL  = 8;     // GPB0 (net LDL): holds R0..R7, active LOW
+const int D_2_RL = 9;     // GPB1 (was ENL)
+const int HOLDH  = 10;    // GPB2 (net LDH): holds R8..RF, active LOW
+const int D_2_RH = 11;    // GPB3 (was ENH)
+const int SPARE4 = 12;    // GPB4 (net LDHL): not used, driven LOW
+const int A_2_R  = 13;    // GPB5 (was ENHL)
+const uint8_t REL_L = 1, REL_H = 2, REL_ALL = REL_L | REL_H;
 
-// Net readback on U7 GPA (each control net through a divider, netlist W_* nets).
-// U7 GPA0 = chip pin 21 ... GPA7 = pin 28; not bit-flipped (pins from the netlist).
-const uint8_t NB_ENHL = 2;   // U7-23 W_ENHL  (A_2_R  select, green G0)
-const uint8_t NB_LDHL = 3;   // U7-24 W_LDHL  (spare, GPB4)
-const uint8_t NB_ENH  = 4;   // U7-25 W_ENH   (D_2_RH select, green G2)
-const uint8_t NB_LDH  = 5;   // U7-26 W_LDH   (HOLDH)
-const uint8_t NB_ENL  = 6;   // U7-27 W_ENL   (D_2_RL select, green G1)
-const uint8_t NB_LDL  = 7;   // U7-28 W_LDL   (HOLDL)
-uint8_t netsRel = 0, netsMid = 0;   // U7 GPA sampled mid-release and mid-strobe
-bool relSampled = false;
-
-// Print the six nets from one U7 GPA sample
-void printNets(const char *when, uint8_t g) {
-  Serial.printf("    nets %-8s ENHL(G0)=%d ENL(G1)=%d ENH(G2)=%d  HOLDL=%d HOLDH=%d LDHL=%d\n", when,
-                (g >> NB_ENHL) & 1, (g >> NB_ENL) & 1, (g >> NB_ENH) & 1,
-                (g >> NB_LDL) & 1, (g >> NB_LDH) & 1, (g >> NB_LDHL) & 1);
-}
-
-// Print the samples from the last runCycle()
-void printLastNets() {
-  if (relSampled) printNets("release:", netsRel);
-  printNets("strobe:", netsMid);
-}
-
-char mode = 'A';          // 'A' (boot), 'D', 'E', 'X' (A->D) or 'Y' (D->A)
-uint16_t val = 0;         // value under test
-uint16_t seen = 0;        // WATCHED (A, D, E) or READ (X, Y)
-unsigned long strobeMs = 100;  // strobe length; + / - adjust in 50 ms steps (50..2000)
+char mode = 'A';          // 'A' (boot), 'D' or 'E'
+uint16_t val = 0;         // value to write
+uint16_t seen = 0;        // bus watched mid-strobe
+unsigned long strobeMs = 100;  // 50..2000 ms
 
 const char *PROMPT =
-  "SPACE next, / again, 0 = 0000, F = FFFF, > / < +-0x100, "
-  "A D E X Y mode, + / - strobe, T test, H hold release, K FF00/00FF x10";
+  "SPACE next, / again, 0 = clear, F = FFFF, > / < +-0x100, A D E mode, + / - strobe, "
+  "G write A5A5, H read (A bus), T random test";
 
-// GPA is wired in reverse order (GPA0 = bit 7 .. GPA7 = bit 0): flip the 8 bits
+// GPA is wired in reverse order (GPA0 = bit 7 .. GPA7 = bit 0)
 uint8_t flip8(uint8_t v) {
   uint8_t r = 0;
   for (int b = 0; b < 8; b++) {
@@ -126,40 +81,33 @@ uint8_t flip8(uint8_t v) {
   return r;
 }
 
-// Wait until 'ms' milliseconds after 'start'
 void waitUntil(unsigned long start, unsigned long ms) {
   while (millis() - start < ms) { }
 }
 
-// OLED: 'top' centered in large text (24 px per char if it fits in 5 chars,
-// else 12 px per char), 'bottom' centered in 12 px text (up to 10 chars)
+// OLED: 'top' large and centered, 'bottom' in 12 px text
 void showScreen(const char *top, const char *bottom) {
   display.clearDisplay();
   if (strlen(top) <= 5) {
-    display.setTextSize(4);           // 24 x 32 pixels per character
-    display.setCursor((SCREEN_WIDTH - 24 * strlen(top)) / 2, 8);   // rows 8..39
+    display.setTextSize(4);
+    display.setCursor((SCREEN_WIDTH - 24 * strlen(top)) / 2, 8);
   } else {
-    display.setTextSize(2);           // 12 x 16 pixels per character
-    display.setCursor((SCREEN_WIDTH - 12 * strlen(top)) / 2, 16);  // rows 16..31
+    display.setTextSize(2);
+    display.setCursor((SCREEN_WIDTH - 12 * strlen(top)) / 2, 16);
   }
   display.print(top);
   display.setTextSize(2);
-  display.setCursor((SCREEN_WIDTH - 12 * strlen(bottom)) / 2, SCREEN_HEIGHT - 16);  // rows 48..63
+  display.setCursor((SCREEN_WIDTH - 12 * strlen(bottom)) / 2, SCREEN_HEIGHT - 16);
   display.print(bottom);
   display.display();
 }
 
-bool is16(char m) { return strchr("AXY", m) != nullptr; }
-
-// Show SENT-WATCHED / WRITTEN-READ, with the mode and strobe length below
 void showResult() {
-  char buf[12];
-  if (is16(mode)) sprintf(buf, "%04X-%04X", val, seen);
+  char buf[12], label[12];
+  if (mode == 'A') sprintf(buf, "%04X-%04X", val, seen);
   else sprintf(buf, "%02X-%02X", val & 0xFF, seen & 0xFF);
-  char label[12];             // e.g. "DL 500ms": mode and strobe length
   snprintf(label, sizeof label, "%s %lums",
-           mode == 'A' ? "A" : mode == 'D' ? "DL" : mode == 'E' ? "DH" :
-           mode == 'X' ? "A>D" : "D>A", strobeMs);  // fits 10 chars
+           mode == 'A' ? "A" : mode == 'D' ? "DL" : "DH", strobeMs);
   showScreen(buf, label);
 }
 
@@ -187,28 +135,20 @@ void setup() {
   U2.writeGPIOB(0);
   U3.writeGPIOB(0);
   U4.writeGPIOB(0);
-  for (int b = 0; b < 8; b++) U7.pinMode(b, INPUT);   // GPA: net readback
-  U7.pinMode(A_2_R, OUTPUT);
-  U7.digitalWrite(A_2_R, LOW);
-  U7.pinMode(D_2_RL, OUTPUT);
-  U7.digitalWrite(D_2_RL, LOW);
-  U7.pinMode(D_2_RH, OUTPUT);
-  U7.digitalWrite(D_2_RH, LOW);
-  U7.digitalWrite(HOLDL, HIGH);       // set HIGH before enabling so they never glitch LOW
-  U7.pinMode(HOLDL, OUTPUT);
-  U7.digitalWrite(HOLDH, HIGH);
-  U7.pinMode(HOLDH, OUTPUT);
-  U7.digitalWrite(SPARE4, LOW);       // GPB4 (net LDHL): unused, held LOW
-  U7.pinMode(SPARE4, OUTPUT);
+
+  U7.digitalWrite(A_2_R, LOW);  U7.pinMode(A_2_R, OUTPUT);
+  U7.digitalWrite(D_2_RL, LOW); U7.pinMode(D_2_RL, OUTPUT);
+  U7.digitalWrite(D_2_RH, LOW); U7.pinMode(D_2_RH, OUTPUT);
+  U7.digitalWrite(HOLDL, HIGH); U7.pinMode(HOLDL, OUTPUT);   // HIGH first: no glitch LOW
+  U7.digitalWrite(HOLDH, HIGH); U7.pinMode(HOLDH, OUTPUT);
+  U7.digitalWrite(SPARE4, LOW); U7.pinMode(SPARE4, OUTPUT);
 }
 
-// One cycle; returns the bus watched at the strobe midpoint.
-//   kind 'A' = A bus, 16 bits (U3 + U4, A_2_R)
-//   kind 'L' = D bus <-> R0..R7 (U2, D_2_RL), 8 bits
-//   kind 'H' = D bus <-> R8..RF (U2, D_2_RH), 8 bits
-//   Write: rel = which release signals to pulse first (REL_L / REL_H
-//          mask, 0 = keep), value = VAL.
-//   Read:  rel = 0, value = 0.
+// One write cycle; returns the bus watched at the strobe midpoint.
+//   kind 'A' = A bus, 16 bits (A_2_R)
+//   kind 'L' = D bus -> R0..R7 (D_2_RL)
+//   kind 'H' = D bus -> R8..RF (D_2_RH)
+//   rel = which holds to release first (REL_L / REL_H mask)
 uint16_t runCycle(char kind, uint16_t value, uint8_t rel) {
   bool a = kind == 'A';
   int strobe = a ? A_2_R : kind == 'L' ? D_2_RL : D_2_RH;
@@ -216,130 +156,120 @@ uint16_t runCycle(char kind, uint16_t value, uint8_t rel) {
   else { U3.writeGPIOB(0); U4.writeGPIOB(0); }
 
   unsigned long t0 = millis();
-  relSampled = rel != 0;
-  if (rel) {
-    waitUntil(t0, 10);                // t = 10 ms: cut hold, release relays
-    if (rel & REL_L) U7.digitalWrite(HOLDL, LOW);
-    if (rel & REL_H) U7.digitalWrite(HOLDH, LOW);
-    waitUntil(t0, 27);                // mid-release: sample the nets
-    netsRel = U7.readGPIOA();
-    waitUntil(t0, 45);                // t = 45 ms: hold back on, before VAL
-    U7.digitalWrite(HOLDL, HIGH);
-    U7.digitalWrite(HOLDH, HIGH);
-  }
-  waitUntil(t0, 50);
+  waitUntil(t0, 10);                  // t = 10 ms: release (all MUX relays open)
+  if (rel & REL_L) U7.digitalWrite(HOLDL, LOW);
+  if (rel & REL_H) U7.digitalWrite(HOLDH, LOW);
+  waitUntil(t0, 45);                  // t = 45 ms: holds back on, before VAL
+  U7.digitalWrite(HOLDL, HIGH);
+  U7.digitalWrite(HOLDH, HIGH);
+
+  waitUntil(t0, 50);                  // t = 50 ms: apply VAL
   if (a) { U3.writeGPIOB(value & 0xFF); U4.writeGPIOB(value >> 8); }
-  else U2.writeGPIOB(value & 0xFF);   // t = 50 ms: apply VAL
+  else U2.writeGPIOB(value & 0xFF);
   unsigned long S = strobeMs;
   waitUntil(t0, 100);
   U7.digitalWrite(strobe, HIGH);      // t = 100 ms: strobe HIGH
   waitUntil(t0, 100 + S / 2);
-  netsMid = U7.readGPIOA();           // strobe midpoint: sample the nets
-  uint16_t w;                         // strobe midpoint: OBSERVE the bus
+  uint16_t w;                         // strobe midpoint: watch the bus
   if (a) w = flip8(U3.readGPIOA()) | (uint16_t)flip8(U4.readGPIOA()) << 8;
   else w = flip8(U2.readGPIOA());
   waitUntil(t0, 100 + S);
   U7.digitalWrite(strobe, LOW);       // t = 100 + S: strobe LOW
   waitUntil(t0, 150 + S);
   if (a) { U3.writeGPIOB(0); U4.writeGPIOB(0); }
-  else U2.writeGPIOB(0);              // t = 150 + S: drive 0x00
-  waitUntil(t0, 200 + S);             // t = 200 + S: end of cycle
+  else U2.writeGPIOB(0);              // t = 150 + S: bus = 0x00
+  waitUntil(t0, 200 + S);
   return w;
 }
 
-// Write all 16 bits on bus 'A' or 'D'; returns what the bus showed (echo)
-uint16_t writeReg(char bus, uint16_t v) {
-  if (bus == 'A') return runCycle('A', v, REL_ALL);
-  uint16_t lo = runCycle('L', v & 0xFF, REL_L);   // HOLDL release, loads R0..R7
-  uint16_t hi = runCycle('H', v >> 8, REL_H);     // HOLDH release, loads R8..RF
-  return lo | hi << 8;
+// ---- T: random test, 50 trials, all write paths x all read paths ----
+// Paths: 0 = A (16 bits, A bus), 1 = DL (8 bits, D bus <-> R0..R7),
+//        2 = DH (8 bits, D bus <-> R8..RF).
+// 'model' is what the register should hold: a DL/DH write changes only its
+// half, so every read also checks that the other half was not disturbed.
+const char *PATH_NAME[3] = {"A ", "DL", "DH"};
+
+void writePath(int p, uint16_t v, uint16_t &model, uint16_t &echo) {
+  if (p == 0) { echo = runCycle('A', v, REL_ALL); model = v; }
+  else if (p == 1) { echo = runCycle('L', v, REL_L); model = (model & 0xFF00) | v; }
+  else { echo = runCycle('H', v, REL_H); model = (model & 0x00FF) | (v << 8); }
 }
 
-// Read all 16 bits of the register on bus 'A' or 'D'
-uint16_t readReg(char bus) {
-  if (bus == 'A') return runCycle('A', 0, 0);
-  uint16_t lo = runCycle('L', 0, 0);
-  uint16_t hi = runCycle('H', 0, 0);
-  return lo | hi << 8;
+// Read on path p; returns the value and sets 'mask' to the register bits it covers
+// (read is returned already shifted into register bit positions)
+uint16_t readPath(int p, uint16_t &mask) {
+  if (p == 0) { mask = 0xFFFF; return runCycle('A', 0, 0); }
+  if (p == 1) { mask = 0x00FF; return runCycle('L', 0, 0); }
+  mask = 0xFF00;
+  return runCycle('H', 0, 0) << 8;
 }
 
-// T: 100 random 16-bit values, write on A/D, read back on A/D, check.
 void randomTest() {
-  const int N = 100;
-  const char *pathName[4] = {"AA", "AD", "DA", "DD"};   // write bus, read bus
-  int order[4] = {0, 1, 2, 3};
-  int runs[4] = {0}, fails[4] = {0};
+  const int N = 50;
+  int order[9];
+  for (int k = 0; k < 9; k++) order[k] = k;
+  int runs[9] = {0}, fails[9] = {0};
   int missing[16] = {0}, extra[16] = {0};
-  int pass = 0, echoBad = 0, done = 0;
-  int reSame = 0, reOther = 0, reWrite = 0;   // fails that PASS on each retry step
+  int pass = 0, done = 0, echoBad = 0, reOk = 0;
   char top[12], bottom[12];
 
-  while (Serial.available()) Serial.read();   // drop the 'T' and anything after it
-  Serial.println("\nT: 100 random 16-bit values, write on A/D, read back on A/D (any key aborts)");
+  while (Serial.available()) Serial.read();
+  Serial.println("\nT: 50 random trials, write A/DL/DH x read A/DL/DH (any key aborts)");
+  runCycle('A', 0, REL_ALL);                    // start from a clean register
+  uint16_t model = 0;
+
   for (int i = 0; i < N; i++) {
     if (Serial.available()) { Serial.println("T: aborted"); break; }
-    if (i % 4 == 0) {                 // reshuffle the 4 paths
-      for (int k = 3; k > 0; k--) {
+    if (i % 9 == 0) {                           // reshuffle the 9 combinations
+      for (int k = 8; k > 0; k--) {
         int j = random(k + 1);
         int t = order[k]; order[k] = order[j]; order[j] = t;
       }
     }
-    int p = order[i % 4];
-    char wb = p < 2 ? 'A' : 'D';
-    char rb = (p & 1) ? 'D' : 'A';
-    uint16_t v = random(65536);
+    int combo = order[i % 9];
+    int wp = combo / 3, rp = combo % 3;
+    uint16_t v = wp == 0 ? random(65536) : random(256);
 
-    uint16_t echo = writeReg(wb, v);  // write: bus should show v
-    uint16_t r = readReg(rb);         // read: register onto the bus
+    uint16_t echo, mask;
+    writePath(wp, v, model, echo);
+    uint16_t want = wp == 0 ? v : (v & 0xFF);
+    if (echo != want) echoBad++;
+    uint16_t r = readPath(rp, mask);
+    uint16_t exp = model & mask;
     done++;
-    runs[p]++;
-    if (echo != v) echoBad++;
-    uint16_t miss = v & ~r, ext = r & ~v;
-    for (int b = 0; b < 16; b++) {
-      if (miss & (1 << b)) missing[b]++;
-      if (ext & (1 << b)) extra[b]++;
-    }
-    if (r == v) pass++; else fails[p]++;
+    runs[combo]++;
 
-    Serial.printf("T %3d  W=%c %04X", i + 1, wb, v);
-    if (echo != v) Serial.printf(" (bus %04X!)", echo);
-    Serial.printf("  R=%c %04X  ", rb, r);
-    if (r == v) Serial.println("OK");
+    Serial.printf("T %2d  W=%s %0*X", i + 1, PATH_NAME[wp], wp == 0 ? 4 : 2, v);
+    if (echo != want) Serial.printf(" (bus %0*X!)", wp == 0 ? 4 : 2, echo);
+    Serial.printf("  reg %04X  R=%s %04X", model, PATH_NAME[rp], r);
+    if (r == exp) { pass++; Serial.println("  OK"); }
     else {
-      Serial.printf("FAIL  missing %04X  extra %04X\n", miss, ext);
-      // Retry steps, in order, each checked against v:
-      //   1. read again on the same bus   (register unchanged?)
-      //   2. read on the other bus        (bus-side read problem?)
-      //   3. write v again on the same write bus, then read on the read bus
-      char ob = rb == 'A' ? 'D' : 'A';
-      uint16_t r2 = readReg(rb);
-      uint16_t r3 = readReg(ob);
-      writeReg(wb, v);
-      uint16_t r4 = readReg(rb);
-      if (r2 == v) reSame++;
-      if (r3 == v) reOther++;
-      if (r4 == v) reWrite++;
-      Serial.printf("        reread %c %04X %s   other %c %04X %s   rewrite %c->%c %04X %s\n",
-                    rb, r2, r2 == v ? "PASS" : "FAIL",
-                    ob, r3, r3 == v ? "PASS" : "FAIL",
-                    wb, rb, r4, r4 == v ? "PASS" : "FAIL");
+      fails[combo]++;
+      uint16_t miss = exp & ~r, ext = r & ~exp & mask;
+      for (int b = 0; b < 16; b++) {
+        if (miss & (1 << b)) missing[b]++;
+        if (ext & (1 << b)) extra[b]++;
+      }
+      uint16_t m2, r2 = readPath(rp, m2);       // reread: register or read-path problem?
+      if (r2 == exp) reOk++;
+      Serial.printf("  FAIL  want %04X  missing %04X  extra %04X  reread %04X %s\n",
+                    exp, miss, ext, r2, r2 == exp ? "PASS" : "FAIL");
     }
-
-    sprintf(top, "%04X-%04X", v, r);
+    sprintf(top, "%04X-%04X", exp, r);
     snprintf(bottom, sizeof bottom, "T%d F%d", i + 1, done - pass);
     showScreen(top, bottom);
   }
 
   Serial.printf("\nT done: %d/%d passed", pass, done);
   if (echoBad) Serial.printf(", %d write echoes wrong", echoBad);
+  if (done > pass) Serial.printf(", %d of %d fails PASS on reread", reOk, done - pass);
   Serial.println();
-  if (done > pass) {
-    Serial.printf("  of %d fails, PASS on: reread same bus %d, other bus %d, rewrite %d\n",
-                  done - pass, reSame, reOther, reWrite);
+  Serial.println("  fails (write \\ read)     A      DL     DH");
+  for (int w = 0; w < 3; w++) {
+    Serial.printf("                     %s", PATH_NAME[w]);
+    for (int rr = 0; rr < 3; rr++) Serial.printf("   %d/%d", fails[w * 3 + rr], runs[w * 3 + rr]);
+    Serial.println();
   }
-  Serial.print("  path fails:");
-  for (int p = 0; p < 4; p++) Serial.printf("  %s %d/%d", pathName[p], fails[p], runs[p]);
-  Serial.println();
   Serial.print("  bit    ");
   for (int b = 15; b >= 0; b--) Serial.printf("  %X", b);
   Serial.print("\n  missing");
@@ -350,116 +280,73 @@ void randomTest() {
 
   snprintf(bottom, sizeof bottom, "%d/%d", pass, done);
   showScreen(pass == done ? "PASS" : "FAIL", bottom);
-}
-
-// K: for a logic analyzer. 10 x (write FF00, write 00FF) on the A bus.
-// Each write pulses HOLDL and HOLDH LOW together (10-45 ms), then the
-// normal A-bus cycle (value at 50 ms, ENHL strobe at 100 ms for strobeMs).
-// No read cycles in between, so the trace shows only the writes.
-// The last write is 0000 (also after an abort).
-void kPattern() {
-  const uint16_t pat[2] = {0xFF00, 0x00FF};
-  char top[12], bottom[12];
-  while (Serial.available()) Serial.read();
-  Serial.printf("\nK: 10 x (FF00, 00FF) on A bus, release HOLDL+HOLDH, strobe %lu ms (any key aborts)\n",
-                strobeMs);
-  for (int i = 0; i < 10; i++) {
-    for (int j = 0; j < 2; j++) {
-      if (Serial.available()) { Serial.println("K: aborted"); i = 10; break; }
-      uint16_t w = runCycle('A', pat[j], REL_ALL);
-      Serial.printf("K %2d  W=A %04X  bus %04X%s\n", i + 1, pat[j], w, w == pat[j] ? "" : "  <-- bus mismatch");
-      sprintf(top, "%04X", pat[j]);
-      snprintf(bottom, sizeof bottom, "K%d", i + 1);
-      showScreen(top, bottom);
-    }
-  }
-  uint16_t w = runCycle('A', 0x0000, REL_ALL);   // finish with the register cleared
-  Serial.printf("K end W=A 0000  bus %04X\n", w);
   val = 0;
-  Serial.println("K done");
-  showResult();
 }
 
 void loop() {
-  if (mode == 'X' || mode == 'Y') {   // write on one bus, read back on the other
-    char wb = mode == 'X' ? 'A' : 'D';
-    char rb = mode == 'X' ? 'D' : 'A';
-    uint16_t echo = writeReg(wb, val);
-    seen = readReg(rb);
-    Serial.printf("%c: W=%c %04X", mode, wb, val);
-    if (echo != val) Serial.printf(" (bus %04X!)", echo);
-    Serial.printf("  R=%c %04X  strobe %lu ms  %s", rb, seen, strobeMs,
-                  val == seen ? "OK" : "FAIL");
-    if (val != seen)
-      Serial.printf("  missing %04X  extra %04X", val & ~seen, seen & ~val);
-    Serial.println();
-  } else if (mode == 'A') {           // A bus, 16 bits: HOLDL + HOLDH release, A_2_R
+  if (mode == 'A') {                  // A bus, 16 bits: HOLDL + HOLDH release
     seen = runCycle('A', val, REL_ALL);
     Serial.printf("A: SENT-WATCHED = %04X-%04X  (R0..RF)  strobe %lu ms%s\n",
                   val, seen, strobeMs, val == seen ? "" : "  <-- MISMATCH");
-  } else {                            // D -> R0..R7, E -> R8..RF (low byte of VAL)
+  } else {                            // D -> R0..R7 (HOLDL), E -> R8..RF (HOLDH)
     uint8_t v8 = val & 0xFF;
-    uint8_t rel = mode == 'D' ? REL_L : REL_H;       // D: HOLDL, E: HOLDH
-    seen = runCycle(mode == 'D' ? 'L' : 'H', v8, rel);
+    seen = runCycle(mode == 'D' ? 'L' : 'H', v8, mode == 'D' ? REL_L : REL_H);
     Serial.printf("%c: SENT-WATCHED = %02X-%02X  (R%s)  strobe %lu ms%s\n", mode,
                   v8, seen, mode == 'D' ? "0..R7" : "8..RF", strobeMs,
                   v8 == seen ? "" : "  <-- MISMATCH");
   }
-  printLastNets();                    // nets of the last cycle (X/Y: the read cycle)
   showResult();
 
   Serial.println(PROMPT);
   while (true) {
     int c = Serial.read();
-    if (c == ' ') {                               // +1, wraps FFFF -> 0000
-      val++;
-      break;
-    }
-    if (c == '>') { val += 0x100; break; }        // next high byte
-    if (c == '<') { val -= 0x100; break; }        // previous high byte
-    if (c == '0') {                   // clear: full 0x0000 write on the A bus
+    if (c == ' ') { val++; break; }               // +1, wraps FFFF -> 0000
+    if (c == '>') { val += 0x100; break; }
+    if (c == '<') { val -= 0x100; break; }
+    if (c == '/') break;                          // same VAL again
+    if (c == 'f' || c == 'F') { val = 0xFFFF; break; }
+    if (c == '0') {                               // clear all 16 bits
       runCycle('A', 0, REL_ALL);
       Serial.println("0: register cleared (A bus write 0000, HOLDL + HOLDH)");
       val = 0;
       break;
     }
-    if (c == '/') break;                          // same VAL again
-    if (c == 'f' || c == 'F') { val = 0xFFFF; break; }
-    if ((c == '+' || c == '=') && strobeMs < 2000) {  // longer strobe (no cycle run)
+    if (c == 'g' || c == 'G') {                   // A-bus write of A5A5
+      uint16_t w = runCycle('A', 0xA5A5, REL_ALL);
+      val = 0xA5A5; seen = w;
+      Serial.printf("G: A-bus WRITE A5A5  bus %04X%s\n", w, w == 0xA5A5 ? "" : "  <-- bus mismatch");
+      showResult();
+    }
+    if (c == 'h' || c == 'H') {                   // A-bus READ: bus at 0000, no release
+      uint16_t r = runCycle('A', 0x0000, 0);
+      Serial.printf("H: A-bus READ  %04X  (expect A5A5 after G)  %s", r, r == 0xA5A5 ? "OK" : "FAIL");
+      if (r != 0xA5A5)
+        Serial.printf("  missing %04X  extra %04X", 0xA5A5 & ~r, r & ~0xA5A5);
+      Serial.println();
+      char top[12];
+      sprintf(top, "%04X", r);
+      showScreen(top, r == 0xA5A5 ? "READ OK" : "READ FAIL");
+    }
+    if (c == 't' || c == 'T') {                   // 50-trial random test
+      randomTest();
+      Serial.println(PROMPT);
+    }
+    if ((c == '+' || c == '=') && strobeMs < 2000) {
       strobeMs += 50;
       showResult();
       Serial.printf("strobe %lu ms\n", strobeMs);
     }
-    if ((c == '-' || c == '_') && strobeMs > 50) {    // shorter strobe (no cycle run)
+    if ((c == '-' || c == '_') && strobeMs > 50) {
       strobeMs -= 50;
       showResult();
       Serial.printf("strobe %lu ms\n", strobeMs);
     }
-    if (c == 'h' || c == 'H') {       // hold HOLDL + HOLDH LOW until a key is pressed
-      U7.digitalWrite(HOLDL, LOW);
-      U7.digitalWrite(HOLDH, LOW);
-      Serial.println("H: HOLDL and HOLDH held LOW (all holds should be cut). Any key ends.");
-      showScreen("REL", "any key");
-      while (Serial.available()) Serial.read();
-      while (!Serial.available()) delay(10);
-      while (Serial.available()) Serial.read();
-      U7.digitalWrite(HOLDL, HIGH);
-      U7.digitalWrite(HOLDH, HIGH);
-      Serial.println("H: hold lines back HIGH");
-      showResult();
-      Serial.println(PROMPT);
-    }
-    if (c == 't' || c == 'T') {       // random write/read test, then wait again
-      randomTest();
-      Serial.println(PROMPT);
-    }
-    if (c == 'k' || c == 'K') {       // logic-analyzer pattern: FF00 / 00FF, 10 times
-      kPattern();
-      Serial.println(PROMPT);
-    }
-    if (c > 0 && strchr("aAdDeExXyY", c)) { // switch mode
+    if (c > 0 && strchr("aAdDeE", c)) {           // switch mode: start clean
       mode = toupper(c);
-      break;                          // runCycle zeroes the buses not in use
+      runCycle('A', 0, REL_ALL);                  // clear all 16 bits first
+      val = 0;                                    // and start counting from 0
+      Serial.printf("%c: mode switch, register cleared (A bus 0000), VAL = 0000\n", mode);
+      break;
     }
     delay(10);
   }

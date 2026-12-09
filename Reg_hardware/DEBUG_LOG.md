@@ -86,7 +86,22 @@ Test sketch: `rc_simple/` (ESP32-C3 on COM3, monitor 115200).
   no feed at all. Next: jumper LDH net (R135 net pad / CK4-16 pad, U7 GPB2) to the upper group
   (any K8/K25/K9/K12/K14/K13/K15/K16 pin 8, e.g. K8-8). Firmware already drives HOLDH = GPB2.
 
-## Upper byte R8-RF (next)
+## Upper byte working — full 16-bit register PASSES (2026-12-08)
+- LDH driver verified: CK4-16 (LDH net) = 5.0 V idle, 0 V on release (K36-16 = LDL net, same).
+  An earlier 0.4 V / 0.14 V reading was a probing error (wrong pins); U7 GPIOB readback showed
+  GPB0/GPB2 really HIGH.
+- Jumper added: CK4-16 (LDH net, U7 GPB2) -> K8-8 (upper hold group). R8..RF now latch.
+- Firmware model: HOLDL (GPB0) holds R0..R7, HOLDH (GPB2) holds R8..RF. A-bus write releases
+  both; D low byte releases HOLDL only; D high byte releases HOLDH only. Release happens with
+  all MUX relays open, before the select.
+- First 50-trial T test: 30/50, every fail = bit A (RA, K9) missing, from both buses, reread
+  never passes -> K9 does not hold. After fixing RA (K9): **T 50/50**, all 9 write/read
+  combinations (A, DL, DH x A, DL, DH), no missing/extra bits, half-writes never disturb
+  the other half.
+- rc_simple cleaned up to A/D/E modes, 0 clear (mode switch also clears and sets VAL=0),
+  G = A-bus write A5A5, H = A-bus read, T = 50-trial random test.
+
+## Upper byte R8-RF (reference)
 | Bit | D-bus MUX (ENH / D_2_RH) | A-bus MUX (ENHL / A_2_R) | Register relay |
 |-----|--------------------------|--------------------------|----------------|
 | R8 | MK2 8->4 (D0)   | MK13 8->4 (A8)  | K8  |
@@ -99,7 +114,8 @@ Test sketch: `rc_simple/` (ESP32-C3 on COM3, monitor 115200).
 | RF | MK4 9->13 (D7)  | MK16 9->13 (AF) | K16 |
 - The A bus is 16 bits: A_2_R closes MK9-12 and MK13-16 together. A8-AF are driven by U4 GPB and
   read on U4 GPA (I2C 0x23, same layout and bit flip as U3).
-- HOLDH is common to all 16 relays, so one HOLDL pulse clears both bytes.
+- (Netlist shows one HOLDH for all 16 relays; on this board the hold is split: HOLDL group
+  R0..R7, HOLDH group R8..RF fed by the LDH jumper.)
 
 ### Bit 2: D path open (hard fault) — original notes
 - D writes never latch bit 2; D reads never see it. A path is perfect.
@@ -116,5 +132,5 @@ Test sketch: `rc_simple/` (ESP32-C3 on COM3, monitor 115200).
 - Suspect: dirty MK10 contact A3 <-> R3 (pin 9 <-> 13) that conducts at write current (~40 mA) but not at read current. Alternative: A3 driver (R11 / P1-8) not fully off, loading the line.
 - **Next:** reflow MK10 pins 9 and 13; meter MK10-13 to MK10-9 during a long A read (needs an `R` single-read key, not yet written); replace MK10 if needed.
 
-## Still untested
-- Upper byte R8-RF (E mode, D_2_RH).
+## Status
+- Reg_B register board: all 16 bits pass (T 50/50, 2026-12-08).
