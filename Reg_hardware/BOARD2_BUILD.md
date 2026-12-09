@@ -33,9 +33,9 @@ nets that no longer have a source or a coil. Leave them.
 
 | Step | Action | Pass |
 |---|---|---|
-| 0.1 | Run every relay through the tester: 32 + 4 spares. Sharpie the SN. | 36 GOOD on the Latest tab |
+| 0.1 | Run all 32 relays through the tester. Sharpie the SN. | 32 GOOD on the Latest tab |
 | 0.2 | Look over the SMT work under a magnifier: bridges on U2/U3/U4/U7 (SOIC-28) and on U1 | no bridges or lifted pins |
-| 0.3 | Check whether **R106** (0 ohm, 1206) is fitted. It ties board +5V to the ESP32 5V pin (ESP_5V). Fitted = the USB cable and P4 are tied together. | decided and written down (see power note) |
+| 0.3 | **R106 must NOT be fitted** (split power, decided 2026-12-09). It is the 0 ohm 1206 that would tie board +5V to the ESP32 5V pin. If it is there, remove it. | R106 pads open; ESP_5V to +5V reads open |
 
 ## Phase 1: bare board, unpowered (meter in ohms)
 
@@ -55,10 +55,10 @@ Fit: **P4, LED_5V, LED_VDD, J5, J4**.
 
 | Step | Action | Pass |
 |---|---|---|
-| 2.1 | Bench supply 5.0 V, **current limit 200 mA**, into P4. No USB. | LED_5V on; current small (tens of mA) |
-| 2.2 | Meter +5V and VDD at J5 / CON1 | 5.0 V and 3.3 V; LED_VDD on |
+| 2.1 | Bench supply 5.0 V, **current limit 200 mA**, into P4. No USB. | LED_5V on, **LED_VDD off** (VDD comes from the ESP32, see power note); current small (tens of mA) |
+| 2.2 | Meter +5V at J5 / P4 (P4 only), then VDD at CON1-3 once USB is in (step 2.4) | 5.0 V; 3.3 V with USB |
 | 2.3 | Touch the MCPs and the ESP32 module | none warm |
-| 2.4 | Plug in USB (only as R106 allows: see power note) | ESP32 enumerates as a COM port |
+| 2.4 | Plug in USB | LED_VDD on; VDD 3.3 V; ESP32 enumerates as a COM port |
 
 ## Phase 3: logic and drivers, no relays
 
@@ -138,13 +138,19 @@ ready, fit them on short leads or leave them for later, and use readback for the
 | 8.2 | Fit the board in the new front bracket, then rerun T |
 | 8.3 | Load the register firmware (ESP-NOW node) and add the node to Master / CYD_MONITOR |
 
-## Power note (R106)
+## Power note: split power (R106 not fitted)
 
-- U1-16 (ESP_5V) connects only through R106 to board +5V.
-- **R106 fitted:** USB 5V and P4 5V are joined. On USB alone the relays draw from the PC
-  port (16 held relays alone are about 0.6 A, over a USB 2.0 port's 0.5 A). With both connected,
-  the bench supply can push into the PC's USB port.
-- Decide before phase 2: how is board #1 powered? Same arrangement here.
+Decided 2026-12-09: board #2 runs on split power, the same as board #1.
+
+- **USB** powers the ESP32. The board has no 3.3 V regulator of its own: VDD (MCPs, pull-ups,
+  LED_VDD) comes from the ESP32 module's 3V3 pin (U1-14), so VDD is there only with USB in.
+- **P4** (bench supply, 5 V) powers board +5V: relay coils, drivers, LED_5V.
+- **R106 is left off.** It would join USB 5V and P4 5V: then the relays could draw from the PC
+  port (16 held relays are about 0.6 A, over USB 2.0's 0.5 A), and the bench supply could push
+  current back into the PC.
+- Expect LED_5V alone on P4 without USB. Both on = both supplies present.
+- Watch on first power-up: with P4 on and no USB, the MCPs are unpowered, so the drivers see no
+  defined input. Check no relay drivers turn on in that state (phase 6 onward, before USB).
 
 ## Relay SN record (fill in from the tester)
 
