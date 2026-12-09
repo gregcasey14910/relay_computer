@@ -19,3 +19,4 @@ build/
 # Local backups / Claude Code settings
 *.bak
 .claude/
+__pycache__/

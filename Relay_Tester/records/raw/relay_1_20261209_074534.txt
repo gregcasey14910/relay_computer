@@ -1,0 +1,4 @@
+
+--- 100 cycles (any key aborts) ---
+  100/100 cycles passed
+  pole A: operate  3.23.. 3.39 ms  release  5.25.. 5.42 ms  max bounces op 0 rel 0  worst hold 50 mV

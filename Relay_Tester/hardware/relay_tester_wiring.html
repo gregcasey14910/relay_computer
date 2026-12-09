@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HK19F Relay Tester</title>
+<meta name="claude:search" content="Breadboard build sheet for a single-relay tester: an ESP32-C3 Super Mini drives an HK19F 5 V DPDT relay coil through an NPN transistor and reads each pole's common contact on an ADC pin. Shows a true-scale breadboard layout with straight, grid-aligned jumpers and a checkable build list, plus the schematic, pin map, parts list and expected readings. Like an electronics kit instruction sheet or a Fritzing breadboard view.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a build sheet for a bench tool, exact and calm
+   IDEA the instruction sheet that comes with an electronics kit: board view, numbered steps, schematic
+   PICTURE the breadboard at true scale, straight grid-aligned jumpers, parts sized to their real bodies
+   COLOUR white breadboard plastic, rail red and blue, jumper colours by net; night = dark board
+   TYPE Archivo 800 titles + Archivo text, JetBrains Mono only for hole names
+   LAYOUT laptop: board left, build list right; then schematic full width; phone: stack */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141518);--ink:light-dark(#16181b,#e9eaec);--mute:light-dark(#5d636b,#a3a8b0);--line:light-dark(#dcdcd6,#34363c);--panel:light-dark(#f6f5f1,#1c1e22);--plastic:light-dark(#f4f2ed,#2a2c31);--hole:light-dark(#b7b1a6,#0e0f12);--red:#d7262e;--blue:#1f5fbf;--gnd:light-dark(#1d1f22,#d0d3d8);--p5:#e03131;--p33:#f08c00;--drv:#d9a400;--ca:#1c7ed6;--cb:#7048e8;--hi:#ffd43b;--netc:light-dark(#1864ab,#74c0fc)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+h2{font-weight:800;font-size:26px;line-height:1.1;letter-spacing:-.01em;margin:0 0 12px}
+h3{font-size:17px;margin:18px 0 6px}
+p{margin:0 0 10px;max-width:70ch}
+.lede{font-size:18px;color:var(--mute);max-width:72ch}
+code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.88em}
+.top{display:grid;grid-template-columns:minmax(0,520px) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start;margin-top:22px}
+.board{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+.board svg{display:block;width:100%;height:auto}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin:8px 4px 2px}
+.legend i{display:inline-block;width:18px;height:5px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.steps{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;padding-right:4px}
+.prog{display:flex;align-items:center;gap:12px;margin-bottom:8px;font-size:14px;color:var(--mute)}
+.bar{flex:1;height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.bar b{display:block;height:100%;background:#2f9e44;width:0}
+.steps h3{font-size:14px;color:var(--mute);font-weight:600;margin:14px 0 4px}
+.steps ol{list-style:none;margin:0;padding:0}
+.steps li{display:grid;grid-template-columns:28px 26px minmax(0,1fr) auto;gap:4px 6px;align-items:start;padding:7px 8px;border-radius:7px;cursor:pointer;font-size:15px;line-height:1.4}
+.steps li:hover,.steps li.on{background:color-mix(in srgb,var(--hi) 30%,transparent)}
+.steps li.done{color:var(--mute)}
+.steps li.done .txt{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--mute) 60%,transparent)}
+.steps input{width:20px;height:20px;margin:1px 0 0;accent-color:#2f9e44;cursor:pointer}
+.num{font-variant-numeric:tabular-nums;color:var(--mute);font-size:13px;padding-top:2px}
+.len{font-size:13px;color:var(--mute);white-space:nowrap;padding-top:2px;font-variant-numeric:tabular-nums}
+.sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.note{font-size:14px;color:var(--mute)}
+.fig{border:1px solid var(--line);border-radius:10px;padding:12px;margin:0;background:var(--bg)}
+.scroll{overflow-x:auto}
+.fig svg{display:block;min-width:860px;width:100%;height:auto}
+figcaption{font-size:14px;color:var(--mute);margin-top:8px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px}
+td.r{text-align:right;white-space:nowrap}
+.alt{background:var(--panel)}
+ul.tight{margin:0;padding-left:20px}ul.tight li{margin:3px 0}
+#sch .lab{fill:currentColor;stroke:none;font-size:13px}
+#sch .net{fill:var(--netc);stroke:none;font-size:13px;font-weight:600}
+#sch .pin{fill:currentColor;stroke:none;font-size:12px}
+#sch .pn{fill:currentColor;stroke:none;font-size:11px;opacity:.75}
+#sch .ttl{fill:currentColor;stroke:none;font-size:15px;font-weight:800}
+.bb [data-k]{transition:opacity .15s}
+.bb.focus [data-k]:not(.on){opacity:.15}
+@media(prefers-reduced-motion:reduce){.bb [data-k]{transition:none}}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}.steps{position:static;max-height:none}.board{max-width:560px}.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0}.stack td::before{content:attr(data-l);color:var(--mute)}}
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:0">
+<div class="wrap">
+<h1>HK19F relay tester</h1>
+<p class="lede">An ESP32-C3 Super Mini switches the relay coil through one NPN transistor and watches each pole's COM on an ADC pin. NC is tied to 3.3 V and NO goes to ground through 1 kΩ, so one pin per pole sees NC closed (3.3 V), NO closed (near 0 V) or in transit (mid-scale). That gives coil pull-in, both contacts on both poles, operate and release time, and bounce, with 4 parts and 15 straight jumpers.</p>
+</div>
+</header>
+
+<main>
+<section class="band" style="padding-top:8px">
+<div class="wrap top">
+<div>
+<div class="board"><svg id="bb" class="bb" role="img" aria-label="Breadboard layout at true scale: ESP32-C3 in rows 1 to 8, transistor, resistor and diode in rows 13 to 20 on the left, relay straddling the channel in rows 18 to 25, all jumpers straight along rows or columns"></svg></div>
+<div class="legend">
+<span><i style="background:var(--p5)"></i>+5 V</span><span><i style="background:var(--p33)"></i>+3V3</span><span><i style="background:var(--gnd)"></i>GND</span><span><i style="background:var(--drv)"></i>coil drive</span><span><i style="background:var(--ca)"></i>COM A</span><span><i style="background:var(--cb)"></i>COM B</span>
+</div>
+<p class="note" style="margin:6px 4px 0">Seat the Super Mini with its pins in columns <b>b</b> and <b>g</b>, USB at the top, pin "5V" in row 1. That leaves column a free on the left and h, i, j on the right. Rows 31–60 are unused.</p>
+</div>
+<div class="steps">
+<div class="prog"><span id="cnt">0 of 0 done</span><div class="bar"><b id="barb"></b></div><button id="reset" type="button" style="font:inherit;font-size:13px;padding:6px 10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer;min-height:36px">Clear</button></div>
+<p class="note">Point at a step to light up its part. Tick it when it's in. Lengths are hole-to-hole; insert the relay last.</p>
+<div id="list"></div>
+</div>
+</div>
+</section>
+
+<section class="band alt" style="border-block:1px solid var(--line)">
+<div class="wrap">
+<h2>Schematic</h2>
+<figure class="fig">
+<div class="scroll"><svg id="sch" viewBox="0 0 1120 510" role="img" aria-label="Schematic: GPIO5 drives Q1 through R1; Q1 switches the K1 coil to ground with D1 across it; each pole has NC tied to 3V3, NO to ground through 1 k, and COM to an ADC pin"></svg></div>
+<figcaption>Net labels join by name. K1's coil has no polarity: on this layout pin 16 gets +5 V and pin 1 goes to the transistor. Both COM pins use the ESP's internal pull-up and pull-down together as a mid-scale bias, so an open contact reads about half supply.</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap grid2">
+<div>
+<h2>Pin map</h2>
+<table class="stack">
+<thead><tr><th>ESP pin</th><th>Row</th><th>Net</th><th>Goes to</th></tr></thead>
+<tbody>
+<tr><td>5V</td><td>1 right</td><td>+5V</td><td>K1 pin 16 (coil) and D1 cathode</td></tr>
+<tr><td>GND</td><td>2 right</td><td>GND</td><td>Both − rails</td></tr>
+<tr><td>3V3</td><td>3 right</td><td>+3V3</td><td>Both + rails: NC A, NC B</td></tr>
+<tr><td>GPIO4</td><td>4 right</td><td>COM_B</td><td>K1 pin 13 (ADC1 ch4)</td></tr>
+<tr><td>GPIO3</td><td>5 right</td><td>COM_A</td><td>K1 pin 4 (ADC1 ch3)</td></tr>
+<tr><td>GPIO5</td><td>1 left</td><td>COIL_DRV</td><td>R1 → Q1 base</td></tr>
+<tr><td>GPIO8</td><td>4 left</td><td>—</td><td>Onboard blue LED: status</td></tr>
+</tbody>
+</table>
+<h3>Relay pins (HK19F, top view)</h3>
+<p>Coil 1 and 16 · pole A: COM 4, NC 6, NO 8 · pole B: COM 13, NC 11, NO 9. It straddles the channel like a 16-pin chip, pin 1 at <code>e18</code>, so rows 18, 21, 23 and 25 carry its pins.</p>
+</div>
+<div>
+<h2>Parts</h2>
+<table>
+<thead><tr><th>Ref</th><th>Part</th><th class="r">Qty</th></tr></thead>
+<tbody>
+<tr><td>U1</td><td>ESP32-C3 Super Mini</td><td class="r">1</td></tr>
+<tr><td>K1</td><td>HK19F-DC5V, relay under test</td><td class="r">1</td></tr>
+<tr><td>Q1</td><td>2N3904 (or PN2222A) NPN, TO-92</td><td class="r">1</td></tr>
+<tr><td>D1</td><td>1N4148 (or 1N4001)</td><td class="r">1</td></tr>
+<tr><td>R1, R2, R3</td><td>1 kΩ ¼ W (brown-black-red)</td><td class="r">3</td></tr>
+<tr><td>—</td><td>Jumpers: 13 short/medium, 2 long (about 2 in)</td><td class="r">15</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band alt" style="border-top:1px solid var(--line)">
+<div class="wrap grid2">
+<div>
+<h2>What the ESP should read</h2>
+<table class="stack">
+<thead><tr><th>COM pin</th><th>Reading</th><th>Means</th></tr></thead>
+<tbody>
+<tr><td>Rest</td><td>≈ 3.3 V</td><td>COM on NC (NC tied to 3V3)</td></tr>
+<tr><td>Energised</td><td>≈ 0.07 V</td><td>COM on NO (1 kΩ to GND)</td></tr>
+<tr><td>Moving</td><td>≈ 1.2–2.0 V</td><td>Neither contact closed: internal pull-up + pull-down bias</td></tr>
+<tr><td>NO dirty</td><td>0.15–0.5 V</td><td>NO closed through about 1–10 kΩ: a dry contact</td></tr>
+</tbody>
+</table>
+<p class="note" style="margin-top:10px">The contacts carry about 70 µA, a deliberately dry test: a contact that only works at higher current shows up here. It flags kΩ-level contacts, not milliohms. If the "moving" reading doesn't sit near mid-scale, add a 47 kΩ pair (to 3V3 and GND) on each COM row.</p>
+</div>
+<div>
+<h2>Test sequence (firmware, next)</h2>
+<ul class="tight">
+<li><b>Rest</b>: both COM ≈ 3.3 V (NC closed). If not, the relay is missing, turned round, or its NC is open.</li>
+<li><b>Operate</b>: GPIO5 HIGH, sample both COM pins fast. Time from drive to NC break, to NO make, and count bounces.</li>
+<li><b>Hold</b>: after 50 ms both COM must sit near 0 V. Higher than about 0.15 V means a dirty NO.</li>
+<li><b>Release</b>: GPIO5 LOW, time NO break and NC make, count bounces.</li>
+<li><b>Repeat</b> N cycles (e.g. 200). Report misses, worst readings and the timing spread; blink the onboard LED for PASS or FAIL.</li>
+</ul>
+<h3>Notes</h3>
+<ul class="tight">
+<li>Coil current is about 40 mA from USB 5 V. R1 gives Q1 2.6 mA base drive, enough to saturate it.</li>
+<li>No ESP pin ever sees 5 V: the coil side only touches Q1 and D1.</li>
+<li>If your rails have a break near the middle, it doesn't matter here: everything sits in rows 1–29.</li>
+</ul>
+</div>
+</div>
+</section>
+</main>
+
+<script>
+{
+/* ---------- geometry (1 unit = 0.1 in) ---------- */
+const U = 16, X0 = 40, Y0 = 60, ROWS = 30;
+const COLU = {"L+":0,"L-":1,a:2.4,b:3.4,c:4.4,d:5.4,e:6.4,f:9.4,g:10.4,h:11.4,i:12.4,j:13.4,"R+":14.8,"R-":15.8};
+const W = Math.round(X0*2 + U*15.8), H = Y0 + (ROWS-1)*U + 44;
+const X = c => X0 + U*COLU[c];
+const Yr = r => Y0 + (r-1)*U;
+const P = s => { const m = /^([a-j]|L\+|L-|R\+|R-)(\d+)$/.exec(s); return [X(m[1]), Yr(+m[2])]; };
+const css = v => `var(--${v})`;
+
+/* ---------- build steps ---------- */
+const S = [];
+const add = (grp, txt, len, net, draw) => S.push({grp, txt, len, net, draw});
+const w = (a,b) => ({t:"w",a,b});
+add("Power","Jumper <code>j2</code> (GND) → right <b>−</b> rail","short","gnd",[w("j2","R-2")]);
+add("Power","Jumper <code>j3</code> (3V3) → right <b>+</b> rail","short","p33",[w("j3","R+3")]);
+add("Power","Jumper right <b>+</b> rail → left <b>+</b> rail, row 28","≈ 2 in","p33",[w("R+28","L+28")]);
+add("Power","Jumper right <b>−</b> rail → left <b>−</b> rail, row 29","≈ 2 in","gnd",[w("R-29","L-29")]);
+add("+5 V to the coil","Jumper <code>h1</code> (5V) → <code>h14</code>","1.3 in","p5",[w("h1","h14")]);
+add("+5 V to the coil","Jumper <code>g14</code> → <code>e14</code>, across the channel","0.4 in","p5",[w("g14","e14")]);
+add("+5 V to the coil","Jumper <code>j14</code> → <code>j18</code>: +5 V to K1 pin 16","0.4 in","p5",[w("j14","j18")]);
+add("Coil driver","Jumper <code>a1</code> (GPIO5) → <code>a13</code>","1.2 in","drv",[w("a1","a13")]);
+add("Coil driver","R1 1 kΩ: <code>c13</code> – <code>c19</code>","0.6 in","drv",[{t:"r",a:"c13",b:"c19",l:"R1",side:1}]);
+add("Coil driver","Q1 2N3904: C <code>b18</code>, B <code>b19</code>, E <code>b20</code>, flat face toward the channel","","drv",[{t:"q",c:"b18"}]);
+add("Coil driver","Jumper <code>a20</code> → left <b>−</b> rail (emitter)","short","gnd",[w("a20","L-20")]);
+add("Coil driver","D1 1N4148: band (cathode) <code>a14</code>, anode <code>a18</code>","0.4 in","p5",[{t:"d",k:"a14",a:"a18"}]);
+add("Contacts","Jumper <code>i4</code> (GPIO4) → <code>i21</code>: COM B, K1 pin 13","1.7 in","cb",[w("i4","i21")]);
+add("Contacts","Jumper <code>j5</code> (GPIO3) → <code>j12</code>","0.7 in","ca",[w("j5","j12")]);
+add("Contacts","Jumper <code>g12</code> → <code>e12</code>, across the channel","0.4 in","ca",[w("g12","e12")]);
+add("Contacts","Jumper <code>d12</code> → <code>d21</code>: COM A, K1 pin 4","0.9 in","ca",[w("d12","d21")]);
+add("Contacts","Jumper <code>a23</code> → left <b>+</b> rail: NC A (pin 6) to 3V3","short","p33",[w("a23","L+23")]);
+add("Contacts","Jumper <code>j23</code> → right <b>+</b> rail: NC B (pin 11) to 3V3","short","p33",[w("j23","R+23")]);
+add("Contacts","R2 1 kΩ: <code>c25</code> → left <b>−</b> rail: NO A (pin 8)","","gnd",[{t:"r",a:"c25",b:"L-25",l:"R2",side:1}]);
+add("Contacts","R3 1 kΩ: <code>h25</code> → right <b>−</b> rail: NO B (pin 9)","","gnd",[{t:"r",a:"h25",b:"R-25",l:"R3",side:1}]);
+add("Relay under test","Insert K1, pin 1 at <code>e18</code>: pins 1, 4, 6, 8 in column e (rows 18, 21, 23, 25); 16, 13, 11, 9 in column f","","gnd",[{t:"k"}]);
+
+/* ---------- breadboard drawing ---------- */
+const svg = document.getElementById("bb");
+svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+let g = `<rect x="4" y="6" width="${W-8}" height="${H-10}" rx="8" fill="var(--plastic)" stroke="var(--line)"/>`;
+const yTop = Yr(1)-U*1.6, yBot = Yr(ROWS)+U*0.8;
+const stripe = (x,col) => `<line x1="${x}" y1="${yTop}" x2="${x}" y2="${yBot}" stroke="${col}" stroke-width="1.6"/>`;
+g += stripe(X("L+")-U*0.55,"var(--red)") + stripe(X("L-")+U*0.55,"var(--blue)") + stripe(X("R+")-U*0.55,"var(--red)") + stripe(X("R-")+U*0.55,"var(--blue)");
+g += `<rect x="${X("e")+U*0.75}" y="${yTop}" width="${U*1.5}" height="${yBot-yTop}" rx="2" fill="var(--line)" opacity=".6"/>`;
+const hole = (x,y) => `<rect x="${x-2.6}" y="${y-2.6}" width="5.2" height="5.2" rx="1" fill="var(--hole)"/>`;
+for (let r = 1; r <= ROWS; r++) {
+  for (const c of "abcdefghij") g += hole(X(c), Yr(r));
+  if (r % 6) for (const c of ["L+","L-","R+","R-"]) g += hole(X(c), Yr(r));
+  g += `<text x="${X("L+")-U*1.1}" y="${Yr(r)+3.5}" font-size="9.5" text-anchor="end" fill="var(--mute)">${r}</text><text x="${X("R-")+U*1.1}" y="${Yr(r)+3.5}" font-size="9.5" fill="var(--mute)">${r}</text>`;
+}
+for (const c of "abcdefghij") g += `<text x="${X(c)}" y="${yTop-6}" font-size="10" text-anchor="middle" fill="var(--mute)">${c}</text><text x="${X(c)}" y="${yBot+14}" font-size="10" text-anchor="middle" fill="var(--mute)">${c}</text>`;
+for (const [c,t,col] of [["L+","+","red"],["L-","−","blue"],["R+","+","red"],["R-","−","blue"]]) g += `<text x="${X(c)}" y="${yTop-6}" font-size="12" text-anchor="middle" fill="var(--${col})" font-weight="800">${t}</text>`;
+
+// ESP32-C3 Super Mini: 22.5 x 18 mm, pins in b and g, rows 1..8
+{
+  const x1 = X("b")-U*0.5, x2 = X("g")+U*0.5, y1 = Yr(1)-U*0.85, y2 = Yr(8)+U*0.85, mx = (x1+x2)/2;
+  g += `<rect x="${mx-U*1.8}" y="${y1-U*0.55}" width="${U*3.6}" height="${U*1.2}" rx="4" fill="#a7adb3" stroke="#6c7278"/>`;
+  g += `<rect x="${x1}" y="${y1}" width="${x2-x1}" height="${y2-y1}" rx="3" fill="#1b1f24"/>`;
+  g += `<rect x="${mx-U*1.1}" y="${Yr(4)-U*0.6}" width="${U*2.2}" height="${U*2.2}" rx="2" fill="#2d343b"/>`;
+  g += `<text x="${mx}" y="${Yr(7.6)}" font-size="8.5" fill="#cfd3d7" text-anchor="middle">ESP32-C3</text>`;
+  const Lp = ["5","6","7","8","9","10","20","21"], Rp = ["5V","G","3V3","4","3","2","1","0"];
+  for (let i = 0; i < 8; i++) {
+    g += `<circle cx="${X("b")}" cy="${Yr(i+1)}" r="3.4" fill="#d4af37"/><circle cx="${X("g")}" cy="${Yr(i+1)}" r="3.4" fill="#d4af37"/>`;
+    g += `<text x="${X("b")+7}" y="${Yr(i+1)+3}" font-size="8.5" fill="#fff">${Lp[i]}</text><text x="${X("g")-7}" y="${Yr(i+1)+3}" font-size="8.5" fill="#fff" text-anchor="end">${Rp[i]}</text>`;
+  }
+}
+
+const pinEnd = (x,y) => `<rect x="${x-2.4}" y="${y-2.4}" width="4.8" height="4.8" rx="1" fill="#9aa0a6" stroke="#5f656b" stroke-width=".6"/>`;
+const lead = (x1,y1,x2,y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#9aa0a6" stroke-width="1.8" stroke-linecap="round"/>`;
+const halo = (x1,y1,x2,y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--hi)" stroke-width="${U*0.95}" stroke-linecap="round" class="halo" opacity="0"/>`;
+const draw = (it, col) => {
+  if (it.t === "w") {
+    const [x1,y1] = P(it.a), [x2,y2] = P(it.b);
+    return halo(x1,y1,x2,y2) + `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#000" stroke-opacity=".28" stroke-width="${U*0.5}" stroke-linecap="round"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${U*0.38}" stroke-linecap="round"/>` + pinEnd(x1,y1) + pinEnd(x2,y2);
+  }
+  if (it.t === "r") { // 1/4 W: body 6.3 x 2.4 mm = 2.5 x 0.95 units
+    const [x1,y1] = P(it.a), [x2,y2] = P(it.b), mx = (x1+x2)/2, my = (y1+y2)/2, vert = Math.abs(x2-x1) < 1;
+    const L = U*2.5, D = U*0.95;
+    let s = halo(x1,y1,x2,y2) + lead(x1,y1,x2,y2) + pinEnd(x1,y1) + pinEnd(x2,y2);
+    s += `<g transform="translate(${mx} ${my}) rotate(${vert ? 90 : 0})"><rect x="${-L/2}" y="${-D/2}" width="${L}" height="${D}" rx="${D/2}" fill="#dcc594" stroke="#a88d55" stroke-width=".8"/>`;
+    for (const [o,c] of [[-0.3,"#6b4226"],[-0.12,"#111"],[0.06,"#d9480f"],[0.3,"#c9a227"]]) s += `<rect x="${o*L-1.4}" y="${-D/2}" width="2.8" height="${D}" fill="${c}"/>`;
+    s += `</g>`;
+    const lx = vert ? mx + U*0.75 : mx, ly = vert ? my + 3.5 : my - U*0.75;
+    s += `<text x="${lx}" y="${ly}" font-size="10" font-weight="800" text-anchor="${vert ? "start" : "middle"}" fill="var(--ink)" paint-order="stroke" stroke="var(--plastic)" stroke-width="3">${it.l}</text>`;
+    return s;
+  }
+  if (it.t === "d") { // 1N4148: body 3.5 x 1.8 mm, cathode band at k
+    const [x,yk] = P(it.k), [,ya] = P(it.a), my = (yk+ya)/2, L = U*1.45, D = U*0.72;
+    let s = halo(x,yk,x,ya) + lead(x,yk,x,ya) + pinEnd(x,yk) + pinEnd(x,ya);
+    s += `<rect x="${x-D/2}" y="${my-L/2}" width="${D}" height="${L}" rx="2.5" fill="#e8743b" stroke="#b5532a" stroke-width=".7"/><rect x="${x-D/2}" y="${my-L/2+1.5}" width="${D}" height="3.2" fill="#111"/>`;
+    s += `<text x="${x+U*0.6}" y="${my+3.5}" font-size="10" font-weight="800" fill="var(--ink)" paint-order="stroke" stroke="var(--plastic)" stroke-width="3">D1</text>`;
+    return s;
+  }
+  if (it.t === "q") { // TO-92 seen from above, legs C/B/E down the column, flat face toward the channel
+    const [x,yc] = P(it.c), ym = yc + U, hh = U*0.98, xf = x + U*0.38, r = U*0.95;
+    let s = `<rect x="${x-U*0.9}" y="${yc-U*0.6}" width="${U*1.6}" height="${U*3.2}" rx="6" fill="var(--hi)" class="halo" opacity="0"/>`;
+    s += `<path d="M${xf} ${ym-hh} L${xf} ${ym+hh} A${r} ${hh} 0 0 1 ${xf} ${ym-hh} Z" transform="translate(0 0)" fill="#25282c" stroke="#000" stroke-width=".7"/>`;
+    for (const [k,lab] of [[0,"C"],[1,"B"],[2,"E"]]) s += `<circle cx="${x}" cy="${yc+k*U}" r="2.2" fill="#9aa0a6"/><text x="${x-U*0.32}" y="${yc+k*U+3}" font-size="7.5" fill="#fff" text-anchor="end">${lab}</text>`;
+    s += `<text x="${x-U*0.25}" y="${yc-U*0.75}" font-size="10" font-weight="800" text-anchor="middle" fill="var(--ink)" paint-order="stroke" stroke="var(--plastic)" stroke-width="3">Q1</text>`;
+    return s;
+  }
+  if (it.t === "k") { // HK19F: 20.2 x 10.2 mm, pin rows 0.3 in apart
+    const x1 = X("e")-U*0.5, x2 = X("f")+U*0.5, y1 = Yr(18)-U*0.5, y2 = Yr(25)+U*0.5, mx = (x1+x2)/2;
+    let s = `<rect x="${x1-3}" y="${y1-3}" width="${x2-x1+6}" height="${y2-y1+6}" rx="5" fill="var(--hi)" class="halo" opacity="0"/>`;
+    s += `<rect x="${x1}" y="${y1}" width="${x2-x1}" height="${y2-y1}" rx="3" fill="#2a2d31" stroke="#000" stroke-width=".7"/><circle cx="${x1+6}" cy="${y1+6}" r="2.4" fill="#e9ecef"/>`;
+    for (const [rr,lp,rp] of [[18,"1","16"],[21,"4","13"],[23,"6","11"],[25,"8","9"]]) s += `<circle cx="${X("e")}" cy="${Yr(rr)}" r="3.2" fill="#d4af37"/><circle cx="${X("f")}" cy="${Yr(rr)}" r="3.2" fill="#d4af37"/><text x="${X("e")+7}" y="${Yr(rr)+3}" font-size="8.5" fill="#fff">${lp}</text><text x="${X("f")-7}" y="${Yr(rr)+3}" font-size="8.5" fill="#fff" text-anchor="end">${rp}</text>`;
+    s += `<text x="${mx}" y="${Yr(19.6)}" font-size="12" text-anchor="middle" fill="#fff" font-weight="800">K1</text><text x="${mx}" y="${Yr(20.5)}" font-size="8" text-anchor="middle" fill="#cfd3d7">HK19F</text>`;
+    return s;
+  }
+  return "";
+};
+// relay first, then wires, then components on top
+const kind = s => s.draw[0].t;
+const order = [...S.keys()].sort((p,q) => ({k:0,w:1}[kind(S[p])] ?? 2) - ({k:0,w:1}[kind(S[q])] ?? 2));
+for (const i of order) g += `<g data-k="${i}">${S[i].draw.map(it => draw(it, css(S[i].net))).join("")}</g>`;
+svg.innerHTML = g;
+
+/* ---------- build list ---------- */
+const KEY = "relayTesterSteps.v2";
+let done = {};
+try { done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { done = {}; }
+const list = document.getElementById("list");
+let html = "", grp = "";
+S.forEach((s,i) => {
+  if (s.grp !== grp) { if (grp) html += "</ol>"; grp = s.grp; html += `<h3>${grp}</h3><ol>`; }
+  html += `<li data-i="${i}" class="${done[i] ? "done" : ""}"><input type="checkbox" id="st${i}" ${done[i] ? "checked" : ""} aria-label="Step ${i+1} done"><span class="num">${i+1}</span><span class="txt"><span class="sw" style="background:${css(s.net)}"></span>${s.txt}</span><span class="len">${s.len}</span></li>`;
+});
+list.innerHTML = html + "</ol>";
+const cnt = document.getElementById("cnt"), barb = document.getElementById("barb");
+const tally = () => { const n = Object.values(done).filter(Boolean).length; cnt.textContent = `${n} of ${S.length} done`; barb.style.width = (100*n/S.length) + "%"; };
+tally();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} };
+const focus = i => {
+  svg.classList.toggle("focus", i !== null);
+  svg.querySelectorAll("[data-k]").forEach(el => { const on = String(i) === el.dataset.k; el.classList.toggle("on", on); el.querySelectorAll(".halo").forEach(h => h.setAttribute("opacity", on ? ".55" : "0")); });
+  list.querySelectorAll("li").forEach(li => li.classList.toggle("on", String(i) === li.dataset.i));
+};
+list.addEventListener("mouseover", e => { const li = e.target.closest("li"); if (li) focus(+li.dataset.i); });
+list.addEventListener("mouseleave", () => focus(null));
+list.addEventListener("click", e => { const li = e.target.closest("li"); if (li && e.target.tagName !== "INPUT") focus(+li.dataset.i); });
+list.addEventListener("change", e => { const li = e.target.closest("li"); if (!li) return; const i = +li.dataset.i; done[i] = e.target.checked; li.classList.toggle("done", e.target.checked); save(); tally(); });
+document.getElementById("reset").addEventListener("click", () => { done = {}; save(); list.querySelectorAll("input").forEach(x => x.checked = false); list.querySelectorAll("li").forEach(x => x.classList.remove("done")); tally(); });
+
+/* ---------- schematic ---------- */
+const L = (x1,y1,x2,y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+const dot = (x,y) => `<circle cx="${x}" cy="${y}" r="3.5" fill="currentColor" stroke="none"/>`;
+const T = (x,y,t,a="start",cls="lab") => `<text x="${x}" y="${y}" text-anchor="${a}" class="${cls}">${t}</text>`;
+const resV = (x,y1,y2,lab) => { const m = (y1+y2)/2, h = 36, s0 = m-h/2; let pts = `${x},${y1} ${x},${s0}`; for (let k = 0; k < 6; k++) pts += ` ${x+(k%2?-7:7)},${s0+h/12+k*h/6}`; pts += ` ${x},${s0+h} ${x},${y2}`; return `<polyline points="${pts}" fill="none"/>` + T(x+14, m+4, lab); };
+const resH = (x1,x2,y,lab) => { const m = (x1+x2)/2, w0 = 36, s0 = m-w0/2; let pts = `${x1},${y} ${s0},${y}`; for (let k = 0; k < 6; k++) pts += ` ${s0+w0/12+k*w0/6},${y+(k%2?7:-7)}`; pts += ` ${s0+w0},${y} ${x2},${y}`; return `<polyline points="${pts}" fill="none"/>` + T(m, y-14, lab, "middle"); };
+const gnd = (x,y) => L(x,y,x,y+8) + L(x-11,y+8,x+11,y+8) + L(x-7,y+13,x+7,y+13) + L(x-3,y+18,x+3,y+18);
+const sup = (x,y,t) => L(x,y,x,y-10) + L(x-8,y-10,x+8,y-10) + T(x,y-16,t,"middle","net");
+let s = `<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" font-size="13">`;
+s += `<rect x="130" y="70" width="150" height="330" rx="6"/>` + T(205,58,"U1  ESP32-C3 Super Mini","middle","ttl");
+const LP = [["GPIO5","COIL_DRV",1],["GPIO6","—"],["GPIO7","—"],["GPIO8","onboard LED"],["GPIO9","BOOT"],["GPIO10","—"],["GPIO20","—"],["GPIO21","—"]];
+const RP = [["5V","+5V"],["GND","GND"],["3V3","+3V3"],["GPIO4","COM_B"],["GPIO3","COM_A"],["GPIO2","—"],["GPIO1","—"],["GPIO0","—"]];
+LP.forEach(([p,n,u],i) => { const y = 100+i*40; s += L(90,y,130,y) + T(136,y+4,p,"start","pin") + T(84,y+4,n,"end",u ? "net" : "lab"); });
+RP.forEach(([p,n],i) => { const y = 100+i*40; s += L(280,y,320,y) + T(274,y+4,p,"end","pin") + T(326,y+4,n,"start",n === "—" ? "lab" : "net"); });
+// coil driver
+s += T(600,32,"Coil driver","middle","ttl");
+s += sup(600,90,"+5V") + L(600,90,670,90) + dot(600,90);
+s += L(600,90,600,110) + `<rect x="585" y="110" width="30" height="60"/>` + L(600,170,600,236);
+s += T(578,145,"K1 coil","end") + T(592,104,"16","end","pn") + T(592,186,"1","end","pn");
+s += L(670,90,670,128) + `<polygon points="658,155 682,155 670,130" fill="currentColor"/>` + L(657,129,683,129) + L(670,155,670,190) + L(600,190,670,190) + dot(600,190);
+s += T(688,146,"D1 1N4148");
+s += `<circle cx="588" cy="262" r="25"/><line x1="576" y1="247" x2="576" y2="277" stroke-width="4"/>` + L(576,254,600,238) + L(576,270,600,288) + `<polygon points="600,288 588,286 594,278" fill="currentColor"/>` + L(600,288,600,312) + gnd(600,312);
+s += T(624,266,"Q1 2N3904");
+s += L(540,262,576,262) + resH(460,540,262,"R1: 1 kΩ") + T(454,266,"COIL_DRV","end","net");
+// contact poles: NC to +3V3, NO through 1 k to GND, COM to the ESP
+const pole = (oy, title, com, nc, no, rlab, net) => {
+  let q = T(906,oy+56,title,"end","ttl");
+  q += sup(1010,oy+16,"+3V3") + L(1010,oy+16,1010,oy+36) + `<circle cx="1010" cy="${oy+40}" r="4"/>`;
+  q += `<circle cx="1010" cy="${oy+120}" r="4"/>` + L(1010,oy+124,1010,oy+136) + resV(1010,oy+136,oy+196,rlab) + gnd(1010,oy+196);
+  q += `<circle cx="950" cy="${oy+80}" r="4"/>` + L(953,oy+77,1005,oy+44) + L(946,oy+80,910,oy+80) + T(906,oy+84,net,"end","net");
+  q += T(1022,oy+44,nc+" NC","start","pn") + T(1022,oy+124,no+" NO","start","pn") + T(950,oy+102,com+" COM","middle","pn");
+  return q;
+};
+s += pole(40,"K1 pole A","4","6","8","R2: 1 kΩ","COM_A → GPIO3");
+s += pole(280,"K1 pole B","13","11","9","R3: 1 kΩ","COM_B → GPIO4");
+s += `</g>`;
+document.getElementById("sch").innerHTML = s;
+}
+</script>
+</body>
+</html>

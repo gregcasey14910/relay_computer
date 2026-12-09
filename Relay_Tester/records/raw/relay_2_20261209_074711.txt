@@ -1,0 +1,3 @@
+  pole B: operate  3.30.. 3.33 ms  release  5.43.. 5.51 ms  max bounces op 0 rel 0  worst hold 47 mV
+DATA,1,PASS,100,100,3.23,3.26,3.39,5.25,5.39,5.42,0,0,45,50,3.30,3.30,3.33,5.43,5.47,5.51,0,0,43,47
+  RELAY PASS
