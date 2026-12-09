@@ -68,6 +68,17 @@ Fit: **P4, LED_5V, LED_VDD, J5, J4**.
 | 2.3 | Touch the MCPs and the ESP32 module | none warm |
 | 2.4 | Plug in USB | LED_VDD on; VDD 3.3 V; ESP32 enumerates as a COM port |
 
+**Board #2 (2026-12-09): VDD floating, open.** LED_VDD flickers only while the I2C test
+runs and is dark otherwise. With P4 +5V on, VDD reads about 2 V; with P4 off, about 0 V. The
+2 V is back-feed, not supply: +5V through the driver pull-ups into the MCP outputs and through
+their ESD diodes onto VDD. Suspect the U1-14 (3V3) joint is open. **Keep P4 off until fixed.**
+
+1. Power off, USB out: beep U1-14 to CON1-3 (should be ~0 Ω).
+2. USB in, P4 off: U1-14 pad on the module to GND should read 3.3 V (module is good).
+3. Reflow U1-14 with flux; check for no bridge to U1-15 (GND) or U1-16 (5V).
+4. Pass: CON1-3 = 3.3 V steady on USB alone, LED_VDD steady on, still 3.3 V with P4 added.
+   Then rerun the I2C scan on COM18 (expect 0x20-0x23).
+
 ## Phase 3: logic and drivers, no relays
 
 Firmware: a bring-up sketch (to write, based on rc_simple) with an I2C scan, a key per U7 line,
