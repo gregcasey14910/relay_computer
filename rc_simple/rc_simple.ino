@@ -38,6 +38,9 @@
 //           every read also checks the other half was not disturbed. A FAIL is
 //           reread once. Summary: fails per write/read combination and per bit.
 //           Any key aborts.
+//       L = low-byte random test (board with only R0..R7, MK5..MK8, MK9..MK12 fitted):
+//           same as T but only the A and DL paths (4 combinations), A writes are
+//           0..FF, and only bits 0..7 are checked.
 // Serial and the SSD1306 OLED show SENT-WATCHED.
 
 #include <Wire.h>
@@ -70,7 +73,7 @@ unsigned long strobeMs = 100;  // 50..2000 ms
 
 const char *PROMPT =
   "SPACE next, / again, 0 = clear, F = FFFF, > / < +-0x100, A D E mode, + / - strobe, "
-  "G write A5A5, H read (A bus), T random test";
+  "G write A5A5, H read (A bus), T random test, L low-byte random test";
 
 // GPA is wired in reverse order (GPA0 = bit 7 .. GPA7 = bit 0)
 uint8_t flip8(uint8_t v) {
@@ -204,42 +207,48 @@ uint16_t readPath(int p, uint16_t &mask) {
   return runCycle('H', 0, 0) << 8;
 }
 
-void randomTest() {
+// lowOnly (key L): only paths A and DL, A values 0..FF, only bits 0..7 checked
+void randomTest(bool lowOnly) {
   const int N = 50;
+  const int nP = lowOnly ? 2 : 3, nC = nP * nP;  // paths used, combinations
+  const char tag = lowOnly ? 'L' : 'T';
   int order[9];
-  for (int k = 0; k < 9; k++) order[k] = k;
-  int runs[9] = {0}, fails[9] = {0};
+  for (int k = 0; k < nC; k++) order[k] = k;
+  int runs[9] = {0}, fails[9] = {0};            // indexed by write * 3 + read
   int missing[16] = {0}, extra[16] = {0};
   int pass = 0, done = 0, echoBad = 0, reOk = 0;
   char top[12], bottom[12];
 
   while (Serial.available()) Serial.read();
-  Serial.println("\nT: 50 random trials, write A/DL/DH x read A/DL/DH (any key aborts)");
+  if (lowOnly) Serial.println("\nL: 50 random trials, LOW BYTE ONLY: write A/DL x read A/DL, bits 0..7 (any key aborts)");
+  else Serial.println("\nT: 50 random trials, write A/DL/DH x read A/DL/DH (any key aborts)");
   runCycle('A', 0, REL_ALL);                    // start from a clean register
   uint16_t model = 0;
 
   for (int i = 0; i < N; i++) {
-    if (Serial.available()) { Serial.println("T: aborted"); break; }
-    if (i % 9 == 0) {                           // reshuffle the 9 combinations
-      for (int k = 8; k > 0; k--) {
+    if (Serial.available()) { Serial.printf("%c: aborted\n", tag); break; }
+    if (i % nC == 0) {                          // reshuffle the combinations
+      for (int k = nC - 1; k > 0; k--) {
         int j = random(k + 1);
         int t = order[k]; order[k] = order[j]; order[j] = t;
       }
     }
-    int combo = order[i % 9];
-    int wp = combo / 3, rp = combo % 3;
-    uint16_t v = wp == 0 ? random(65536) : random(256);
+    int c = order[i % nC];
+    int wp = c / nP, rp = c % nP;
+    int combo = wp * 3 + rp;
+    uint16_t v = (wp == 0 && !lowOnly) ? random(65536) : random(256);
 
     uint16_t echo, mask;
     writePath(wp, v, model, echo);
     uint16_t want = wp == 0 ? v : (v & 0xFF);
     if (echo != want) echoBad++;
     uint16_t r = readPath(rp, mask);
+    if (lowOnly) { mask &= 0x00FF; r &= 0x00FF; }   // upper relays not fitted: ignore bits 8..F
     uint16_t exp = model & mask;
     done++;
     runs[combo]++;
 
-    Serial.printf("T %2d  W=%s %0*X", i + 1, PATH_NAME[wp], wp == 0 ? 4 : 2, v);
+    Serial.printf("%c %2d  W=%s %0*X", tag, i + 1, PATH_NAME[wp], (wp == 0 && !lowOnly) ? 4 : 2, v);
     if (echo != want) Serial.printf(" (bus %0*X!)", wp == 0 ? 4 : 2, echo);
     Serial.printf("  reg %04X  R=%s %04X", model, PATH_NAME[rp], r);
     if (r == exp) { pass++; Serial.println("  OK"); }
@@ -251,31 +260,33 @@ void randomTest() {
         if (ext & (1 << b)) extra[b]++;
       }
       uint16_t m2, r2 = readPath(rp, m2);       // reread: register or read-path problem?
+      if (lowOnly) r2 &= 0x00FF;
       if (r2 == exp) reOk++;
       Serial.printf("  FAIL  want %04X  missing %04X  extra %04X  reread %04X %s\n",
                     exp, miss, ext, r2, r2 == exp ? "PASS" : "FAIL");
     }
     sprintf(top, "%04X-%04X", exp, r);
-    snprintf(bottom, sizeof bottom, "T%d F%d", i + 1, done - pass);
+    snprintf(bottom, sizeof bottom, "%c%d F%d", tag, i + 1, done - pass);
     showScreen(top, bottom);
   }
 
-  Serial.printf("\nT done: %d/%d passed", pass, done);
+  Serial.printf("\n%c done: %d/%d passed%s", tag, pass, done, lowOnly ? " (low byte, bits 0..7)" : "");
   if (echoBad) Serial.printf(", %d write echoes wrong", echoBad);
   if (done > pass) Serial.printf(", %d of %d fails PASS on reread", reOk, done - pass);
   Serial.println();
   Serial.println("  fails (write \\ read)     A      DL     DH");
-  for (int w = 0; w < 3; w++) {
+  for (int w = 0; w < nP; w++) {
     Serial.printf("                     %s", PATH_NAME[w]);
-    for (int rr = 0; rr < 3; rr++) Serial.printf("   %d/%d", fails[w * 3 + rr], runs[w * 3 + rr]);
+    for (int rr = 0; rr < nP; rr++) Serial.printf("   %d/%d", fails[w * 3 + rr], runs[w * 3 + rr]);
     Serial.println();
   }
+  const int topBit = lowOnly ? 7 : 15;
   Serial.print("  bit    ");
-  for (int b = 15; b >= 0; b--) Serial.printf("  %X", b);
+  for (int b = topBit; b >= 0; b--) Serial.printf("  %X", b);
   Serial.print("\n  missing");
-  for (int b = 15; b >= 0; b--) Serial.printf(" %2d", missing[b]);
+  for (int b = topBit; b >= 0; b--) Serial.printf(" %2d", missing[b]);
   Serial.print("\n  extra  ");
-  for (int b = 15; b >= 0; b--) Serial.printf(" %2d", extra[b]);
+  for (int b = topBit; b >= 0; b--) Serial.printf(" %2d", extra[b]);
   Serial.println();
 
   snprintf(bottom, sizeof bottom, "%d/%d", pass, done);
@@ -328,7 +339,11 @@ void loop() {
       showScreen(top, r == 0xA5A5 ? "READ OK" : "READ FAIL");
     }
     if (c == 't' || c == 'T') {                   // 50-trial random test
-      randomTest();
+      randomTest(false);
+      Serial.println(PROMPT);
+    }
+    if (c == 'l' || c == 'L') {                   // 50-trial random test, low byte only
+      randomTest(true);
       Serial.println(PROMPT);
     }
     if ((c == '+' || c == '=') && strobeMs < 2000) {
