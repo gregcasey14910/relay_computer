@@ -120,7 +120,7 @@ before that byte's test in phase 7.
 | # | Jumper / cut | Why | When |
 |---|---|---|---|
 | F5 | cut HOLDH between CK4 and K24, top side (deck slide 22) | the two hold groups must hold separately | **done** (1.4 now open). Still run the rest of the slide 22 checks: K24-8 to K18-8 ~0 ohm; K8-8 to K25-8, K9-8, K13-8..K16-8, CK4-11 ~0 ohm |
-| F3 | **J3-6 pad (LDL) -> K18-8** | feed for the R0..R7 hold | with K17-K24, before 7.1 |
+| F3 | **J4-4 (LDL) -> K17-8** (changed 2026-12-10, was J3-6 pad -> K18-8; same nets) | feed for the R0..R7 hold | with K17-K24, before 7.1. First, power off: K17-8 to K18-8 and to K24-8 ~0 ohm, K17-8 to K8-8 open. Solder to the underside of J4-4 so the pin stays free for a probe |
 | F1 | **K20-9 -> LED3-2** | PCB bug: LED3 never lights | with K20 and LED3 (LED3 may wait for the bracket); R3 itself works without it |
 | F4 | **J3-4 pad (LDH, or CK4-16) -> K8-8** | feed for the R8..RF hold (as on board #1) | with K8 K9 K12-K16 K25, before 7.3 |
 | F2 | **K12-8 -> K25-8** | PCB bug: RB never holds | with K12 and K25, before 7.3 |
@@ -152,7 +152,7 @@ ready, fit them on short leads or leave them for later, and use readback for the
 
 | Step | Fit | Test | Pass |
 |---|---|---|---|
-| 7.0 | K17 K18 K19 K20 K21 K22 K23 K24 + **jumper F3** (+ F1 if LED3 is fitted) | ohms, power off: J3-6 to each of K17..K24 pin 8 | ~0 ohm; J3-6 to K8-8 open |
+| 7.0 | K17 K18 K19 K20 K21 K22 K23 K24 + **jumper F3** (+ F1 if LED3 is fitted) | ohms, power off: J4-4 to each of K17..K24 pin 8 | ~0 ohm; J4-4 to K8-8 open |
 | 7.1 | LED0-LED7 (or leave for the bracket and use readback) | powered: toggle LDL; rc_simple A mode, then D mode, low byte; `F`, `0`, SPACE | K18-8 follows LDL only; each bit follows, holds after the strobe, clears on 0 |
 | 7.2 | (same) | T test | no fails on bits 0-7 (upper bits are not fitted yet: expect fails there only) |
 | 7.3a | K8 K9 K12 K13 K14 K15 K16 K25 + **jumpers F4 and F2** | ohms, power off: J3-4 to each of K8 K9 K12 K13 K14 K15 K16 K25 pin 8 | ~0 ohm; J3-4 to K18-8 open |
