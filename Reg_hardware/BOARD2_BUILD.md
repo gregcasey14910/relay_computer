@@ -79,6 +79,11 @@ their ESD diodes onto VDD. Suspect the U1-14 (3V3) joint is open. **Keep P4 off 
 4. Pass: CON1-3 = 3.3 V steady on USB alone, LED_VDD steady on, still 3.3 V with P4 added.
    Then rerun the I2C scan on COM18 (expect 0x20-0x23).
 
+**Fixed (2026-12-10):** the cause was the ESP32 module's **GND pin to the main PCB** (open joint), not U1-14.
+After the repair both power LEDs (LED_5V, LED_VDD) are on steadily, and the RC_Diag I2C scan on COM18
+finds U2 0x20, U3 0x21, U7 0x22, U4 0x23. Lesson: a floating VDD that reads ~2 V from back-feed can be
+an open ground just as well as an open supply pin - check both module power joints.
+
 ## Phase 3: logic and drivers, no relays
 
 Firmware: a bring-up sketch (to write, based on rc_simple) with an I2C scan, a key per U7 line,
