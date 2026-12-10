@@ -97,6 +97,9 @@ and a walking-bit test on every data driver with readback.
 | 3.4 | Walking 1 and walking 0 on U2 GPB, U3 GPB, U4 GPB | each bit's readback on GPA follows (bit-flipped); A0 also visible at J4-8 |
 | 3.5 | BUZ1 beep (if fitted) | beeps |
 
+**Board #2 (2026-12-10):** 3.1 pass (0x20-0x23). 3.4 pass with RC_Diag tests 2/3/4 on COM18 (full 0-255 count, not only a
+walking bit): U3 ABUS[7:0] 256/256, U4 ABUS[15:8] 256/256, U2 DBUS[7:0] 256/256, no FAIL. 3.2 (U7 lines) not yet run.
+
 Control-line test points (driven side):
 
 | Line | U7 pin | Measure at |
