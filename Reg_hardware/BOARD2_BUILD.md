@@ -99,6 +99,7 @@ and a walking-bit test on every data driver with readback.
 
 **Board #2 (2026-12-10):** 3.1 pass (0x20-0x23). 3.4 pass with RC_Diag tests 2/3/4 on COM18 (full 0-255 count, not only a
 walking bit): U3 ABUS[7:0] 256/256, U4 ABUS[15:8] 256/256, U2 DBUS[7:0] 256/256, no FAIL. 3.2 (U7 lines) not yet run.
+Builder also ran RC_Diag 0 (LED count, GPIO5-10 + U7 bits 6-9), 1 (I2C scan) and 6 (SSD1306 OLED): all work.
 
 Control-line test points (driven side):
 
