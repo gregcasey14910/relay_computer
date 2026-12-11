@@ -8,6 +8,21 @@ Starting point: **all SMT parts are fitted** (ESP32-C3 U1, MCPs U2/U3/U4/U7, dri
 diodes). Through-hole parts are not. Rule: **fit a little, test it, record it, then go on.**
 Each phase ends with a checkpoint. Do not start the next phase until it passes.
 
+## Status 2026-12-11: parked, waiting for relays and the LED bracket
+
+- **Fitted:** all 16 register relays (K8 K9 K12-K25), A-bus MUX MK9-MK12 + MK14-MK16, D-low MUX MK5-MK8.
+  Rework F5 (cut), F3 (J4-4 -> K17-8), F4 (J3-4 / LDH -> K8-8) done; F4 made the high byte hold.
+- **Not fitted (relay shortage):** **MK13** (A-bus MUX for R8, R9) and **MK1-MK4** (the whole D-high MUX, R8..RF).
+- **rc_simple G** (random test that models the missing relays): 20 OK, 25 EXPLAINED, **5 FAIL - all RA and/or RC**
+  on the A path (RA 3/3, RC 5/5). Low byte perfect; RB RD RE RF good.
+- **Open faults:** RA = K9 + MK14 pin 4; RC = K14 + MK15 pin 4. First check: A then F - do the RA / RC LEDs hold?
+  (yes -> read path MK14-4 / MK15-4; no -> K9 / K14 or the write contacts). Ohms: K9-4 to MK14-4, K14-4 to MK15-4,
+  K9-8 and K14-8 to K8-8. (Board #1 also needed K9 replaced.)
+- **When the relays come:** fit MK13 and MK1-MK4 (ENH drive: U7-4 -> R142 -> Q53 -> Q54 -> R140 -> ENH, test point
+  MK1-1 pad, ISELH LED), fix RA / RC, then run **T** (nothing modelled): expect 50/50.
+- **When the bracket comes:** fit LED0-LEDF and the control LEDs (phase 5, 7.1, 7.3); F1 (K20-9 -> LED3-2) goes in with LED3.
+- Board #1 (COM3) re-checked the same day with rc_simple T: **good**.
+
 ## Through-hole parts
 
 | Group | Ref des | Fit? |
