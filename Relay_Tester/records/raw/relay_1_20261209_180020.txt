@@ -1,0 +1,13 @@
+
+--- 100 cycles (any key aborts) ---
+  cycle   1 FAIL: A-dirty-NO(155mV) B-dirty-NO(154mV)
+  cycle   2 FAIL: A-dirty-NO(155mV) B-dirty-NO(153mV)
+  cycle   3 FAIL: A-dirty-NO(154mV) B-dirty-NO(151mV)
+  cycle   4 FAIL: A-dirty-NO(154mV)
+  cycle   5 FAIL: A-dirty-NO(151mV)
+  cycle   6 FAIL: A-dirty-NO(152mV)
+  94/100 cycles passed
+  pole A: operate  3.37.. 3.39 ms  release  5.26.. 5.41 ms  max bounces op 0 rel 0  worst hold 155 mV
+  pole B: operate  3.29.. 3.46 ms  release  5.44.. 5.52 ms  max bounces op 0 rel 0  worst hold 154 mV
+DATA,1,FAIL,100,94,3.37,3.38,3.39,5.26,5.38,5.41,0,0,142,155,3.29,3.30,3.46,5.44,5.47,5.52,0,0,140,154
+  RELAY FAIL

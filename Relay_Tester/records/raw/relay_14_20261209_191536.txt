@@ -1,0 +1,7 @@
+
+--- 100 cycles (any key aborts) ---
+  100/100 cycles passed
+  pole A: operate  4.95.. 5.12 ms  release  5.87.. 6.15 ms  max bounces op 0 rel 0  worst hold 96 mV
+  pole B: operate  5.02.. 5.20 ms  release  5.88.. 6.06 ms  max bounces op 0 rel 0  worst hold 95 mV
+DATA,1,PASS,100,100,4.95,5.08,5.12,5.87,6.00,6.15,0,0,95,96,5.02,5.03,5.20,5.88,5.91,6.06,0,0,94,95
+  RELAY PASS

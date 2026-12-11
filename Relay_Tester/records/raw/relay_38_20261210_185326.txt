@@ -1,0 +1,47 @@
+
+--- 100 cycles (any key aborts) ---
+  cycle   1 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(510mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle   2 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(562mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle   3 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(607mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle   4 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(592mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle   5 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(535mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle   6 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(500mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle   7 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(529mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle   8 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(586mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle   9 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(606mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle  10 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(563mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle  11 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(510mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle  12 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(504mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle  13 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(552mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle  14 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(603mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle  15 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(597mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle  16 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(542mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle  17 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(503mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle  18 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(525mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle  19 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(582mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle  20 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(612mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle  21 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(579mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle  22 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(517mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle  23 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(501mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle  24 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(542mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle  25 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(597mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle  26 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(586mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle  27 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(535mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle  28 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(501mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle  29 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(521mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle  30 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(576mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle  31 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(598mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle  32 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(575mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle  33 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(525mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle  34 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(515mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle  35 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(475mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle  36 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(510mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle  37 FAIL: restA-not-on-NC A-slow-operate A-dirty-NO(358mV) A-NC-never-remade B-slow-operate
+  cycle  38 FAIL: restA-not-on-NC A-dirty-NO(268mV) A-NC-never-remade
+  cycle  39 FAIL: restA-not-on-NC A-dirty-NO(246mV) A-NC-never-remade
+  cycle  40 FAIL: restA-not-on-NC A-dirty-NO(251mV)
+  60/100 cycles passed
+  pole A: operate  3.69..29.94 ms  release  2.57.. 2.90 ms  max bounces op 0 rel 0  worst hold 612 mV
+  pole B: operate  3.61..29.86 ms  release  2.66.. 2.98 ms  max bounces op 0 rel 0  worst hold 2959 mV
+DATA,1,FAIL,100,60,3.69,4.10,29.94,2.57,2.80,2.90,0,0,289,612,3.61,4.04,29.86,2.66,2.88,2.98,0,0,1149,2959
+  RELAY FAIL
