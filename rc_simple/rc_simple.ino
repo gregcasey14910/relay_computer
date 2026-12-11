@@ -29,7 +29,7 @@
 // Pressing A, D or E first clears all 16 bits (A-bus write 0000) and sets VAL = 0000.
 // Keys: SPACE = VAL+1, / = same again, > / < = VAL +/- 0x100, F = FFFF,
 //       0 = clear (A-bus write 0000, HOLDL + HOLDH), + / - = strobe length.
-//       G = A-bus write A5A5 (HOLDL + HOLDH release).
+//       W = A-bus write A5A5 (HOLDL + HOLDH release).  (was G)
 //       H = A-bus read: no release, bus driven 0000, A_2_R closed; the held R
 //           relays drive A0..AF and GPA reads them. Compared with A5A5.
 //       T = random test: 50 trials, each writes a random value on A (16 bits),
@@ -41,6 +41,17 @@
 //       L = low-byte random test (board with only R0..R7, MK5..MK8, MK9..MK12 fitted):
 //           same as T but only the A and DL paths (4 combinations), A writes are
 //           0..FF, and only bits 0..7 are checked.
+//       G = full random test (as T: A/DL/DH x A/DL/DH, 16 bits) on a board with
+//           MK13 and MK1..MK4 NOT fitted (relay shortage):
+//           - MK13 is the A-bus MUX for R8 (pin 4) and R9 (pin 13): on the A path
+//             bits 8 and 9 can never be written (an A write releases HOLDH, so
+//             R8/R9 drop to 0) or read (they read 0).
+//           - MK1..MK4 are the whole D-high MUX (R8..RF): a DH write releases
+//             HOLDH and nothing re-latches, so R8..RF all drop to 0; a DH read
+//             always reads 00.
+//           A second model of the register tracks what the board does without
+//           those relays: a read that is wrong ONLY in the way the missing relays
+//           predict is reported EXPLAINED, not FAIL.
 // Serial and the SSD1306 OLED show SENT-WATCHED.
 
 #include <Wire.h>
@@ -73,7 +84,7 @@ unsigned long strobeMs = 100;  // 50..2000 ms
 
 const char *PROMPT =
   "SPACE next, / again, 0 = clear, F = FFFF, > / < +-0x100, A D E mode, + / - strobe, "
-  "G write A5A5, H read (A bus), T random test, L low-byte random test";
+  "W write A5A5, H read (A bus), T random test, L low-byte random test, G random test (MK13 + MK1-4 missing)";
 
 // GPA is wired in reverse order (GPA0 = bit 7 .. GPA7 = bit 0)
 uint8_t flip8(uint8_t v) {
@@ -191,6 +202,8 @@ uint16_t runCycle(char kind, uint16_t value, uint8_t rel) {
 // 'model' is what the register should hold: a DL/DH write changes only its
 // half, so every read also checks that the other half was not disturbed.
 const char *PATH_NAME[3] = {"A ", "DL", "DH"};
+const uint16_t MK13_BITS = 0x0300;      // R8, R9: A-bus MUX relay MK13 (key G: not fitted)
+const uint16_t MK1_4_BITS = 0xFF00;     // R8..RF: D-high MUX relays MK1..MK4 (key G: not fitted)
 
 void writePath(int p, uint16_t v, uint16_t &model, uint16_t &echo) {
   if (p == 0) { echo = runCycle('A', v, REL_ALL); model = v; }
@@ -208,22 +221,30 @@ uint16_t readPath(int p, uint16_t &mask) {
 }
 
 // lowOnly (key L): only paths A and DL, A values 0..FF, only bits 0..7 checked
-void randomTest(bool lowOnly) {
+// noA  (key G): register bits whose A-bus MUX relay is missing (MK13 = R8, R9).
+// noDH (key G): register bits whose D-high MUX relay is missing (MK1..MK4 = R8..RF).
+//   'phys' models the board without those relays: a write releases the hold,
+//   so a bit whose path relay is missing ends at 0; a read sees it as 0.
+//   A read that matches 'phys' but not 'model' is EXPLAINED, not FAIL.
+void randomTest(bool lowOnly, uint16_t noA = 0, uint16_t noDH = 0) {
   const int N = 50;
   const int nP = lowOnly ? 2 : 3, nC = nP * nP;  // paths used, combinations
-  const char tag = lowOnly ? 'L' : 'T';
+  const bool sim = noA || noDH;                 // missing relays modelled
+  const char tag = lowOnly ? 'L' : sim ? 'G' : 'T';
   int order[9];
   for (int k = 0; k < nC; k++) order[k] = k;
-  int runs[9] = {0}, fails[9] = {0};            // indexed by write * 3 + read
+  int runs[9] = {0}, fails[9] = {0}, expl[9] = {0};   // indexed by write * 3 + read
+  int nExpl = 0;
   int missing[16] = {0}, extra[16] = {0};
   int pass = 0, done = 0, echoBad = 0, reOk = 0;
   char top[12], bottom[12];
 
   while (Serial.available()) Serial.read();
   if (lowOnly) Serial.println("\nL: 50 random trials, LOW BYTE ONLY: write A/DL x read A/DL, bits 0..7 (any key aborts)");
+  else if (sim) Serial.printf("\nG: 50 random trials, write A/DL/DH x read A/DL/DH, MISSING: MK13 (A path, bits %04X) + MK1-MK4 (DH path, bits %04X) (any key aborts)\n", noA, noDH);
   else Serial.println("\nT: 50 random trials, write A/DL/DH x read A/DL/DH (any key aborts)");
   runCycle('A', 0, REL_ALL);                    // start from a clean register
-  uint16_t model = 0;
+  uint16_t model = 0, phys = 0;
 
   for (int i = 0; i < N; i++) {
     if (Serial.available()) { Serial.printf("%c: aborted\n", tag); break; }
@@ -240,11 +261,15 @@ void randomTest(bool lowOnly) {
 
     uint16_t echo, mask;
     writePath(wp, v, model, echo);
+    if (wp == 0) phys = v & ~noA;               // missing A relays: those bits end at 0
+    else if (wp == 1) phys = (phys & 0xFF00) | (v & 0xFF);
+    else phys = (phys & 0x00FF) | (((v & 0xFF) << 8) & ~noDH);   // HOLDH released; only reachable bits re-latch
     uint16_t want = wp == 0 ? v : (v & 0xFF);
     if (echo != want) echoBad++;
     uint16_t r = readPath(rp, mask);
     if (lowOnly) { mask &= 0x00FF; r &= 0x00FF; }   // upper relays not fitted: ignore bits 8..F
     uint16_t exp = model & mask;
+    uint16_t pexp = phys & mask & (rp == 0 ? (uint16_t)~noA : rp == 2 ? (uint16_t)~noDH : 0xFFFF);   // what the board without the missing relays gives
     done++;
     runs[combo]++;
 
@@ -252,27 +277,38 @@ void randomTest(bool lowOnly) {
     if (echo != want) Serial.printf(" (bus %0*X!)", wp == 0 ? 4 : 2, echo);
     Serial.printf("  reg %04X  R=%s %04X", model, PATH_NAME[rp], r);
     if (r == exp) { pass++; Serial.println("  OK"); }
+    else if (sim && r == pexp) {
+      nExpl++; expl[combo]++;
+      Serial.printf("  EXPLAINED  want %04X, missing relays give %04X (bits %04X)\n", exp, pexp, exp ^ pexp);
+    }
     else {
       fails[combo]++;
-      uint16_t miss = exp & ~r, ext = r & ~exp & mask;
+      // G: missing/extra are measured against the missing-relay model, so bits the
+      // missing relays explain (e.g. R8/R9 without MK13) are not counted as faults
+      uint16_t cmp = sim ? pexp : exp;
+      uint16_t miss = cmp & ~r, ext = r & ~cmp & mask;
       for (int b = 0; b < 16; b++) {
         if (miss & (1 << b)) missing[b]++;
         if (ext & (1 << b)) extra[b]++;
       }
       uint16_t m2, r2 = readPath(rp, m2);       // reread: register or read-path problem?
       if (lowOnly) r2 &= 0x00FF;
-      if (r2 == exp) reOk++;
-      Serial.printf("  FAIL  want %04X  missing %04X  extra %04X  reread %04X %s\n",
-                    exp, miss, ext, r2, r2 == exp ? "PASS" : "FAIL");
+      bool r2ok = r2 == exp || (sim && r2 == pexp);
+      if (r2ok) reOk++;
+      Serial.printf("  FAIL  want %04X", exp);
+      if (sim && pexp != exp) Serial.printf(" (or %04X with the missing relays)", pexp);
+      Serial.printf("  missing %04X  extra %04X  reread %04X %s\n", miss, ext, r2, r2ok ? "PASS" : "FAIL");
     }
     sprintf(top, "%04X-%04X", exp, r);
-    snprintf(bottom, sizeof bottom, "%c%d F%d", tag, i + 1, done - pass);
+    snprintf(bottom, sizeof bottom, "%c%d F%d", tag, i + 1, done - pass - nExpl);
     showScreen(top, bottom);
   }
 
+  int nFail = done - pass - nExpl;
   Serial.printf("\n%c done: %d/%d passed%s", tag, pass, done, lowOnly ? " (low byte, bits 0..7)" : "");
+  if (sim) Serial.printf(", %d EXPLAINED (missing MK13 + MK1-MK4), %d FAIL", nExpl, nFail);
   if (echoBad) Serial.printf(", %d write echoes wrong", echoBad);
-  if (done > pass) Serial.printf(", %d of %d fails PASS on reread", reOk, done - pass);
+  if (nFail) Serial.printf(", %d of %d fails PASS on reread", reOk, nFail);
   Serial.println();
   Serial.println("  fails (write \\ read)     A      DL     DH");
   for (int w = 0; w < nP; w++) {
@@ -280,17 +316,30 @@ void randomTest(bool lowOnly) {
     for (int rr = 0; rr < nP; rr++) Serial.printf("   %d/%d", fails[w * 3 + rr], runs[w * 3 + rr]);
     Serial.println();
   }
+  if (sim) {
+    Serial.println("  explained (write \\ read) A      DL     DH");
+    for (int w = 0; w < nP; w++) {
+      Serial.printf("                     %s", PATH_NAME[w]);
+      for (int rr = 0; rr < nP; rr++) Serial.printf("   %d/%d", expl[w * 3 + rr], runs[w * 3 + rr]);
+      Serial.println();
+    }
+  }
   const int topBit = lowOnly ? 7 : 15;
   Serial.print("  bit    ");
   for (int b = topBit; b >= 0; b--) Serial.printf("  %X", b);
-  Serial.print("\n  missing");
+  Serial.print(sim ? "\n  missing (FAILs only)" : "\n  missing");
   for (int b = topBit; b >= 0; b--) Serial.printf(" %2d", missing[b]);
   Serial.print("\n  extra  ");
   for (int b = topBit; b >= 0; b--) Serial.printf(" %2d", extra[b]);
   Serial.println();
 
-  snprintf(bottom, sizeof bottom, "%d/%d", pass, done);
-  showScreen(pass == done ? "PASS" : "FAIL", bottom);
+  if (sim && !nFail) {
+    snprintf(bottom, sizeof bottom, "%d EXPL", nExpl);
+    showScreen("PASS", bottom);
+  } else {
+    snprintf(bottom, sizeof bottom, "%d/%d", pass + nExpl, done);
+    showScreen(nFail ? "FAIL" : "PASS", bottom);
+  }
   val = 0;
 }
 
@@ -322,15 +371,15 @@ void loop() {
       val = 0;
       break;
     }
-    if (c == 'g' || c == 'G') {                   // A-bus write of A5A5
+    if (c == 'w' || c == 'W') {                   // A-bus write of A5A5 (was G)
       uint16_t w = runCycle('A', 0xA5A5, REL_ALL);
       val = 0xA5A5; seen = w;
-      Serial.printf("G: A-bus WRITE A5A5  bus %04X%s\n", w, w == 0xA5A5 ? "" : "  <-- bus mismatch");
+      Serial.printf("W: A-bus WRITE A5A5  bus %04X%s\n", w, w == 0xA5A5 ? "" : "  <-- bus mismatch");
       showResult();
     }
     if (c == 'h' || c == 'H') {                   // A-bus READ: bus at 0000, no release
       uint16_t r = runCycle('A', 0x0000, 0);
-      Serial.printf("H: A-bus READ  %04X  (expect A5A5 after G)  %s", r, r == 0xA5A5 ? "OK" : "FAIL");
+      Serial.printf("H: A-bus READ  %04X  (expect A5A5 after W)  %s", r, r == 0xA5A5 ? "OK" : "FAIL");
       if (r != 0xA5A5)
         Serial.printf("  missing %04X  extra %04X", 0xA5A5 & ~r, r & ~0xA5A5);
       Serial.println();
@@ -344,6 +393,10 @@ void loop() {
     }
     if (c == 'l' || c == 'L') {                   // 50-trial random test, low byte only
       randomTest(true);
+      Serial.println(PROMPT);
+    }
+    if (c == 'g' || c == 'G') {                   // 50-trial random test, MK13 + MK1..MK4 not fitted
+      randomTest(false, MK13_BITS, MK1_4_BITS);
       Serial.println(PROMPT);
     }
     if ((c == '+' || c == '=') && strobeMs < 2000) {
