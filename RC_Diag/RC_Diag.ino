@@ -88,7 +88,7 @@ void runTest0_LEDCount() {
 }
 
 void setup() {
-  Serial.begin(115200);t
+  Serial.begin(115200);
   delay(3000);  // wait for USB CDC to re-enumerate and monitor to reconnect
 
   Serial.println("Serial started!");
