@@ -1,0 +1,12 @@
+# Vivado / Vitis throw-away output
+build/
+.Xil/
+*.jou
+*.log
+*.str
+NA/
+
+# xsim scratch
+xsim.dir/
+*.pb
+*.wdb
