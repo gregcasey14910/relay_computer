@@ -35,6 +35,9 @@ void drawMCP();
 void drawStardate();
 void drawNodeRegistry();
 void switchScreen(int newType);
+void adEnter();
+void adLoop();
+void drawAD(bool full);
 float getStardate();
 
 // Button alert state
@@ -58,8 +61,8 @@ Adafruit_ILI9341 tft = Adafruit_ILI9341(TFT_CS, TFT_DC, TFT_RST);
 
 String macAddress = "";
 
-// Screen type selection (runtime — BTN1 cycles 1->2->3->4->1)
-int screen_type = 3;  // 1 = scrolling, 2 = ALU graphic, 3 = MCP23017 debug, 4 = node registry
+// Screen type selection (runtime — BTN1 cycles 1->2->3->4->5->1)
+int screen_type = 5;  // 1 = scrolling, 2 = ALU graphic, 3 = MCP23017 debug, 4 = node registry, 5 = FPGA A/D test
 
 // Node registry (from hardware.md)
 struct NodeInfo { const char *name; const char *port; const char *mac; };
@@ -70,9 +73,10 @@ static const NodeInfo nodes[] = {
   { "Reg_C",   "COM29", "AC:A7:04:BE:81:98" },
   { "Reg_D",   "COM21", "DC:06:75:69:66:0C" },
   { "ALU",     "COM11", "20:6E:F1:B0:DC:18" },
-  { "CYD Mon", "COM25", "30:C9:22:32:34:38" },
+  { "CYD Mon", "COM15", "30:C9:22:32:34:38" },
+  { "FPGA_AD", "COM22", "60:55:F9:9F:C5:DC" },
 };
-static const int nodeCount = 7;
+static const int nodeCount = 8;
 static const int nodesPerPage = 6;   // max entries visible at once
 static int nodeScrollOffset = 0;     // first visible entry index
 
@@ -89,6 +93,31 @@ uint8_t alu_f_code = 0;
 uint8_t alu_output = 0;  // ALU result/output
 uint8_t hct_ms = 0;      // 74HC181 M and S control bits
 uint8_t alu_scz = 0;     // Sign, Carry, Zero status bits
+
+// ---- FPGA A/D register test (screen_type = 5) ----
+// The relay computer's A and D registers live in the MiniZed FPGA, reached through the ESP32-C3
+// bridge on the rev 5 board (FPGA/minized_wifi_reg16/esp32_ad_bridge). This screen sends random
+// RLA/RSA/RLD/RSD requests (the same messages the Master sends) and checks every reply.
+static const uint8_t FPGA_AD_MAC[6] = {0x60, 0x55, 0xF9, 0x9F, 0xC5, 0xDC};
+volatile bool ad_resp_flag = false;
+P2PMessage   ad_resp;
+static const int AD_MAX_TRIES = 10;
+struct ADTest {
+  int      state;            // 0 = finding the bridge, 1 = running, 2 = paused
+  int      channel;          // ESP-NOW channel in use
+  uint8_t  A, D;             // model of the two registers
+  bool     knownA, knownD;
+  bool     pending;          // waiting for a reply
+  uint8_t  seq, sig, val;    // the request in flight
+  uint32_t t0;               // micros() when sent
+  uint32_t sent, ok, bad, timeout, resync, rtt_sum, rtt_max;
+  int      tries;            // tries used so far on the op in flight (1..AD_MAX_TRIES)
+  uint32_t retried, failed, maxTries, hist[11];
+  P2PMessage msg;            // the request in flight, re-sent as is on a timeout
+  char     last[40];         // last operation, for the screen
+  bool     lastGood;
+  uint16_t R;                // last R reported by the bridge
+} ad;
 
 // Message queue (for screen_type = 1)
 const int MAX_MESSAGES = 20;
@@ -195,6 +224,9 @@ void setup() {
     testLEDs();
   } else if (screen_type == 4) {
     drawNodeRegistry();
+  } else if (screen_type == 5) {
+    initMCP();          // buttons still work (BTN1 = next screen)
+    adEnter();
   }
 
   Serial.println("Ready!\n");
@@ -251,6 +283,8 @@ void loop() {
     else if (screen_type == 2) drawALU();
   }
 
+  if (screen_type == 5) adLoop();
+
   // Serial command handler (screen_type=3)
   static String serialBuf = "";
   while (screen_type == 3 && Serial.available()) {
@@ -298,7 +332,7 @@ void loop() {
         int n = cmd.charAt(1) - '1';  // 0-7 — simulate button press
         if (n == 0) {
           // B1: cycle screen type
-          int nextType = (screen_type % 4) + 1;
+          int nextType = (screen_type % 5) + 1;
           switchScreen(nextType);
         } else {
           mcp_led_state ^= (1 << (7 - n));
@@ -343,8 +377,8 @@ void loop() {
           if (btnPressCnt[i] == 2) {  // fire on 2nd consecutive press reading
             Serial.printf("BTN%d pressed\n", i + 1);
             if (i == 0) {
-              // BTN1: cycle screen type 1->2->3->4->1
-              int nextType = (screen_type % 4) + 1;
+              // BTN1: cycle screen type 1->2->3->4->5->1
+              int nextType = (screen_type % 5) + 1;
               switchScreen(nextType);
             } else if (screen_type == 4 && i == 7) {
               // BTN8: scroll back (circular)
@@ -413,7 +447,7 @@ void loop() {
     }
   }
 
-  delay(50);
+  delay(screen_type == 5 ? 1 : 50);   // the A/D test times replies to the ms
 }
 
 void drawUptime() {
@@ -444,6 +478,15 @@ void onDataReceive(const uint8_t *mac_addr, const uint8_t *incomingData, int len
 
   P2PMessage receivedData;
   memcpy(&receivedData, incomingData, sizeof(receivedData));
+
+  // Replies to the A/D test (screen 5)
+  if (receivedData.msg_type == MSG_RESPONSE) {
+    if (screen_type == 5 && !ad_resp_flag) {
+      memcpy(&ad_resp, &receivedData, sizeof(ad_resp));
+      ad_resp_flag = true;
+    }
+    return;
+  }
 
   // Only process broadcast messages from Master
   if (receivedData.msg_type != MSG_BROADCAST) return;
@@ -894,6 +937,236 @@ void drawNodeRegistry() {
   }
 }
 
+// ===================== FPGA A/D register test (screen 5) =====================
+// SEND / ECHO / CHECK, up to AD_MAX_TRIES per operation:
+//   no reply in 300 ms  -> send the same request again (same seq; the bridge re-sends its saved
+//                          reply if it already did the op)
+//   reply fails the check -> send it again with a new seq, so the bridge really redoes it
+// Loads and reads are safe to repeat. Only after 10 failed tries does an op count as FAILED.
+static void adTransmit() {
+  ad.pending = true; ad_resp_flag = false;
+  esp_now_send(FPGA_AD_MAC, (uint8_t *)&ad.msg, sizeof(ad.msg));
+}
+
+static void adSend(uint8_t sig, uint8_t val) {
+  memset(&ad.msg, 0, sizeof(ad.msg));
+  ad.msg.msg_type = MSG_REQUEST;
+  ad.msg.seq_num  = ++ad.seq;
+  ad.msg.signal   = sig;
+  ad.msg.value    = val;
+  ad.msg.src_idx  = IDX_CYD_MON;
+  ad.msg.dst_idx  = IDX_FPGA_AD;
+  ad.sig = sig; ad.val = val; ad.tries = 1;
+  ad.t0 = micros();
+  adTransmit();
+}
+
+void adEnter() {
+  memset(&ad, 0, sizeof(ad));
+  ad.channel = 1;
+  strcpy(ad.last, "finding the bridge...");
+  if (!esp_now_is_peer_exist(FPGA_AD_MAC)) {
+    esp_now_peer_info_t p = {};
+    memcpy(p.peer_addr, FPGA_AD_MAC, 6);
+    p.channel = 0; p.encrypt = false;
+    esp_now_add_peer(&p);
+  }
+  esp_wifi_set_channel(ad.channel, WIFI_SECOND_CHAN_NONE);
+  Serial.println("A/D test: looking for the FPGA bridge 60:55:F9:9F:C5:DC (keys on this screen: p pause, r reset counts)");
+  drawAD(true);
+}
+
+// the op is finished (good, or failed after AD_MAX_TRIES)
+static void adDone(bool good, uint8_t shown, uint16_t R) {
+  uint32_t rtt = (micros() - ad.t0) / 1000;
+  bool load = (ad.sig == RLA || ad.sig == RLD);
+  ad.pending = false;
+  ad.sent++;
+  if (good) {
+    ad.ok++; ad.rtt_sum += rtt; if (rtt > ad.rtt_max) ad.rtt_max = rtt;
+    ad.hist[ad.tries]++;
+    if (ad.tries > 1) ad.retried++;
+    if ((uint32_t)ad.tries > ad.maxTries) ad.maxTries = ad.tries;
+  } else {
+    ad.failed++; ad.bad++;
+    if (ad.sig == RLA || ad.sig == RSA) ad.knownA = false; else ad.knownD = false;   // read it again
+    ad.resync++;
+  }
+  ad.lastGood = good;
+  if (good) snprintf(ad.last, sizeof(ad.last), "%s %s%02X ok%s", getSignalName(ad.sig), load ? "" : "->", shown,
+                     ad.tries > 1 ? (String(" try") + ad.tries).c_str() : "");
+  else      snprintf(ad.last, sizeof(ad.last), "%s FAILED x%d", getSignalName(ad.sig), AD_MAX_TRIES);
+  Serial.printf("A/D #%lu %s %s 0x%02X  R=%04X  %s  %lu ms%s\n", (unsigned long)ad.sent, getSignalName(ad.sig),
+                load ? "load" : "read", shown, R, good ? "ok" : "FAILED after 10 tries", (unsigned long)rtt,
+                ad.tries > 1 && good ? (String("  (try ") + ad.tries + ")").c_str() : "");
+  digitalWrite(LED_GREEN, good ? LOW : HIGH);
+  digitalWrite(LED_RED,   good ? HIGH : LOW);
+}
+
+// one try did not work: try again, or give up after AD_MAX_TRIES
+static void adRetry(const char *why, bool newSeq) {
+  Serial.printf("      %s try %d: %s\n", getSignalName(ad.sig), ad.tries, why);
+  if (ad.tries >= AD_MAX_TRIES) { adDone(false, ad.val, 0); return; }
+  ad.tries++;
+  if (newSeq) ad.msg.seq_num = ++ad.seq;
+  adTransmit();
+}
+
+void adLoop() {
+  static uint32_t lastSend = 0, lastDraw = 0, tryStart = 0;
+  uint32_t now = millis();
+
+  while (Serial.available()) {
+    char c = Serial.read();
+    if (c == 'p' && ad.state != 0) { ad.state = ad.state == 1 ? 2 : 1; Serial.println(ad.state == 2 ? "A/D test paused" : "A/D test running"); }
+    if (c == 'r') { ad.sent = ad.ok = ad.bad = ad.timeout = ad.resync = ad.rtt_sum = ad.rtt_max = 0;
+                    ad.retried = ad.failed = ad.maxTries = 0; memset(ad.hist, 0, sizeof(ad.hist));
+                    Serial.println("A/D counts reset"); }
+  }
+
+  if (ad.pending && ad_resp_flag) {
+    P2PMessage r; memcpy(&r, &ad_resp, sizeof(r)); ad_resp_flag = false;
+    if (r.seq_num == ad.msg.seq_num && r.signal == ad.sig && r.src_idx == IDX_FPGA_AD) {   // ECHO: seq, signal, sender
+      ad.R = r.data16;
+      if (ad.sig == PING) {                    // the bridge told us its exact channel
+        ad.pending = false;
+        if (r.value >= 1 && r.value <= 13 && r.value != ad.channel) {
+          Serial.printf("A/D test: heard the bridge on channel %d, it is on %d - switching\n", ad.channel, r.value);
+          ad.channel = r.value;
+          esp_wifi_set_channel(ad.channel, WIFI_SECOND_CHAN_NONE);
+        }
+        ad.state = 1;
+        Serial.printf("A/D test: bridge on channel %d, test running\n", ad.channel);
+        return;
+      }
+      if (ad.state == 0) {                     // heard it (maybe on a neighbouring channel): ask for its channel
+        ad.pending = false;
+        Serial.printf("A/D test: bridge answered on channel %d, asking for its channel\n", ad.channel);
+        adSend(PING, 0);
+        tryStart = millis();
+        return;
+      }
+      // CHECK: the value, and the whole R against both registers
+      bool isA = (ad.sig == RLA || ad.sig == RSA), load = (ad.sig == RLA || ad.sig == RLD);
+      uint8_t newA = ad.A, newD = ad.D; bool kA = ad.knownA, kD = ad.knownD;
+      const char *bad = nullptr;
+      if (load) {
+        if (r.value != ad.val) bad = "echo: loaded value differs";
+        if (isA) { newA = ad.val; kA = true; } else { newD = ad.val; kD = true; }
+      } else {
+        bool known = isA ? kA : kD;
+        if (known && r.value != (isA ? ad.A : ad.D)) bad = "read value differs from model";
+        if (isA) { newA = r.value; kA = true; } else { newD = r.value; kD = true; }
+      }
+      if (!bad && kA && kD && r.data16 != (uint16_t)((newD << 8) | newA)) bad = "R differs from model";
+      if (!bad && kA && (r.data16 & 0xFF) != newA) bad = "R low differs from A";
+      if (!bad && kD && (r.data16 >> 8) != newD) bad = "R high differs from D";
+      if (bad) {
+        char why[64]; snprintf(why, sizeof(why), "CHECK failed: %s (got 0x%02X, R=%04X)", bad, r.value, r.data16);
+        adRetry(why, true);
+        tryStart = millis();
+      } else {
+        ad.A = newA; ad.D = newD; ad.knownA = kA; ad.knownD = kD;
+        adDone(true, load ? ad.val : r.value, r.data16);
+      }
+    }
+  }
+
+  if (ad.pending && millis() - tryStart > (ad.state == 0 ? 150UL : 300UL)) {
+    if (ad.state == 0) {                       // no answer on this channel: try the next
+      ad.pending = false;
+      ad.channel = ad.channel % 13 + 1;
+      esp_wifi_set_channel(ad.channel, WIFI_SECOND_CHAN_NONE);
+      snprintf(ad.last, sizeof(ad.last), "finding bridge, ch %d", ad.channel);
+    } else {
+      ad.timeout++;
+      adRetry("no reply in 300 ms", false);
+      tryStart = millis();
+    }
+  }
+
+  if (!ad.pending && ad.state != 2 && now - lastSend >= 150) {
+    lastSend = now;
+    tryStart = millis();
+    if (ad.state == 0) adSend(RSA, 0);                          // probe
+    else if (!ad.knownA) adSend(RSA, 0);
+    else if (!ad.knownD) adSend(RSD, 0);
+    else {
+      static const uint8_t sigs[4] = {RLA, RSA, RLD, RSD};
+      uint8_t sig = sigs[random(0, 4)];
+      adSend(sig, (sig == RLA || sig == RLD) ? (uint8_t)random(0, 256) : 0);
+    }
+  }
+
+  static uint32_t lastStats = 0;
+  if (ad.state != 0 && now - lastStats >= 10000) {
+    lastStats = now;
+    Serial.printf("[A/D stats] ops %lu  ok %lu  needed a retry %lu  FAILED %lu  (timeouts seen %lu)  rtt avg %lu max %lu ms  ch %d\n",
+                  (unsigned long)ad.sent, (unsigned long)ad.ok, (unsigned long)ad.retried, (unsigned long)ad.failed,
+                  (unsigned long)ad.timeout, ad.ok ? (unsigned long)(ad.rtt_sum / ad.ok) : 0UL, (unsigned long)ad.rtt_max, ad.channel);
+    Serial.print("            tries needed:");
+    for (int t = 1; t <= AD_MAX_TRIES; t++) if (ad.hist[t]) Serial.printf("  %dx%lu", t, (unsigned long)ad.hist[t]);
+    Serial.println();
+  }
+  if (now - lastDraw >= 250) { lastDraw = now; drawAD(false); }
+}
+
+static void drawBits(int y, uint8_t v, uint16_t on) {
+  for (int i = 0; i < 8; i++) {
+    int cx = 24 + i * 27;
+    tft.fillCircle(cx, y, 10, ((v >> (7 - i)) & 1) ? on : 0x2104);
+    tft.drawCircle(cx, y, 10, ILI9341_WHITE);
+  }
+}
+
+void drawAD(bool full) {
+  char b[40];
+  if (full) tft.fillRect(0, displayStartY, 240, displayHeight, ILI9341_BLACK);
+  // title + channel
+  tft.fillRect(0, displayStartY, 240, 20, ILI9341_BLACK);
+  tft.setTextSize(2);
+  tft.setTextColor(ILI9341_CYAN);
+  tft.setCursor(5, displayStartY + 2);
+  tft.print("FPGA A/D TEST");
+  snprintf(b, sizeof(b), "ch%d", ad.channel);
+  tft.setTextColor(ad.state == 0 ? ILI9341_RED : ILI9341_GREEN);
+  tft.setCursor(235 - strlen(b) * 12, displayStartY + 2);
+  tft.print(b);
+
+  // A and D: hex + relay-style bits
+  tft.fillRect(0, 74, 240, 120, ILI9341_BLACK);
+  tft.setTextSize(3);
+  tft.setTextColor(ILI9341_YELLOW);
+  tft.setCursor(5, 76);
+  if (ad.knownA) snprintf(b, sizeof(b), "A  %02X", ad.A); else strcpy(b, "A  ??");
+  tft.print(b);
+  drawBits(120, ad.A, ILI9341_YELLOW);
+  tft.setTextColor(ILI9341_ORANGE);
+  tft.setCursor(5, 140);
+  if (ad.knownD) snprintf(b, sizeof(b), "D  %02X", ad.D); else strcpy(b, "D  ??");
+  tft.print(b);
+  drawBits(184, ad.D, ILI9341_ORANGE);
+
+  // last op + counts
+  tft.fillRect(0, 200, 240, 118, ILI9341_BLACK);
+  tft.setTextSize(2);
+  tft.setTextColor(ad.lastGood || ad.state == 0 ? ILI9341_GREEN : ILI9341_RED);
+  tft.setCursor(5, 204);
+  tft.print(ad.last);
+  tft.setTextColor(ILI9341_WHITE);
+  snprintf(b, sizeof(b), "sent %lu", (unsigned long)ad.sent);
+  tft.setCursor(5, 230); tft.print(b);
+  snprintf(b, sizeof(b), "ok   %lu", (unsigned long)ad.ok);
+  tft.setTextColor(ILI9341_GREEN); tft.setCursor(5, 250); tft.print(b);
+  snprintf(b, sizeof(b), "retry %lu max x%lu", (unsigned long)ad.retried, (unsigned long)ad.maxTries);
+  tft.setTextColor(ad.retried ? ILI9341_YELLOW : ILI9341_WHITE); tft.setCursor(5, 270); tft.print(b);
+  snprintf(b, sizeof(b), "FAIL %lu", (unsigned long)ad.failed);
+  tft.setTextColor(ad.failed ? ILI9341_RED : ILI9341_GREEN); tft.setCursor(150, 250); tft.print(b);
+  snprintf(b, sizeof(b), "rtt %lu / %lu ms", ad.ok ? (unsigned long)(ad.rtt_sum / ad.ok) : 0UL, (unsigned long)ad.rtt_max);
+  tft.setTextColor(ILI9341_CYAN); tft.setCursor(5, 296); tft.print(b);
+  if (ad.state == 2) { tft.setTextColor(ILI9341_YELLOW); tft.setCursor(170, 230); tft.print("PAUSE"); }
+}
+
 void switchScreen(int newType) {
   // Turn off LED4+LED8 when leaving screen 4
   if (screen_type == 4 && newType != 4 && mcp_found) {
@@ -901,6 +1174,10 @@ void switchScreen(int newType) {
     mcpWriteReg(MCP_OLATA, mcp_led_state);
   }
 
+  if (screen_type == 5 && newType != 5) {
+    esp_wifi_set_channel(1, WIFI_SECOND_CHAN_NONE);   // back to the relay computer's channel
+    digitalWrite(LED_RED, HIGH); digitalWrite(LED_GREEN, HIGH); digitalWrite(LED_BLUE, HIGH);
+  }
   screen_type = newType;
   alertActive = false;
   tft.fillScreen(ILI9341_BLACK);
@@ -924,6 +1201,8 @@ void switchScreen(int newType) {
       mcpWriteReg(MCP_OLATA, mcp_led_state);
     }
     drawNodeRegistry();
+  } else if (screen_type == 5) {
+    adEnter();
   }
   Serial.printf("Screen -> type %d\n", screen_type);
 }

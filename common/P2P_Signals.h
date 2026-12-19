@@ -17,6 +17,7 @@
 #define IDX_REG_B    4   // Register B (when remote)
 #define IDX_REG_C    5   // Register C (when remote)
 #define IDX_REG_D    6   // Register D (when remote)
+#define IDX_FPGA_AD  7   // MiniZed FPGA A/D register, via the ESP32-C3 bridge (rev 5 board)
 
 #define MAX_DEVICES  12
 
@@ -164,6 +165,7 @@ enum BitField {
 // System commands - ALWAYS defined
 #define SIGNAL    200
 #define PING      201
+#define CHAN_BEACON 202   // broadcast by the Master every 250 ms; value = the Master's radio channel
 
 // =====================================================================================================
 // HELPER FUNCTIONS
@@ -189,6 +191,7 @@ inline const char* getDeviceName(uint8_t idx) {
     case IDX_REG_D:    return "Reg_D";
     case IDX_ALU:      return "ALU";
     case IDX_CYD_MON:  return "CYD_Mon";
+    case IDX_FPGA_AD:  return "FPGA_AD";
     default:           return "Unknown";
   }
 }
@@ -292,6 +295,7 @@ inline const char* getSignalName(uint8_t signal) {
     case REG_INCR:  return "REG_INCR";
     case SIGNAL:    return "SIGNAL";
     case PING:      return "PING";
+    case CHAN_BEACON: return "CHAN_BEACON";
     default:        return "UNKNOWN";
   }
 }

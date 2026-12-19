@@ -169,6 +169,7 @@ void onDataRecv(const uint8_t *mac_addr, const uint8_t *data, int len) {
   }
   
   // Handle BROADCAST messages (from ALU sending results, or from other modules for monitoring)
+#ifndef TARGET_CYD   // CYD: the ALU result comes in its reply; a late broadcast must not touch the bus
   if (msg.msg_type == MSG_BROADCAST) {
     if (msg.signal == ALU_OUT || msg.signal == DBUS) {
       varValues[Da_B] = msg.value;
@@ -178,6 +179,7 @@ void onDataRecv(const uint8_t *mac_addr, const uint8_t *data, int len) {
       Serial.println(msg.value, HEX);
     }
   }
+#endif
 }
 
 // =====================================================================================================

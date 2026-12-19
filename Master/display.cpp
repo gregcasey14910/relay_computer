@@ -7,6 +7,66 @@
 // =====================================================================================================
 // OLED DISPLAY FUNCTIONS
 // =====================================================================================================
+#ifdef TARGET_CYD
+#include "cyd_panel.h"
+// =====================================================================================================
+// CYD TFT (240x320 portrait): one register per line, redrawn in place at most every 100 ms
+// =====================================================================================================
+static uint16_t shown[VarName_Count];
+static bool shown_valid = false;
+static unsigned long last_draw = 0;
+static uint8_t shown_state = 0xFF;
+
+void drawStateDot(uint8_t st) {
+  // 24-slot state bar along the bottom; old slot erased, new one filled
+  const int y = 300, w = 10;
+  if (shown_state < 24) display.fillRect(shown_state * w, y, w - 2, 12, ILI9341_DARKGREY);
+  if (st < 24)          display.fillRect(st * w, y, w - 2, 12, ILI9341_GREEN);
+  shown_state = st;
+}
+
+void show_screen() {
+  if (shown_valid && panel_fast() && millis() - last_draw < 100) return;
+  last_draw = millis();
+
+  if (!shown_valid) {
+    display.fillScreen(ILI9341_BLACK);
+    display.setTextSize(2);
+    display.setTextColor(ILI9341_YELLOW, ILI9341_BLACK);
+    display.setCursor(4, 2);
+    display.print("RELAY COMPUTER");
+    panel_draw_status(true);                 // RUN/HALT, speed, LED view
+    for (int s = 0; s < 24; s++) display.fillRect(s * 10, 300, 8, 12, ILI9341_DARKGREY);
+  }
+
+  display.setTextSize(2);
+  char buf[24];
+  for (int i = 0; i < VarName_Count; i++) {
+    if (shown_valid && shown[i] == varValues[i]) continue;
+    shown[i] = varValues[i];
+    int y = 36 + i * 20;
+    display.setTextColor(ILI9341_WHITE, ILI9341_BLACK);
+    display.setCursor(4, y);
+    if (i < 4 || i == INST || i == Da_B)
+      snprintf(buf, sizeof(buf), "%-5s   %02X", varNames[i], varValues[i] & 0xFF);
+    else
+      snprintf(buf, sizeof(buf), "%-5s %04X", varNames[i], varValues[i]);
+    display.print(buf);
+    if (i == INST) {   // mnemonic next to the instruction register
+      int idx = decode_opcode_index(varValues[INST] & 0xFF);
+      snprintf(buf, sizeof(buf), " %-5s", idx >= 0 ? inst_mnemonic[idx] : "?");
+      display.setTextColor(ILI9341_GREEN, ILI9341_BLACK);
+      display.print(buf);
+    }
+  }
+  shown_valid = true;
+  drawStateDot(state);
+}
+
+void show_leds(uint8_t state) {
+  // no MCP23017 LED driver on the CYD
+}
+#else
 void drawStateDot(uint8_t state) {
   if (state > 23) return;
   const uint8_t dotSize = 3;
@@ -69,8 +129,9 @@ void show_leds(uint8_t state) {
   b = (b & 0xCC) >> 2 | (b & 0x33) << 2; // Swap bit pairs
   b = (b & 0xAA) >> 1 | (b & 0x55) << 1; // Swap individual bits
   b = 0;  // CLEAR THEM FOR DEBUG
-  mcp.writeGPIOAB(b); 
+  mcp.writeGPIOAB(b);
 }
+#endif
 
 // =====================================================================================================
 // SERIAL TRACE FUNCTIONS

@@ -3,6 +3,13 @@
 #include "registers.h"
 #include "definitions.h"
 #include "../common/espnow_comms.h"
+#ifdef TARGET_CYD
+#include "cyd_remote.h"
+// CYD: A and D in the MiniZed FPGA, B and C on relay board #1 (send/echo/check, 10 tries)
+#define REMOTE_REQ(d, sig, v) reg_request((sig), (v))
+#else
+#define REMOTE_REQ(d, sig, v) sendRequest((d)->mac_addr, (sig), (v), REQUEST_TIMEOUT_MS)
+#endif
 
 // =====================================================================================================
 // HELPER: Detect SRC==DST equity
@@ -30,13 +37,13 @@ void handle_register(uint8_t phase, RegisterDescriptor* desc) {
         broadcastForMonitoring(DBUS, (uint8_t)(varValues[desc->reg_var_idx] & 0xff));
       } else {
         // REMOTE register - use peer-to-peer request/response
-        if (sendRequest(desc->mac_addr, desc->select_signal, 1, REQUEST_TIMEOUT_MS)) {
+        if (REMOTE_REQ(desc, desc->select_signal, 1)) {
           // Got ACK with register value in varValues[Da_B]
           broadcastForMonitoring(desc->select_signal, (uint8_t)1);
           broadcastForMonitoring(DBUS, (uint8_t)(varValues[Da_B] & 0xff));
         } else {
           // Timeout - register not responding
-          Serial.print(" ✗ ERROR: ");
+          Serial.print(" âœ— ERROR: ");
           Serial.print(desc->reg_name);
           Serial.println(" timeout!");
         }
@@ -54,10 +61,10 @@ void handle_register(uint8_t phase, RegisterDescriptor* desc) {
       
     } else if(load_state) {
       // REMOTE register - use peer-to-peer
-      if (sendRequest(desc->mac_addr, desc->load_signal, varValues[Da_B] & 0xff, REQUEST_TIMEOUT_MS)) {
+      if (REMOTE_REQ(desc, desc->load_signal, varValues[Da_B] & 0xff)) {
         broadcastForMonitoring(desc->load_signal, (uint8_t)(varValues[Da_B] & 0xff));
       } else {
-        Serial.print(" ✗ ERROR: ");
+        Serial.print(" âœ— ERROR: ");
         Serial.print(desc->reg_name);
         Serial.println(" timeout!");
       }

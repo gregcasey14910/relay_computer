@@ -5,7 +5,9 @@
 
 #include <Wire.h>
 #include <Adafruit_GFX.h>
+#ifndef TARGET_CYD
 #include <Adafruit_SSD1306.h>
+#endif
 #include <Adafruit_MCP23X17.h>
 #include <esp_now.h>
 #include <WiFi.h>
@@ -18,6 +20,10 @@
 #include "control.h"
 #include "display.h"
 #include "sequencer.h"
+#ifdef TARGET_CYD
+#include "cyd_panel.h"
+#include "cyd_remote.h"
+#endif
 
 // =====================================================================================================
 // SETUP
@@ -26,6 +32,26 @@ void setup() {
   Serial.begin(115200);
   delay(3000);  // Wait for USB serial monitor to connect
   Serial.println("=== MASTER BOOTING ===");
+
+#ifdef TARGET_CYD
+  // CYD standalone: no OLED, no MCP23017s; ESP-NOW only carries the monitoring broadcasts
+  initESPNow();
+  pinMode(21, OUTPUT);
+  digitalWrite(21, HIGH);                  // TFT backlight on
+  panel_init();                            // buttons + LEDs (MCP23017 0x20 on CN1), RGB LED
+  tftSPI.begin(14, 12, 13, 15);
+  display.begin();
+  display.setRotation(2);   // 180 degrees, USB cable at top (same as CYD_MONITOR)
+  display.fillScreen(ILI9341_BLACK);
+  Serial.printf("CYD: A and D in the MiniZed FPGA, everything else emulated (emulate_type=0x%04X)\n", emulate_type);
+  display.setTextSize(2);
+  display.setTextColor(ILI9341_YELLOW, ILI9341_BLACK);
+  display.setCursor(4, 140);
+  display.print("Finding FPGA A/D");
+  fpga_link();
+  display.fillScreen(ILI9341_BLACK);
+  Serial.println("Display initialized");
+#else
 
   Wire.begin(0, 1);  // SDA = GPIO0, SCL = GPIO1
   delay(100);
@@ -77,13 +103,18 @@ void setup() {
   display.println("Starting...");
   display.display();
   delay(10);
-  Serial.println("Display initialized");  
+  Serial.println("Display initialized");
+#endif
 }
 
 // =====================================================================================================
 // LOOP
 // =====================================================================================================
 void loop() {
+#ifdef TARGET_CYD
+  remote_service();            // channel beacon + stats, also while halted
+  if (!panel_tick()) return;   // halted, or waiting for the next slow clock
+#endif
 
   clock_gen();
   // if (state == 0) {
@@ -117,6 +148,19 @@ void loop() {
 
   // delay(100);
   show_screen();
+
+#ifdef TARGET_CYD
+  // One trace line per instruction, at the start of the next fetch
+  if (state == 0) {
+    int idx = decode_opcode_index(varValues[INST] & 0xFF);
+    Serial.printf("PC=%04X INST=%02X %-5s A=%02X B=%02X C=%02X D=%02X M=%04X XY=%04X J=%04X F=%X\n",
+                  varValues[PC_R], varValues[INST] & 0xFF, idx >= 0 ? inst_mnemonic[idx] : "?",
+                  varValues[A_Rg] & 0xFF, varValues[B_Rg] & 0xFF, varValues[C_Rg] & 0xFF,
+                  varValues[D_Rg] & 0xFF, varValues[M_Rg], varValues[XY_R], varValues[J_Rg],
+                  varValues[Flgs]);
+  }
+  panel_after_state();
+#endif
 
   // TEST: Stop when INCR reaches 0x02
   // if (varValues[INCR] == 0x02) {

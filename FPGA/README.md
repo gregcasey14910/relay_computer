@@ -85,6 +85,14 @@ the unused inputs and checks against its own model: 425 of 427 OK, 0 mismatches,
   with simulated relay LEDs, LEDs G5-G10 on the rev 5 board. Wi-Fi login in `include/secrets.h`
   (not committed). The C3 Super Mini needs `WiFi.setTxPower(WIFI_POWER_8_5dBm)` or it fails to join (reason 2).
 
+**In the relay computer: registers A and D (2026-12-19).** A = R[7:0], D = R[15:8].
+`esp32_ad_bridge/` (ESP32-C3, rev 5 board, COM22) answers the same ESP-NOW requests as Reg_AD:
+RLA -> D_2_RL, RSA -> RL_2_D, RLD -> D_2_RH, RSD -> RH_2_D, one UDP call to the FPGA each (one retry).
+Replies carry the byte in `value` and the whole R in `data16`; PING returns the bridge's radio channel.
+Node index `IDX_FPGA_AD` = 7 (common/P2P_Signals.h, mac_globals.cpp). Because the bridge is joined to the
+router, every ESP-NOW node talking to it must be on the router's channel. The CYD Monitor (COM15) boots
+into screen 5, a random read/write test: 331 of 333 OK, 0 wrong, 2 timeouts, about 16 ms average.
+
 **Lesson:** never infer tristates (`? 1'bz :`) in a block-design module. Vivado synthesizes it out of
 context and converts them to logic (Synth 8-5799), so the pin is silently not bidirectional. Use explicit
 `IOBUF`. Both build scripts now stop on that warning.

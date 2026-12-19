@@ -8,16 +8,30 @@
 // =====================================================================================================
 Adafruit_MCP23X17 mcp;
 Adafruit_MCP23X17 mcp0;
+#ifdef TARGET_CYD
+// CYD: ILI9341 on HSPI (SCLK 14, MISO 12, MOSI 13, CS 15), DC 2, backlight 21
+SPIClass tftSPI(HSPI);
+Adafruit_ILI9341 display(&tftSPI, 2, 15, -1);
+#else
 Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
+#endif
 unsigned long loopCount = 0;
 
 // =====================================================================================================
 // PIN ASSIGNMENTS
 // =====================================================================================================
+#ifdef TARGET_CYD
+// CYD: GPIO 2/3 are TFT_DC / UART RX, so drive the RGB LED (active low) instead
+uint8_t sel_pc_pin = 17;    // blue
+uint8_t ld_instr_pin = 4;   // red
+uint8_t state = -1;
+uint8_t clock_pin = 16;     // green, toggles every state
+#else
 uint8_t sel_pc_pin = 4;
 uint8_t ld_instr_pin = 3;
 uint8_t state = -1;
 uint8_t clock_pin = 2;
+#endif
 int clck = 1;
 int rest_time = 2;
 int state_time = 1;
@@ -26,11 +40,15 @@ int state_time = 1;
 // MODULE EMULATION FLAGS
 // =====================================================================================================
 // emulate_type bit = 1 -> emulated in MASTER; 0 -> handled by remote MAC-based unit
+#ifdef TARGET_CYD
+uint16_t emulate_type = 0b0000001111110000; // CYD: emulated here EXCEPT A, D (bits 0, 3) = MiniZed FPGA, B, C (bits 1, 2) = relay board #1, ALU (bit 10) = ALU board
+#else
 uint16_t emulate_type = 0b0000001111110000; // bit 0 (em_AReg-1) cleared -> external Reg_A ESP32
 //                             ba987654321  // bit 1 (em_BReg-1) cleared -> external Reg_B ESP32
 //                                          // bit 2 (em_CReg-1) cleared -> external Reg_C ESP32
 //                                          // bit 3 (em_DReg-1) cleared -> external Reg_D ESP32
 //                                          // bit 10 (em_ALU-1) cleared -> external ALU ESP32
+#endif
 // remote_type bit = 1 -> ESP32 handles it (when emulate_type bit is 0); 0 -> other hardware
 uint16_t remote_type  = 0b0000010000001111;
 uint8_t HALT = 0;
@@ -107,12 +125,22 @@ uint8_t memArray[128] = {
 // =====================================================================================================
 // REGISTER DESCRIPTOR ARRAY
 // =====================================================================================================
+#ifdef TARGET_CYD
+// CYD: A and D are both in the MiniZed FPGA, reached through the ESP-NOW bridge
+RegisterDescriptor reg8bit[] = {
+  {RSA, RLA, A_Rg, em_AReg, device_MACs[IDX_FPGA_AD], "A_Rg"},
+  {RSB, RLB, B_Rg, em_BReg, regB_MAC, "B_Rg"},
+  {RSC, RLC, C_Rg, em_CReg, regB_MAC, "C_Rg"},   // C is the high byte of the same relay board
+  {RSD, RLD, D_Rg, em_DReg, device_MACs[IDX_FPGA_AD], "D_Rg"}
+};
+#else
 RegisterDescriptor reg8bit[] = {
   {RSA, RLA, A_Rg, em_AReg, regA_MAC, "A_Rg"},
   {RSB, RLB, B_Rg, em_BReg, regB_MAC, "B_Rg"},
   {RSC, RLC, C_Rg, em_CReg, regC_MAC, "C_Rg"},
   {RSD, RLD, D_Rg, em_DReg, regD_MAC, "D_Rg"}
 };
+#endif
 
 
 const char* inst_category[] = {

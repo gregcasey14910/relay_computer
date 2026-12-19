@@ -4,6 +4,9 @@
 #include "definitions.h"
 #include "../common/espnow_comms.h"
 #include "sequencer.h"
+#ifdef TARGET_CYD
+#include "cyd_remote.h"
+#endif
 
 // =====================================================================================================
 // INCREMENTER
@@ -33,6 +36,13 @@ void incr_inc(int phase) {
 // ALU
 // =====================================================================================================
 void alu(int phase) {
+#ifdef TARGET_CYD
+  if (!is_t(em_ALU)) {   // ALU board: one checked FCT/B/C exchange at state 8; result -> Da_B, flags
+    if (phase == 0 && state == 8 && is_asserted(IALU))
+      alu_op(varValues[INST] & 0x07, varValues[B_Rg] & 0xFF, varValues[C_Rg] & 0xFF);
+    return;
+  }
+#endif
   if(is_t(em_ALU)) {  // Local ALU
     if (phase == 0) {
       if(is_asserted(ADD) & is_asserted(IALU)) {  

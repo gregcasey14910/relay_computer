@@ -24,7 +24,9 @@ void clock_gen() {
     } else {
       clck = 1;
     }
-    digitalWrite(clock_pin, clck); 
+#ifndef TARGET_CYD
+    digitalWrite(clock_pin, clck);   // CYD: clock shows on the panel LEDs (FLAGS view) instead
+#endif
     if (state == 0) {
       delay(rest_time);
     } else {

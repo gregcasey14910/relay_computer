@@ -22,7 +22,7 @@
 #include "../common/mac_globals.cpp"  // MAC addresses
 #include <esp_idf_version.h>
 
-// Explicit forward declaration — suppresses Arduino auto-gen which ignores #ifdef
+// Explicit forward declaration â€” suppresses Arduino auto-gen which ignores #ifdef
 #if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 1, 0)
 void onDataRecv(const esp_now_recv_info *info, const uint8_t *data, int len);
 #else
@@ -287,10 +287,10 @@ void setup() {
   // Initialize SSD1306 display
   Serial.println("Initializing SSD1306 display...");
   if(!display.begin(SSD1306_SWITCHCAPVCC, SCREEN_ADDRESS)) {
-    Serial.println("✗ SSD1306 allocation failed!");
+    Serial.println("âœ— SSD1306 allocation failed!");
     Serial.println("  Check I2C connections and address");
   } else {
-    Serial.print("✓ SSD1306 found at address 0x");
+    Serial.print("âœ“ SSD1306 found at address 0x");
     Serial.println(SCREEN_ADDRESS, HEX);
     
     // Show I2C scan results on display
@@ -308,7 +308,7 @@ void setup() {
   pixel.setBrightness(50);
   pixel.setPixelColor(0, pixel.Color(0, 0, 0));
   pixel.show();
-  Serial.println("✓ NeoPixel initialized on GPIO 48");
+  Serial.println("âœ“ NeoPixel initialized on GPIO 48");
   
   // Initialize WiFi
   WiFi.mode(WIFI_STA);
@@ -318,13 +318,13 @@ void setup() {
   Serial.println();
   
   if (esp_now_init() != ESP_OK) {
-    Serial.println("✗ Error initializing ESP-NOW");
+    Serial.println("âœ— Error initializing ESP-NOW");
     pixel.setPixelColor(0, pixel.Color(255, 0, 0));
     pixel.show();
     return;
   }
   
-  Serial.println("✓ ESP-NOW initialized");
+  Serial.println("âœ“ ESP-NOW initialized");
   
   esp_now_register_recv_cb(onDataRecv);
   
@@ -336,11 +336,11 @@ void setup() {
   master_peer.encrypt = false;
   
   if (esp_now_add_peer(&master_peer) == ESP_OK) {
-    Serial.print("✓ Master registered: ");
+    Serial.print("âœ“ Master registered: ");
     printMAC(device_MACs[IDX_MASTER]);
     Serial.println();
   } else {
-    Serial.println("✗ Failed to register Master");
+    Serial.println("âœ— Failed to register Master");
   }
   
   // Register broadcast address for monitoring messages
@@ -351,12 +351,12 @@ void setup() {
   broadcast_peer.encrypt = false;
   
   if (esp_now_add_peer(&broadcast_peer) == ESP_OK) {
-    Serial.println("✓ Broadcast address registered");
+    Serial.println("âœ“ Broadcast address registered");
   } else {
-    Serial.println("✗ Failed to register broadcast");
+    Serial.println("âœ— Failed to register broadcast");
   }
   
-  Serial.println("\n✓ Ready for ALU requests!");
+  Serial.println("\nâœ“ Ready for ALU requests!");
   Serial.println("Waiting for FCT_ALU, B_2_ALU, C_2_ALU...\n");
   
   // Flash green to show ready
@@ -534,78 +534,54 @@ uint8_t emulate8BitALU(uint8_t a_input, uint8_t b_input, uint8_t s_code, uint8_t
 }
 
 // =====================================================================================================
-// 74HCT181 ALU EMULATION
+// 74HCT181 ALU EMULATION + PROTOCOL
 // =====================================================================================================
+//
+// Master -> ALU, three requests, each answered at once from the receive callback:
+//   FCT_ALU  value = function (0-7)  -> reply value = FCT echo
+//   B_2_ALU  value = B               -> reply value = B echo
+//   C_2_ALU  value = C               -> computes, reply value = RESULT,
+//                                       data16 = C echo | FCT<<8 | S<<11 | C<<12 | Z<<13 | valid<<15
+//   (valid = FCT and B have been received since boot). The Master checks every echo and retries
+//   up to 10 times. A repeated request just stores / computes again, so retries are harmless.
+//
+// Radio channel: the Master broadcasts CHAN_BEACON (value = its channel) every 250 ms. Until one is
+// heard the ALU hops channels 1..13 (300 ms each); with no beacon for 5 s it starts hopping again.
+// Slow work (serial log, OLED, NeoPixel, monitoring broadcasts) runs in loop(), never in the callback.
 
-void computeALU() {
-  // Only compute when we have all three inputs
-  if (!have_FCT || !have_B || !have_C) {
-    return;
-  }
-  
-  Serial.println("╔══════════════════════════════════════╗");
-  Serial.println("║     Computing ALU Operation          ║");
-  Serial.println("╚══════════════════════════════════════╝");
-  Serial.printf("  B_REG (A) = 0x%02X (%d)\n", B_REG, B_REG);
-  Serial.printf("  C_REG (B) = 0x%02X (%d)\n", C_REG, C_REG);
-  Serial.printf("  FCT       = %d\n", FCT);
-  
-  // Get M and S bits from function code
+volatile uint8_t radio_channel = 1;
+volatile uint8_t wanted_channel = 0;        // set by the callback, applied in loop()
+volatile unsigned long last_beacon = 0;
+volatile bool locked = false;
+
+// Work handed from the callback to loop()
+volatile bool op_done = false;              // a C_2_ALU computed a result
+volatile uint8_t op_seq = 0;
+volatile uint32_t req_count = 0, op_count = 0;
+volatile bool display_dirty = false;
+volatile bool flash_pending = false;
+
+uint16_t computeALU() {
   uint8_t ms_value = F2MS(FCT);
   M_bit = (ms_value >> 4) & 0x01;
   S_bits = ms_value & 0x0F;
-  
-  // Compute ALU result using 74HCT181 emulation
-  RESULT = emulate8BitALU(B_REG, C_REG, S_bits, M_bit, carry_flag, sign_flag, zero_flag);
-  
-  // Operation names matching truth table
-  const char* op_names[] = {"CLR", "ADD", "INC", "AND", "ORR", "XOR", "NOT", "SHL"};
-  
-  Serial.printf("\n  Operation: %s\n", op_names[FCT & 0x07]);
-  Serial.printf("  RESULT    = 0x%02X (%d)\n", RESULT, RESULT);
-  Serial.printf("  74HCT181  = M:%d S:0x%X\n", M_bit, S_bits);
-  Serial.printf("  Flags     = S:%d C:%d Z:%d\n\n", sign_flag, carry_flag, zero_flag);
-  
-  // Update display
-  displayALUStatus();
-  
-  // Send results back via broadcast
-  sendResults();
-  
-  // Reset for next operation
-  have_FCT = false;
-  have_B = false;
-  have_C = false;
-  
-  Serial.println("✓ ALU computation complete, ready for next operation\n");
+  bool c, s, z;
+  RESULT = emulate8BitALU(B_REG, C_REG, S_bits, M_bit, c, s, z);
+  carry_flag = c; sign_flag = s; zero_flag = z;
+  uint16_t d = C_REG | ((uint16_t)(FCT & 0x07) << 8) | ((uint16_t)sign_flag << 11) |
+               ((uint16_t)carry_flag << 12) | ((uint16_t)zero_flag << 13);
+  if (have_FCT && have_B) d |= 0x8000;
+  return d;
 }
 
-// =====================================================================================================
-// SEND RESULTS
-// =====================================================================================================
-
-void sendResults() {
-  Serial.println("Broadcasting ALU results:");
-  
-  // Broadcast ALU result
+void sendResults() {        // monitoring broadcasts (the Master takes the result from the reply)
   broadcastForMonitoring(ALU_OUT, RESULT);
-  Serial.printf("  • ALU_OUT = 0x%02X\n", RESULT);
-  
-  // Broadcast 74HCT181 M and S bits
-  uint8_t hct_ms = (M_bit << 4) | (S_bits & 0x0F);
-  broadcastForMonitoring(HCT_MS, hct_ms);
-  Serial.printf("  • HCT_MS  = 0x%02X (M=%d S=0x%X)\n", hct_ms, M_bit, S_bits);
-  
-  // Broadcast flags (Sign, Carry, Zero)
-  uint8_t scz = (sign_flag << 2) | (carry_flag << 1) | zero_flag;
-  broadcastForMonitoring(ALU_SCZ, scz);
-  Serial.printf("  • ALU_SCZ = 0x%02X (S=%d C=%d Z=%d)\n", scz, sign_flag, carry_flag, zero_flag);
-  
-  Serial.println();
+  broadcastForMonitoring(HCT_MS, (uint8_t)((M_bit << 4) | (S_bits & 0x0F)));
+  broadcastForMonitoring(ALU_SCZ, (uint8_t)((sign_flag << 2) | (carry_flag << 1) | zero_flag));
 }
 
 // =====================================================================================================
-// RECEIVE CALLBACK
+// RECEIVE CALLBACK - answer at once, nothing slow here
 // =====================================================================================================
 
 #if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 1, 0)
@@ -614,115 +590,67 @@ void onDataRecv(const esp_now_recv_info *info, const uint8_t *data, int len) {
 #else
 void onDataRecv(const uint8_t *mac_addr, const uint8_t *data, int len) {
 #endif
-  // Validate message size
-  if (len != sizeof(P2PMessage)) {
-    Serial.printf("⚠ Invalid message size: %d (expected %d)\n", len, sizeof(P2PMessage));
-    return;
-  }
-
+  if (len != sizeof(P2PMessage)) return;
   P2PMessage msg;
   memcpy(&msg, data, sizeof(msg));
 
-  // Only process REQUEST messages
-  if (msg.msg_type != MSG_REQUEST) {
+  if (msg.msg_type == MSG_BROADCAST && msg.signal == CHAN_BEACON) {
+    last_beacon = millis();
+    if (!locked || msg.value != radio_channel) wanted_channel = msg.value;   // trust the value, not
+    locked = true;                                                          // the channel we heard it on
     return;
   }
+  if (msg.msg_type != MSG_REQUEST) return;
+  if (msg.dst_idx != MY_DEVICE_IDX && msg.dst_idx != 0xFF) return;
 
-  // Dynamic peer registration - add sender if not already registered
   if (!esp_now_is_peer_exist(mac_addr)) {
     esp_now_peer_info_t peerInfo = {};
     memcpy(peerInfo.peer_addr, mac_addr, 6);
     peerInfo.channel = 0;
     peerInfo.encrypt = false;
+    esp_now_add_peer(&peerInfo);
+  }
 
-    if (esp_now_add_peer(&peerInfo) == ESP_OK) {
-      Serial.print("│ ✓ Added sender as peer dynamically: ");
-      printMAC(mac_addr);
-      Serial.println();
-    }
-  }
-  
-  // Flash LED on any received request
-  flashRandomColor();
-  
-  // Log incoming request
-  Serial.println("┌─────────────────────────────────────");
-  Serial.print("│ 📨 REQUEST: ");
-  Serial.print(getSignalName(msg.signal));
-  Serial.printf(" = 0x%02X", msg.value);
-  if (msg.signal == FCT_ALU) {
-    Serial.printf(" (FCT=%d)", msg.value & 0x07);
-  }
-  Serial.println();
-  Serial.printf("│    seq=%d src=%d→dst=%d\n", msg.seq_num, msg.src_idx, msg.dst_idx);
-  
-  // Prepare ACK response
   P2PMessage response;
   response.msg_type = MSG_RESPONSE;
   response.seq_num = msg.seq_num;
   response.signal = msg.signal;
-  response.value = 0;  // ACK (0 = success)
+  response.value = 0;
   response.data16 = 0;
   response.src_idx = MY_DEVICE_IDX;
   response.dst_idx = msg.src_idx;
-  
-  bool valid_signal = true;
-  
-  // Process based on signal type
+
   switch (msg.signal) {
     case FCT_ALU:
-      FCT = msg.value & 0x07;  // Only lower 3 bits
+      FCT = msg.value & 0x07;
       have_FCT = true;
-      Serial.printf("│ ✓ Stored FCT = %d\n", FCT);
+      response.value = FCT;
       break;
-      
     case B_2_ALU:
       B_REG = msg.value;
       have_B = true;
-      Serial.printf("│ ✓ Stored B_REG = 0x%02X (%d)\n", B_REG, B_REG);
+      response.value = B_REG;
       break;
-      
     case C_2_ALU:
       C_REG = msg.value;
       have_C = true;
-      Serial.printf("│ ✓ Stored C_REG = 0x%02X (%d)\n", C_REG, C_REG);
+      response.data16 = computeALU();
+      response.value = RESULT;
+      op_seq = msg.seq_num;
+      op_count++;
+      op_done = true;
       break;
-      
+    case PING:
+      response.value = radio_channel;
+      break;
     default:
-      Serial.println("│ ⚠ Unknown signal - rejecting");
-      response.value = 0xFF;  // NACK
-      valid_signal = false;
+      response.value = 0xFF;   // NACK
       break;
   }
-  
-  // Send ACK back to Master
-  esp_err_t result = esp_now_send(mac_addr, (uint8_t*)&response, sizeof(response));
-  if (result == ESP_OK) {
-    Serial.println("│ ✓ ACK sent to Master");
-  } else {
-    Serial.printf("│ ✗ ACK failed: %d\n", result);
-  }
-  
-  // Broadcast for monitoring (only if valid signal)
-  if (valid_signal) {
-    broadcastForMonitoring(msg.signal, msg.value);
-    Serial.println("│ ✓ Broadcast for monitoring");
-  }
-  
-  // Show status
-  Serial.printf("│ Status: FCT=%s B=%s C=%s\n", 
-                have_FCT ? "✓" : "○",
-                have_B ? "✓" : "○", 
-                have_C ? "✓" : "○");
-  Serial.println("└─────────────────────────────────────");
-  
-  // Update display with new values
-  displayALUStatus();
-  
-  // Try to compute if we have all inputs
-  if (valid_signal) {
-    computeALU();
-  }
+  esp_now_send(mac_addr, (uint8_t*)&response, sizeof(response));
+  req_count++;
+  display_dirty = true;
+  flash_pending = true;
 }
 
 // =====================================================================================================
@@ -738,7 +666,6 @@ void broadcastForMonitoring(uint8_t signal, uint8_t value) {
   msg.data16 = 0;
   msg.src_idx = MY_DEVICE_IDX;
   msg.dst_idx = 0xFF;  // Broadcast
-  
   esp_now_send(broadcast_MAC, (uint8_t*)&msg, sizeof(msg));
 }
 
@@ -746,25 +673,64 @@ void broadcastForMonitoring(uint8_t signal, uint8_t value) {
 // MAIN LOOP
 // =====================================================================================================
 
+void setChannel(uint8_t ch) {
+  esp_wifi_set_channel(ch, WIFI_SECOND_CHAN_NONE);
+  radio_channel = ch;
+}
+
 void loop() {
-  // Optional: Print status periodically
-  static unsigned long lastStatus = 0;
-  if (millis() - lastStatus > 30000) {  // Every 30 seconds
-    lastStatus = millis();
-    
-    Serial.println("───────────────────────────────────────");
-    Serial.println("ALU Status Report:");
-    Serial.printf("  B_REG   = 0x%02X (%d)\n", B_REG, B_REG);
-    Serial.printf("  C_REG   = 0x%02X (%d)\n", C_REG, C_REG);
-    Serial.printf("  FCT     = %d\n", FCT);
-    Serial.printf("  RESULT  = 0x%02X (%d)\n", RESULT, RESULT);
-    Serial.printf("  Flags   = S:%d C:%d Z:%d\n", sign_flag, carry_flag, zero_flag);
-    Serial.printf("  Inputs  = FCT:%s B:%s C:%s\n",
-                  have_FCT ? "✓" : "○",
-                  have_B ? "✓" : "○",
-                  have_C ? "✓" : "○");
-    Serial.println("───────────────────────────────────────\n");
+  // ---- radio channel: follow the Master's beacon, hop while it is missing ----
+  static unsigned long last_hop = 0;
+  if (wanted_channel) {
+    uint8_t ch = wanted_channel;
+    wanted_channel = 0;
+    if (ch >= 1 && ch <= 13 && ch != radio_channel) {
+      setChannel(ch);
+      Serial.printf("[chan] Master beacon says channel %u - locked\n", ch);
+    } else if (ch == radio_channel) {
+      static uint8_t reported = 0;
+      if (reported != ch) { reported = ch; Serial.printf("[chan] locked on channel %u\n", ch); }
+    }
   }
-  
-  delay(10);
+  if (locked && millis() - last_beacon > 5000) {
+    locked = false;
+    Serial.println("[chan] no Master beacon for 5 s - scanning");
+  }
+  if (!locked && millis() - last_hop > 300) {
+    last_hop = millis();
+    setChannel(radio_channel % 13 + 1);
+  }
+
+  // ---- results: log, monitoring broadcasts ----
+  if (op_done) {
+    op_done = false;
+    const char* op_names[] = {"CLR", "ADD", "INC", "AND", "ORR", "XOR", "NOT", "SHL"};
+    Serial.printf("#%u %s B=%02X C=%02X -> %02X  S%d C%d Z%d%s\n", op_seq, op_names[FCT & 7],
+                  B_REG, C_REG, RESULT, sign_flag, carry_flag, zero_flag,
+                  (have_FCT && have_B) ? "" : "  (no FCT/B yet!)");
+    sendResults();
+  }
+
+  if (display_dirty) {
+    display_dirty = false;
+    displayALUStatus();
+  }
+  if (flash_pending) {
+    flash_pending = false;
+    pixel.setPixelColor(0, pixel.Color(random(0, 256), random(0, 256), random(0, 256)));
+    pixel.show();
+    static unsigned long off_at = 0;
+    off_at = millis() + 40;
+    while (millis() < off_at) delay(1);
+    pixel.setPixelColor(0, pixel.Color(0, 0, 0));
+    pixel.show();
+  }
+
+  static unsigned long lastStatus = 0;
+  if (millis() - lastStatus > 10000) {
+    lastStatus = millis();
+    Serial.printf("[ALU] ch %u %s, %lu requests, %lu operations\n", radio_channel,
+                  locked ? "locked" : "scanning", (unsigned long)req_count, (unsigned long)op_count);
+  }
+  delay(1);
 }

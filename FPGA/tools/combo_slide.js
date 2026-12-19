@@ -1,4 +1,4 @@
-﻿const pptxgen = require('pptxgenjs');
+const pptxgen = require('pptxgenjs');
 const out = process.argv[2];
 
 const pres = new pptxgen();
@@ -570,5 +570,80 @@ label('Lesson learned', 9.8, 1.45, 3.0, 0.4, { fontSize: 16, bold: true, color: 
 label('First build: no Wi-Fi. Vivado had turned the SDIO tristates into plain logic (Synth 8-5799). Fix: explicit IOBUFs, and the build now stops on that warning. Nothing is flashed: reboot = factory image.',
   9.8, 1.9, 3.0, 2.3, { fontSize: 13, color: '333333', valign: 'top' });
 s.addNotes('Step 5 runs over the serial console because loading the bitstream drops Wi-Fi (and so SSH) for a moment.');
+
+// ---- slide 9: the whole relay computer on the CYD, with its front panel ----
+s = pres.addSlide(); s.background = { color: 'FFFFFF' };
+title('The whole relay computer on the CYD, with a front panel',
+  'Master firmware, env cyd: every module emulated in the CYD; 8 buttons + 8 LEDs on the MCP23017 at 0x20 (CN1)');
+
+// CYD screen mock-up (portrait 240 x 320)
+const SX = 0.5, SY = 1.4, SW = 2.85, SH = 4.75;
+box(SX - 0.12, SY - 0.12, SW + 0.24, SH + 0.24, '2B2B2B', '', { lineColor: '2B2B2B' });
+s.addShape(pres.shapes.RECTANGLE, { x: SX, y: SY, w: SW, h: SH, fill: { color: '000000' }, line: { color: '000000' } });
+label('RELAY COMPUTER', SX + 0.08, SY + 0.05, SW, 0.3, { fontSize: 14, bold: true, color: 'F4D03F', extra: { fontFace: 'Courier New' } });
+label('RUN   FAST   LEDs: DBUS', SX + 0.08, SY + 0.35, SW, 0.2, { fontSize: 9, color: '2ECC71', extra: { fontFace: 'Courier New' } });
+const regs = ['A Rg    0B', 'B Rg    0A', 'C Rg    0B', 'D Rg    00', 'M Rg  0F0A', 'XY R  0B15', 'J Rg  0000',
+  'PC_R  0011', 'INST    89', 'Ad B  0011', 'Da B    0B', 'Flgs  0004', 'INCR  0011'];
+const regRuns = [];
+regs.forEach((r, i) => {
+  if (r.startsWith('INST')) {
+    regRuns.push({ text: r, options: { color: 'FFFFFF' } });
+    regRuns.push({ text: ' add', options: { color: '2ECC71', breakLine: true } });
+  } else {
+    regRuns.push({ text: r, options: { color: 'FFFFFF', breakLine: i < regs.length - 1 } });
+  }
+});
+label(regRuns, SX + 0.08, SY + 0.6, SW - 0.1, 3.6,
+  { fontSize: 12, color: 'FFFFFF', valign: 'top', extra: { fontFace: 'Courier New', lineSpacingMultiple: 0.95 } });
+for (let k = 0; k < 24; k++)
+  s.addShape(pres.shapes.RECTANGLE, { x: SX + 0.06 + k * 0.114, y: SY + SH - 0.28, w: 0.09, h: 0.16,
+    fill: { color: k === 5 ? '2ECC71' : '666666' }, line: { color: k === 5 ? '2ECC71' : '666666' } });
+label('ILI9341 240 x 320, turned 180° (USB at top).\nOnly changed values are redrawn;\nstate bar = 24 clock states.',
+  0.4, 6.4, 3.3, 0.8, { fontSize: 11, color: '555555', valign: 'top' });
+
+// Buttons
+label('Buttons (port B)', 4.0, 1.3, 4.3, 0.35, { fontSize: 16, bold: true, color: '1C1C1C' });
+const btns = [
+  ['Run / Halt', ''], ['Step one state', 'while halted'], ['Step one instruction', 'while halted'],
+  ['Speed', 'FAST, 10 Hz, 2 Hz, 1 Hz (states/s)'], ['Reset', 'PC = 0, registers cleared'],
+  ['LED view', 'next view, see right'], ['spare', ''], ['spare', '']];
+btns.forEach(([t, sub], i) => {
+  const y = 1.8 + i * 0.56;
+  const spare = t === 'spare';
+  s.addText('BTN' + (i + 1), { shape: pres.shapes.OVAL, x: 4.0, y, w: 0.75, h: 0.42,
+    fill: { color: spare ? 'BDC3C7' : ESP }, color: 'FFFFFF', bold: true, fontSize: 10,
+    align: 'center', valign: 'middle', margin: 0, isTextBox: true });
+  label([{ text: t, options: { bold: true, color: spare ? '999999' : '1C1C1C' } },
+         { text: sub ? '   ' + sub : '', options: { color: '666666', fontSize: 11 } }],
+    4.9, y - 0.02, 4.0, 0.46, { fontSize: 13 });
+});
+
+// LEDs
+label('LEDs (port A): BTN6 picks what they show', 9.0, 1.3, 4.0, 0.35, { fontSize: 16, bold: true, color: '1C1C1C' });
+const ex = 0x0B;  // DBUS example
+for (let k = 0; k < 8; k++) {
+  const on = (ex >> (7 - k)) & 1;
+  label('LED' + (k + 1), 9.0 + k * 0.48, 1.72, 0.46, 0.2, { fontSize: 8, color: '666666', align: 'center' });
+  s.addShape(pres.shapes.OVAL, { x: 9.08 + k * 0.48, y: 1.95, w: 0.3, h: 0.3,
+    fill: { color: on ? 'E74C3C' : 'F2D7D5' }, line: { color: 'C0392B', width: 1 } });
+}
+label('Example: DBUS = 0x0B = 0000 1011  (LED1 = bit 7)', 9.0, 2.32, 4.0, 0.25, { fontSize: 10, color: '555555', italic: true });
+const vrow = (a, b) => [{ text: a, options: { bold: true, color: '1C1C1C' } }, { text: b, options: { color: '333333' } }];
+s.addTable([
+  vrow('DBUS', 'data bus value, in binary'),
+  vrow('A, B, C, D', 'that register, in binary'),
+  vrow('INST', 'opcode in the instruction register'),
+  vrow('ACTIVITY', '1 reg load  2 reg select  3 LIN  4 MER\n5 MEW  6 LPC  7 SPC  8 ALU'),
+  vrow('FLAGS', '1 Z  2 C  3 S  5 run  6 halt  8 clock'),
+], { x: 9.0, y: 2.7, w: 4.0, colW: [1.05, 2.95], fontSize: 11, valign: 'middle',
+     border: { type: 'solid', color: 'D5DDE2', pt: 0.75 }, fill: { color: 'F8F9F9' } });
+label('RGB LED', 9.0, 5.05, 4.0, 0.3, { fontSize: 14, bold: true, color: '1C1C1C' });
+[['2ECC71', 'running'], ['E74C3C', 'halted'], ['3498DB', 'stepping']].forEach(([c, t], i) => {
+  s.addShape(pres.shapes.OVAL, { x: 9.05 + i * 1.3, y: 5.45, w: 0.26, h: 0.26, fill: { color: c }, line: { color: c } });
+  label(t, 9.38 + i * 1.3, 5.43, 0.95, 0.3, { fontSize: 12, color: '333333' });
+});
+
+codeBox(['cd Master', 'pio run -e cyd -t upload      # -DTARGET_CYD, COM15'], 4.0, 6.35, 8.95, 0.62, 11);
+s.addNotes('Single-step with the LEDs on DBUS or ACTIVITY is the mode for checking the emulator against the real relay boards. The serial port prints one trace line per instruction (PC, INST, mnemonic, A-D, M, XY, J, flags) and every button press. Flashing this replaces CYD_MONITOR on the CYD.');
 
 pres.writeFile({ fileName: out }).then(f => console.log('wrote ' + f));

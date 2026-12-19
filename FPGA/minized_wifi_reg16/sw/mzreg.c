@@ -17,8 +17,10 @@
 //   bit 2 D_2_RH  DBUS in -> R[15:8]    bit 5 RH_2_D  R[15:8] -> DBUS out
 //
 // UDP request  (5 bytes):  seq, selects, ABUS in lo, ABUS in hi, DBUS in    selects 0xFF = read only
-// UDP reply    (10 bytes): seq, R lo, R hi, ID, count, status (0 ok, 1 bad selects, 2 timeout),
-//                          ABUS out lo, ABUS out hi, DBUS out, selects
+// UDP reply    (13 bytes): seq, R lo, R hi, ID, count, status (0 ok, 1 bad selects, 2 timeout),
+//                          ABUS out lo, ABUS out hi, DBUS out, selects,
+//                          echo: ABUS in lo, ABUS in hi, DBUS in   (so the sender can check its request)
+// The first 10 bytes are the same as before, so older clients still work.
 //
 // The green PL LED (AXI GPIO 0x41200000 channel 1) toggles on every packet; red lights on an error.
 //
@@ -147,7 +149,7 @@ static int serve(int port, int verbose)
         struct timeval tv = { (long)(left / 1000), (long)((long)left % 1000) * 1000 };
         if (select(s + 1, &rf, NULL, NULL, &tv) <= 0) continue;
 
-        uint8_t in[16], out[10];
+        uint8_t in[16], out[13];
         struct sockaddr_in from; socklen_t fl = sizeof from;
         int len = recvfrom(s, in, sizeof in, 0, (struct sockaddr *)&from, &fl);
         if (len < 5) continue;
@@ -174,6 +176,7 @@ static int serve(int port, int verbose)
         out[0] = seq; out[1] = st & 0xFF; out[2] = (st >> 8) & 0xFF;
         out[3] = (st >> 16) & 0xFF; out[4] = (st >> 24) & 0xFF; out[5] = status;
         out[6] = bus & 0xFF; out[7] = (bus >> 8) & 0xFF; out[8] = bus >> 24; out[9] = (bus >> 16) & 0x3F;
+        out[10] = alo; out[11] = ahi; out[12] = din;
         sendto(s, out, sizeof out, 0, (struct sockaddr *)&from, fl);
 
         n++; n_win++;
