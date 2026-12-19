@@ -1,0 +1,3 @@
+{ "note": "G16 capture of gate $BIT15/U1 (DTL_NAND2), hand-placed by the user 11 Dec 2026. mil, relative to Q1; layer 1 = top. 13 pads. No tracks yet.",
+  "reference": { "des": "Q1$BIT15/U1" },
+  "cell": { "D1": [-650, -50, 90], "D2": [-500, -50, 90], "D3": [-300, -50, 90], "R1": [-400, 300, -90], "R2": [-200, 300, -90], "Q1": [0, 0, 90] } }

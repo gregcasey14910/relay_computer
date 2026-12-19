@@ -1,0 +1,7 @@
+Ref,Part,MPN,Manufacturer,LCSC,Footprint,Notes
+D1,"1N4148 switching diode",1N4148,LGE,C402212,DO-35,"Input A; cathode to A"
+D2,"1N4148 switching diode",1N4148,LGE,C402212,DO-35,"Input B; cathode to B. Leave out for an inverter, add more for more inputs"
+D3,"1N4148 switching diode",1N4148,LGE,C402212,DO-35,"Level shift: anode AND_IN, cathode to Q1 base"
+R1,"10k 1/4 W metal film 1%",MF1/4W-10KOhm+-1% T,CCO,C119347,"Axial D2.3xL6.5","AND pull-up; 4.7k if VCC = 3.3 V"
+R2,"1k 1/4 W metal film 1%",MF1/4W-1KOhm+-1% T,CCO,C119324,"Axial D2.3xL6.5","Collector pull-up"
+Q1,"2N2222A NPN",2N2222A,ST(Semtech),C118536,TO-92,"Output transistor"

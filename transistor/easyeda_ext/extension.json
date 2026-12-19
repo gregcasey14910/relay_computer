@@ -1,0 +1,271 @@
+{
+	"name": "dtl-logic",
+	"uuid": "580758049fee4447b680e119a6c66a46",
+	"displayName": "DTL logic (diode-transistor logic)",
+	"description": "Builds the DTL_NAND2 reuse block from LCSC through-hole parts, and wires DTL_NAND2 blocks into a DTL_DLATCH.",
+	"version": "1.35.0",
+	"publisher": "Relay computer project",
+	"engines": {
+		"eda": "^4.0.0"
+	},
+	"license": "Apache-2.0",
+	"repository": {
+		"type": "extension-store",
+		"url": ""
+	},
+	"categories": "Other",
+	"keywords": [
+		"Tool"
+	],
+	"images": {
+		"logo": "./images/logo.png"
+	},
+	"homepage": "",
+	"bugs": "",
+	"activationEvents": {},
+	"entry": "./dist/index",
+	"dependentExtensions": {},
+	"headerMenus": {
+		"sch": [
+			{
+				"id": "dtlMenu",
+				"title": "DTL",
+				"menuItems": [
+					{
+						"id": "dtlProbe",
+						"title": "G1. Probe the LCSC parts (changes nothing)",
+						"registerFn": "probeParts"
+					},
+					{
+						"id": "dtlNand2",
+						"title": "G2. DTL_NAND2: draw the gate inside the DTL_NAND2 reuse block (ports A, B, Y)",
+						"registerFn": "dtlNand2"
+					},
+					{
+						"id": "dtlDlatch",
+						"title": "G3. DTL_DLATCH: wire 4 hand-placed DTL_NAND2 blocks (ports D, E, Q, QN)",
+						"registerFn": "dtlDlatch"
+					},
+					{
+						"id": "dtlMux",
+						"title": "G4. DTL_2MUX_LATCH: wire 4 DTL_NAND2 + 1 DTL_DLATCH (one bit; ports A, B, S, E, Q, QN)",
+						"registerFn": "dtlMux"
+					},
+					{
+						"id": "dtlReg16",
+						"title": "G5. DTL register, 16 bits on one page: 16 DTL_2MUX_LATCH (2 columns) + 2 DTL_NAND2 HOLD inverters",
+						"registerFn": "dtlReg16"
+					},
+					{
+						"id": "dtlRename",
+						"title": "G6. Rename nets on this page: A0-15 -> D_ABUS0-F, B0-15 -> D_DBUS0-7, D_LDL/D_LDH -> HOLD_L/HOLD_H",
+						"registerFn": "dtlRename"
+					},
+					{
+						"id": "dtlPortFix",
+						"title": "G7. Fix port names on this page: replace ports still named A0-15 / B0-15 with D_ABUS / D_DBUS ports",
+						"registerFn": "dtlPortFix"
+					},
+					{
+						"id": "dtlWireFix",
+						"title": "G8. Fix wire names at ports: redraw each stub on a D_ABUS / D_DBUS / HOLD port with the port name",
+						"registerFn": "dtlWireFix"
+					},
+					{
+						"id": "dtlRebuild16",
+						"title": "G9. Rebuild the register page: clear its wires and ports (blocks stay), redraw with D_ABUS0-F / D_DBUS0-7 inputs and D_ENH / D_ENL selects, Q -> REG0-15",
+						"registerFn": "dtlRebuild16"
+					},
+					{
+						"id": "dtlConns",
+						"title": "G10. Conns page: W_ABUS0-F -> REG0-15 read-back bus on U3/U4 GPA, remove W_DBUS0-7",
+						"registerFn": "dtlConns"
+					},
+					{
+						"id": "dtlU2Rewire",
+						"title": "G11. Conns page: redraw U2 GPB (D_DBUS0-7) clean; U7 GPB0-3 nets -> U2 GPA7-4; LEDF4-1 -> U2 GPA3-0",
+						"registerFn": "dtlU2Rewire"
+					},
+					{
+						"id": "dtlSwapSP",
+						"title": "G12. Conns page: U2, U3, U4 MCP23017-E/SO -> MCP23017-E/SP (C647352, DIP-28), same pins",
+						"registerFn": "dtlSwapSP"
+					},
+					{
+						"id": "dtlVccReg",
+						"title": "G13. Conns page: add LD1117AV33 (TO-220) VCC regulator, +5V in, 10uF caps in and out",
+						"registerFn": "dtlVccReg"
+					},
+					{
+						"id": "dtlVccWire",
+						"title": "G14. Conns page: wire the LD1117 + two 10uF caps already placed (+5V / VCC / GND stubs with flags)",
+						"registerFn": "dtlVccWire"
+					},
+					{
+						"id": "dtlRegLeds",
+						"title": "G15. Reg page: copy the bit 15 LED (LEDR15 + RLED15 + GND, off REG15) to bits 14..0",
+						"registerFn": "dtlRegLeds"
+					},
+					{
+						"id": "dtlPcbCapture",
+						"title": "G16. PCB: capture the selected cell (parts + tracks relative to Q1) as a pattern - changes nothing",
+						"registerFn": "dtlPcbCapture"
+					},
+					{
+						"id": "dtlRegHC",
+						"title": "G19. Reg page: bits 15-8 -> 2 x CD74HC157E mux + 4 x CD74HC74E flip-flop (removes BIT15..BIT8 + INV_H; bits 7-0 stay DTL)",
+						"registerFn": "dtlRegHC"
+					},
+					{
+						"id": "dtlLaHeaders",
+						"title": "G20. Conns page: 6 logic analyser headers LA1-LA6 (2x8, C68234): D_ABUS F-8 / 7-0, D_DBUS, REG 15-8 / 7-0, control; even pins GND",
+						"registerFn": "dtlLaHeaders"
+					},
+					{
+						"id": "dtlEspLeds",
+						"title": "G22. Conns page: 8 ESP32 LEDs (G4 G5-G8 G10 G20 G21), BUZ1 removed, GPIO9 left free",
+						"registerFn": "dtlEspLeds"
+					},
+					{
+						"id": "dtlHcDecap",
+						"title": "G23. Reg page: (re)draw 100 nF caps C11-C16 for U11-U16 outside the page frame",
+						"registerFn": "dtlHcDecap"
+					},
+					{
+						"id": "dtlGpio2",
+						"title": "G24. Conns page: rename SEL2BP -> GPIO2 (U1-11, H5-6)",
+						"registerFn": "dtlGpio2"
+					},
+					{
+						"id": "dtlThtSwap2",
+						"title": "G25. Reg + Conns pages: last SMD parts -> through-hole (LEDR/RLED, LEDF/RLEDF, R97-R102 10k, R106)",
+						"registerFn": "dtlThtSwap2"
+					},
+					{
+						"id": "dtlThtSwap",
+						"title": "G21. Conns page: G5-G10 LEDs + RG5-RG10 resistors SMD -> through-hole (C99771 3 mm red, C119317 470R metal film)",
+						"registerFn": "dtlThtSwap"
+					},
+					{
+						"id": "dtlLa7",
+						"title": "G42. Reg page: logic analyser header LA7 (2x8, like LA2): MD8..MD15 on odd pins, GND on even pins, under C16",
+						"registerFn": "dtlLa7"
+					},
+					{
+						"id": "dtlLa8",
+						"title": "G43. Reg page: MD1..MD7 stubs on BIT1..BIT7 (copy of the BIT0 MD0 stub) + header LA8 (MD0..MD7 / GND) under LA7",
+						"registerFn": "dtlLa8"
+					},
+					{
+						"id": "dtlVddVcc",
+						"title": "G40. Merge VDD into VCC on this page (flags/ports/wires named VDD -> VCC); run on every page",
+						"registerFn": "dtlVddVcc"
+					},
+					{
+						"id": "dtlAbout",
+						"title": "About",
+						"registerFn": "about"
+					}
+				]
+			}
+		],
+		"pcb": [
+			{
+				"id": "dtlPcbMenu",
+				"title": "DTL",
+				"menuItems": [
+					{
+						"id": "dtlPcbCells",
+						"title": "G18 Copy gate layout",
+						"registerFn": "dtlPcbCells"
+					},
+					{
+						"id": "dtlPcbFitPlan",
+						"title": "G26 Fit plan (no change)",
+						"registerFn": "dtlPcbFitPlan"
+					},
+					{
+						"id": "dtlPcbFit",
+						"title": "G27 Fit: move gates",
+						"registerFn": "dtlPcbFit"
+					},
+					{
+						"id": "dtlPcbFitPlan6",
+						"title": "G30 Fit 6 cols plan (no change)",
+						"registerFn": "dtlPcbFitPlan6"
+					},
+					{
+						"id": "dtlPcbFit6",
+						"title": "G31 Fit 6 cols: move gates",
+						"registerFn": "dtlPcbFit6"
+					},
+					{
+						"id": "dtlPcbMcp",
+						"title": "G32 Place MCP23017 + LA headers + pull-ups/caps",
+						"registerFn": "dtlPcbMcp"
+					},
+					{
+						"id": "dtlPcbHc",
+						"title": "G33 Place 74HC U11-U16 + C11-C16",
+						"registerFn": "dtlPcbHc"
+					},
+					{
+						"id": "dtlPcbLed",
+						"title": "G34 Place LEDR0-15 + RLED0-15",
+						"registerFn": "dtlPcbLed"
+					},
+					{
+						"id": "dtlPcbLedG",
+						"title": "G36 Place G4-G21 + RG (box above RLED row, ESP32 order)",
+						"registerFn": "dtlPcbLedG"
+					},
+					{
+						"id": "dtlPcbLedF",
+						"title": "G37 Place LEDF1-4 + RLEDF1-4",
+						"registerFn": "dtlPcbLedF"
+					},
+					{
+						"id": "dtlPcbSpread",
+						"title": "G38 Edge 200 mil + spread NAND2 gates",
+						"registerFn": "dtlPcbSpread"
+					},
+					{
+						"id": "dtlPcbPower",
+						"title": "G39 Power parts into the P4 corner + re-flow gates",
+						"registerFn": "dtlPcbPower"
+					},
+					{
+						"id": "dtlPcbShowRef",
+						"title": "G41 Show hidden ref des (non-DTL), centred on the part, top silk",
+						"registerFn": "dtlPcbShowRef"
+					},
+					{
+						"id": "dtlPcbRebase",
+						"title": "G35 Re-base: hole at 0,0, outline at -190,476",
+						"registerFn": "dtlPcbRebase"
+					},
+					{
+						"id": "dtlPcbProbe",
+						"title": "G28 Probe (no change)",
+						"registerFn": "dtlPcbProbe"
+					},
+					{
+						"id": "dtlPcbHideRef",
+						"title": "G29 Hide DTL refdes",
+						"registerFn": "dtlPcbHideRef"
+					},
+					{
+						"id": "dtlPcbCapture2",
+						"title": "G16 Capture cell (no change)",
+						"registerFn": "dtlPcbCapture"
+					},
+					{
+						"id": "dtlPcbRestore",
+						"title": "G17 Restore controller parts",
+						"registerFn": "dtlPcbRestore"
+					}
+				]
+			}
+		]
+	}
+}
