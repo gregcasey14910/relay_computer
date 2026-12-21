@@ -6,7 +6,7 @@ Menu: schematic editor > ALU.
 """
 import json, os, subprocess, sys, uuid, zipfile
 
-VERSION = '0.4.0'
+VERSION = '0.5.1'
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import design

@@ -296,6 +296,7 @@ async function aluBuild(eda, MODE) {
   //    (stubs are never re-drawn from a wire's stored line - that broke the DTL G8)
   // Parts that are in the design but not on the page are reported, not placed.
   if (MODE === 'sync') {
+    report.changes = [];
     const near = (a, b) => Math.abs(a - b) < 0.6;
     const lineOf = w => { let ln = null; try { ln = w.getState_Line ? w.getState_Line() : w.line; } catch (e) {} return (Array.isArray(ln) ? ln : []).flat(3).filter(v => typeof v === 'number'); };
     let comps = [], wires = [];
@@ -306,7 +307,32 @@ async function aluBuild(eda, MODE) {
     const onPage = Object.keys(byRef), kept = onPage.filter(r => design.has(r)), gone = onPage.filter(r => !design.has(r));
     const missingParts = DATA.parts.map(p => p.ref).filter(r => !byRef[r]);
     if (kept.length < DATA.parts.length / 2) { report.problems.push('only ' + kept.length + ' of the ' + DATA.parts.length + ' design parts are on this page - wrong page? Nothing was changed.'); return report; }
-    if (missingParts.length) report.problems.push('in the design but not on the page (not placed - add them by hand): ' + missingParts.join(', '));
+    // 0. parts new in the design: measured, then placed in a block to the right of the drawing (move them afterwards)
+    if (missingParts.length) {
+      const allXY = []; for (const r of Object.keys(byRef)) for (const q of await pinsOf(byRef[r])) allXY.push(q);
+      const xmax = allXY.length ? Math.max(...allXY.map(q => q.x)) : 0, ytop = allXY.length ? Math.max(...allXY.map(q => q.y)) : 0;
+      const shapeOf = {};
+      const W = 1200; let cx = 0, cy = 0, rowH = 0; const x0 = snap10(xmax + 250), y0 = snap10(ytop);
+      for (const r of missingParts) {
+        const p = DATA.parts.find(q => q.ref === r), k = p.key + '@' + (p.rot || 0);
+        if (!(k in shapeOf)) { const t = await create(p.key, -20000, -20000, p.rot); if (!t) { shapeOf[k] = null; } else {
+          const ox = SG(t, 'X') ?? -20000, oy = SG(t, 'Y') ?? -20000;
+          shapeOf[k] = (await pinsOf(t)).map(q => ({ x: q.x - ox, y: q.y - oy }));
+          try { await eda.sch_PrimitiveComponent.delete([t.getState_PrimitiveId()]); } catch (e) { report.problems.push('a measuring part was left at (-20000,-20000) - delete it'); } } }
+        const ps = shapeOf[k]; if (!ps || !ps.length) { report.problems.push(r + ': could not be placed'); continue; }
+        const nets = DATA.conn.filter(c => c.ref === r).map(c => c.net), m = 30 + 8 + 6 * Math.max(4, ...nets.map(n => n.length)) + 15;
+        const l = Math.min(...ps.map(q => q.x)) - m, rr = Math.max(...ps.map(q => q.x)) + m, b = Math.min(...ps.map(q => q.y)) - m, t = Math.max(...ps.map(q => q.y)) + m;
+        if (cx && cx + (rr - l) > W) { cx = 0; cy -= rowH + 20; rowH = 0; }
+        const c = await create(p.key, snap10(x0 + cx - l), snap10(y0 + cy - t), p.rot);
+        if (!c) { report.problems.push(r + ': not placed'); continue; }
+        await setRef(c, r); byRef[r] = c; kept.push(r);
+        cx += rr - l + 20; rowH = Math.max(rowH, t - b);
+      }
+      const added = missingParts.filter(r => byRef[r]);
+      if (added.length) report.changes.push('added ' + added.length + ' parts to the right of the drawing (move them into place): ' + added.join(', '));
+      const notAdded = missingParts.filter(r => !byRef[r]);
+      if (notAdded.length) report.problems.push('in the design but not placed: ' + notAdded.join(', '));
+    }
     const flags = comps.filter(c => !String(SG(c, 'Designator') || '') && !/sheet|frame/i.test(String(SG(c, 'ComponentType') || '') + String(SG(c, 'Name') || '')));
     const wEnds = wires.map(w => { const fl = lineOf(w); return { w, id: SG(w, 'PrimitiveId'), net: String(SG(w, 'Net') || ''),
       a: [fl[0], fl[1]], b: [fl[fl.length - 2], fl[fl.length - 1]], ok: fl.length >= 4 }; }).filter(e => e.ok);
@@ -315,7 +341,6 @@ async function aluBuild(eda, MODE) {
     const delW = new Set(), delF = new Set(), draw = [];
     const dropStub = (e, pin) => { delW.add(e.id); const f = farEnd(e, pin);
       for (const c of flags) if (near(SG(c, 'X'), f[0]) && near(SG(c, 'Y'), f[1])) delF.add(SG(c, 'PrimitiveId')); };
-    report.changes = [];
     // 1. parts that left the design
     for (const r of gone) { for (const pin of await pinsOf(byRef[r])) for (const e of atPin(pin)) dropStub(e, pin); }
     if (gone.length) report.changes.push('remove ' + gone.length + ' parts: ' + gone.join(', '));

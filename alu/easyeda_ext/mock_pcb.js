@@ -16,7 +16,8 @@ function fp(key) {
   return { MCP23017: dip(28, 300), HCT244: dip(20, 300), LS181: dip(24, 600), HDR9: col(9), HDR4: col(4),
     IDC10: Array.from({ length: 10 }, (_, i) => ({ n: String(i + 1), x: i % 2 ? 50 : -50, y: 200 - Math.floor(i / 2) * 100 })),   // 1 top-left, 2 top-right
     R0_1206: two(60), R10K: two(150), R2K2: two(150), R1K: two(200), R330: two(200), C100N: two(50), C10U: two(50),
-    LED: [{ n: '1', x: 50, y: 0 }, { n: '2', x: -50, y: 0 }] }[key];
+    LED: [{ n: '1', x: 50, y: 0 }, { n: '2', x: -50, y: 0 }], LED_Y: [{ n: '1', x: 50, y: 0 }, { n: '2', x: -50, y: 0 }],
+    LED_G: [{ n: '1', x: 50, y: 0 }, { n: '2', x: -50, y: 0 }], HCT244: dip(20, 300) }[key];
 }
 const keyOf = Object.fromEntries(D.parts.map(p => [p.ref, p.key]));
 const rot = (p, r) => { const a = r * Math.PI / 180; return { x: Math.round(p.x * Math.cos(a) - p.y * Math.sin(a)), y: Math.round(p.x * Math.sin(a) + p.y * Math.cos(a)) }; };

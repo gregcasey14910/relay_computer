@@ -12,7 +12,7 @@ Draws the whole ALU Rev 2 schematic on an empty EasyEDA Pro page. Block diagram:
 
 ## Use
 
-1. EasyEDA Pro: **Advanced → Extension Manager → Import** `release/alu-rev2_v0.4.0.eext`, reload (F5). An **ALU** menu appears in the schematic editor.
+1. EasyEDA Pro: **Advanced → Extension Manager → Import** `release/alu-rev2_v0.5.1.eext`, reload (F5). An **ALU** menu appears in the schematic editor.
 2. Open the empty schematic page. **ALU → A1 Probe** (changes nothing). It must say every part is `OK`; if not, send the report to Claude.
 3. Set the sheet size to A2 or larger (A1 is roomy), then **ALU → A2 Draw**. It measures the symbols and packs the drawing inside the sheet frame (refuses, placing nothing, if the sheet is too small). Places 108 parts; every used pin gets a short stub carrying its net name (same name = connected), +5V / VDD / GND get flags.
 3b. **ALU → A3** updates a page A2 drew from an older design to the current `design.py`: removes parts that left the

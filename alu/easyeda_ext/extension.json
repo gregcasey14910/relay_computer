@@ -3,7 +3,7 @@
 	"uuid": "0ed440e80b39499ba6501a235e3198af",
 	"displayName": "ALU board Rev 2 (relay computer)",
 	"description": "Draws the ALU Rev 2 schematic (MCP23017 + 74LS181, ESP-NOW virtual back panel) on an empty page.",
-	"version": "0.4.0",
+	"version": "0.5.1",
 	"publisher": "Relay computer project",
 	"engines": {
 		"eda": "^4.0.0"

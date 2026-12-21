@@ -12,7 +12,7 @@ function symbol(lcsc) {
     return ps; };
   const hdr = n => Array.from({ length: n }, (_, i) => ({ number: String(i + 1), name: String(i + 1), x: -20, y: (n - 1) * 5 - i * 10 }));
   return { C647352: dip(28), C347587: dip(20), C561300: dip(24), C492408: hdr(9), C492403: hdr(4), C9140: hdr(10),
-    C87271: [{ number: '1', name: 'K', x: -20, y: 0 }, { number: '2', name: 'A', x: 20, y: 0 }] }[lcsc]
+    C87271: [{ number: '1', name: 'K', x: -20, y: 0 }, { number: '2', name: 'A', x: 20, y: 0 }], C124645: [{ number: '1', name: 'K', x: -20, y: 0 }, { number: '2', name: 'A', x: 20, y: 0 }], C88163: [{ number: '1', name: 'K', x: -20, y: 0 }, { number: '2', name: 'A', x: 20, y: 0 }] }[lcsc]
     || [{ number: '1', name: '1', x: -20, y: 0 }, { number: '2', name: '2', x: 20, y: 0 }];
 }
 function mkEda(sheet) {
@@ -55,7 +55,7 @@ function check(m, D, label) {
   for (const w of m.wires) for (const [x, y] of pts) if (onS(x, y, w.ln)) u(key(x, y), key(w.ln[0], w.ln[1]));
   // same net name = joined (labels)
   const byNet = {}; for (const w of m.wires) { if (byNet[w.net]) u(key(w.ln[0], w.ln[1]), byNet[w.net]); else byNet[w.net] = key(w.ln[0], w.ln[1]); }
-  const pinGroup = {}; for (const c of m.comps) for (const p of c.pins) pinGroup[c.ref + '-' + (c.dev.lcsc === 'C87271' ? p.name : p.number)] = f(key(p.x, p.y));
+  const pinGroup = {}; for (const c of m.comps) for (const p of c.pins) pinGroup[c.ref + '-' + (['C87271', 'C124645', 'C88163'].includes(c.dev.lcsc) ? p.name : p.number)] = f(key(p.x, p.y));
   const want = {}; for (const cn of D.conn) (want[cn.net] = want[cn.net] || []).push(cn.ref + '-' + cn.pin);
   const groupNet = {};
   for (const [net, pins] of Object.entries(want)) {
@@ -90,8 +90,8 @@ function check(m, D, label) {
   check(m, D, 'A2');
   console.log(r.sheet); console.log('A2:', 'placed', r.placed, 'wires', r.wires, 'flags', r.flags);
   // A3: draw the OLD design (Rev 2a build), then update it to the current design
-  { const old = require('./test/rev2a_alu_build.js'); const m2 = mkEda('A1');
-    const r0 = await old.aluBuild(m2.eda, 'draw'); if (r0.problems.length) bad('rev2a draw ' + JSON.stringify(r0.problems.slice(0, 4)));
+  for (const fx of ['rev2a', 'rev2b', 'rev2c']) { const old = require('./test/' + fx + '_alu_build.js'); const m2 = mkEda('A1'); console.log('A3 from ' + fx + ':');
+    const r0 = await old.aluBuild(m2.eda, 'draw'); if (r0.problems.length) bad(fx + ' draw ' + JSON.stringify(r0.problems.slice(0, 4)));
     const r3 = await aluBuild(m2.eda, 'sync');
     if (r3.problems.length) bad('A3 problems ' + JSON.stringify(r3.problems.slice(0, 6)));
     const n = check(m2, D, 'A3');
