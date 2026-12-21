@@ -1,0 +1,53 @@
+{
+	"name": "alu-rev2",
+	"uuid": "0ed440e80b39499ba6501a235e3198af",
+	"displayName": "ALU board Rev 2 (relay computer)",
+	"description": "Draws the ALU Rev 2 schematic (MCP23017 + 74HCT244 + 74LS181, ESP-NOW virtual back panel) on an empty page.",
+	"version": "0.2.1",
+	"publisher": "Relay computer project",
+	"engines": {
+		"eda": "^4.0.0"
+	},
+	"license": "Apache-2.0",
+	"repository": {
+		"type": "extension-store",
+		"url": ""
+	},
+	"categories": "Other",
+	"keywords": [
+		"Tool"
+	],
+	"images": {
+		"logo": "./images/logo.png"
+	},
+	"homepage": "",
+	"bugs": "",
+	"activationEvents": {},
+	"entry": "./dist/index",
+	"dependentExtensions": {},
+	"headerMenus": {
+		"sch": [
+			{
+				"id": "aluMenu",
+				"title": "ALU",
+				"menuItems": [
+					{
+						"id": "aluProbe",
+						"title": "A1. Probe the parts (changes nothing)",
+						"registerFn": "aluProbe"
+					},
+					{
+						"id": "aluDraw",
+						"title": "A2. Draw the ALU Rev 2 schematic on this EMPTY page",
+						"registerFn": "aluDraw"
+					},
+					{
+						"id": "aluAbout",
+						"title": "About",
+						"registerFn": "about"
+					}
+				]
+			}
+		]
+	}
+}
