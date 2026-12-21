@@ -147,6 +147,40 @@ def layout():
 
 POS = layout()
 
+# ---------------------------------------------------------------- PCB placement plan (P1), mil, from the board's top edge
+# Board 5.00 in wide; the top edge is the FRONT (LED row). Rows run front to back; a row wider than the board wraps.
+# '|' = a wider gap between groups ('sep', default 2 x PCB_GAP).
+# 'under': each part is centred on the x of its partner in an earlier row (LED resistor / pull-up under its LED).
+# ORIENT per footprint: dip = long axis horizontal, pin 1 lower-left (user rule); vert = pads in a vertical line, pin 1 at the top;
+# horiz = pads in a horizontal line, pin 1 at the left.
+PCB_WIDTH = 5000
+PCB_MARGIN = 100           # board edge to the first part, all sides
+PCB_ROW_GAP = 100
+PCB_GAP = 40               # between parts in a row
+ORIENT = {'MCP23017': 'dip', 'HCT244': 'dip', 'LS181': 'dip', 'IDC10': 'dip', 'HDR9': 'vert', 'HDR4': 'horiz',
+          'R0_1206': 'horiz', 'R10K': 'vert', 'R2K2': 'vert', 'R1K': 'vert', 'R330': 'vert',
+          'C100N': 'vert', 'C10U': 'vert', 'LED': 'horiz'}
+MIN_BOX = {'LED': (200, 200), 'C10U': (210, 210), 'IDC10': (800, 360)}   # body bigger than its pads (mil, w x h)
+_bt = ['LED%d' % (8 - i) for i in range(8)]          # BT7 .. BT0 left to right
+_ct = ['LED%d' % (16 - i) for i in range(8)]         # CT7 .. CT0
+_cs = ['LED%d' % (17 + i) for i in range(6)]         # CSR1 .. CSR6
+PCB_ROWS = [
+    {'name': 'front LEDs', 'parts': _bt + ['|'] + _ct + ['|'] + _cs, 'gap': 10, 'sep': 40},
+    {'name': 'LED resistors', 'under': {**{'R%d' % (26 + i): 'LED%d' % (i + 1) for i in range(8)},
+                                        **{'R%d' % (34 + i): 'LED%d' % (i + 9) for i in range(8)},
+                                        **{'R%d' % (42 + i): 'LED%d' % (i + 17) for i in range(6)}}},
+    {'name': 'BT/CT pull-ups', 'under': {**{'R%d' % (10 + i): 'LED%d' % (i + 1) for i in range(8)},
+                                         **{'R%d' % (18 + i): 'LED%d' % (i + 9) for i in range(8)}}},
+    {'name': "'244s", 'parts': ['C7', 'U20', '|', 'C8', 'U21', '|', 'C9', 'U1']},
+    {'name': "'181s + F series", 'parts': ['C10', 'U9', '|', 'C11', 'U8', '|'] + ['R%d' % i for i in range(1, 10)]},
+    {'name': 'MCP B, C + enable pull-ups', 'parts': ['C3', 'U2', '|', 'C4', 'U3', '|', 'R48', 'R49', 'R50', 'R51']},
+    {'name': 'MCP control, F + reset/address', 'parts': ['C5', 'U4', '|', 'C6', 'U5', '|'] + ['R%d' % i for i in range(52, 60)]},
+    {'name': 'back: ESP32 module, OLED, power', 'parts': ['H6', 'H7', '|', 'H8', 'H9', '|', 'CON1', '|', 'P4', '|', 'R106', 'C1', 'C2']},
+]
+_placed = [r for row in PCB_ROWS for r in list(row.get('parts', [])) + list(row.get('under', {})) if r != '|']
+assert sorted(_placed) == sorted(r for r, k in PARTS), 'PCB_ROWS must hold every part exactly once: ' + \
+    str(set(r for r, k in PARTS) ^ set(_placed))
+
 if __name__ == '__main__':
     nets = {}
     for r, p, net in CONN: nets.setdefault(net, []).append(r + '-' + p)

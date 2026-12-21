@@ -289,6 +289,132 @@ async function aluBuild(eda, MODE) {
     return report;
   }
 
+  // ---------------- P1 PCB placement ----------------
+  // Moves the 108 footprints into the rows of design.py PCB_ROWS on a 5 in wide board (top edge = front, LED row).
+  // Each footprint kind is measured first (rotated 0/90/180/270 in place, pads read back) to pick the rotation that
+  // gives the wanted orientation; boxes come from the real pad positions. Nothing else on the board is touched.
+  if (MODE === 'pcb') {
+    const P = eda.pcb_PrimitiveComponent, D = eda.pcb_Document, PC = DATA.pcb;
+    if (!P) { report.problems.push('this is not a PCB - open the PCB editor and run ALU > P1 there. Nothing was changed.'); return report; }
+    const r1 = v => Math.round(v * 10) / 10, snap5 = v => Math.round(v / 5) * 5;
+    let all = []; try { all = (await P.getAll()) || []; } catch (e) { report.problems.push('could not read the PCB parts: ' + msg(e)); return report; }
+    const byRef = {}; for (const c of all) { const d = String(SG(c, 'Designator') || ''); if (d) (byRef[d] = byRef[d] || []).push(c); }
+    const refs = DATA.parts.map(p => p.ref), keyOf = {}; for (const p of DATA.parts) keyOf[p.ref] = p.key;
+    const missing = refs.filter(r => !byRef[r]), dup = refs.filter(r => byRef[r] && byRef[r].length > 1);
+    const extra = Object.keys(byRef).filter(d => !refs.includes(d));
+    if (extra.length) report.notOurs = extra.length + ' parts not in the Rev 2 design, NOT moved: ' + extra.join(', ');
+    if (missing.length || dup.length) {
+      if (missing.length) report.problems.push('not on this PCB: ' + missing.join(', ') + ' - run Design > Update PCB from schematic first');
+      if (dup.length) report.problems.push('more than one part named ' + dup.join(', ') + ' - delete the extra ones');
+      report.problems.push('Nothing was changed.'); return report;
+    }
+    const comp = r => byRef[r][0], idOf = r => SG(comp(r), 'PrimitiveId');
+
+    // board outline (layer 11): top-left corner; no outline -> 0,0
+    let x0 = 0, yT = 0;
+    try { for (const o of (await eda.pcb_PrimitivePolyline.getAll()) || []) {
+      const L = SG(o, 'Layer'); if (!(L === 11 || String(L) === '11' || /OUTLINE/i.test(String(L)))) continue;
+      const pg = SG(o, 'Polygon'); let src = null; try { src = pg && pg.getSource ? pg.getSource() : pg; } catch (e) {}
+      if (Array.isArray(src) && src[0] === 'R') { x0 = Number(src[1]); yT = Number(src[2]); report.outlineWas = 'rectangle ' + JSON.stringify(src.slice(1, 5)); }
+      else { const nums = (src || []).filter(v => typeof v === 'number'); const xs = nums.filter((v, i) => i % 2 === 0), ys = nums.filter((v, i) => i % 2 === 1);
+        if (xs.length) { x0 = Math.min(...xs); yT = Math.max(...ys); report.outlineWas = r1((Math.max(...xs) - x0) / 1000) + ' x ' + r1((yT - Math.min(...ys)) / 1000) + ' in'; } }
+      report.boardTopLeft = [r1(x0), r1(yT)]; break; } } catch (e) {}
+    if (!report.boardTopLeft) report.boardTopLeft = 'no board outline found - placed from 0,0 (top-left)';
+
+    let grp = null; try { if (D && D.beginCommandGroup) grp = await D.beginCommandGroup('ALU P1 placement'); } catch (e) {}
+    const mv = async (r, x, y, rot) => { const c = comp(r), id = idOf(r);
+      try { if (await P.modify(id, { x, y, rotation: rot })) return true; } catch (e) {}
+      try { const a = c.toAsync(); a.setState_X(x); a.setState_Y(y); a.setState_Rotation(rot); await a.done(); return true; } catch (e) { return false; } };
+    const fresh = async r => { const id = idOf(r); try { if (P.get) { const g = await P.get(id); if (g) return Array.isArray(g) ? g[0] : g; } } catch (e) {}
+      try { return ((await P.getAll()) || []).find(q => SG(q, 'PrimitiveId') === id) || null; } catch (e) { return null; } };
+    const padsRel = async r => { const c = await fresh(r); if (!c) return null; const cx = SG(c, 'X'), cy = SG(c, 'Y');
+      let ps = []; try { ps = (await P.getAllPinsByPrimitiveId(idOf(r))) || []; } catch (e) {}
+      return ps.map(p => ({ n: String(SG(p, 'PadNumber') ?? SG(p, 'PinNumber') ?? ''), x: SG(p, 'X') - cx, y: SG(p, 'Y') - cy })); };
+
+    // 1. measure each footprint kind: rotation for the wanted orientation, and its box (pads + margin, at least MIN_BOX)
+    const KIND = {}, PADM = 45;
+    for (const key of [...new Set(refs.map(r => keyOf[r]))]) {
+      const rep = refs.find(r => keyOf[r] === key), c0 = await fresh(rep);
+      const want = PC.orient[key] || 'any', home = [SG(c0, 'X'), SG(c0, 'Y'), SG(c0, 'Rotation') || 0];
+      let pick = null, relaxed = null; const seen = [];
+      for (const rot of [0, 90, 180, 270]) {
+        if (!(await mv(rep, home[0], home[1], rot))) { report.problems.push(rep + ': could not be rotated (locked or grouped?)'); break; }
+        const ps = await padsRel(rep); if (!ps || !ps.length) continue;
+        const xs = ps.map(p => p.x), ys = ps.map(p => p.y), [mnx, mxx, mny, mxy] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+        const p1 = ps.find(p => p.n === '1') || ps[0], near = (a, b) => Math.abs(a - b) < 1, sx = mxx - mnx, sy = mxy - mny;
+        const ok = want === 'dip' ? sx > sy && near(p1.x, mnx) && near(p1.y, mny)
+          : want === 'vert' ? sy > sx && near(p1.y, mxy)
+          : want === 'horiz' ? sx > sy && near(p1.x, mnx) : rot === 0;
+        seen.push(rot + ':' + (ok ? 'yes' : 'no'));
+        if (ok) { pick = { rot, ps, mnx, mxx, mny, mxy }; break; }
+        if (want === 'dip' && !relaxed && sx > sy && near(p1.x, mnx)) relaxed = { rot, ps, mnx, mxx, mny, mxy };
+      }
+      if (!pick && relaxed) { pick = relaxed; await mv(rep, home[0], home[1], relaxed.rot);
+        report.problems.push(key + ': pin 1 can only be upper-left (footprint numbering) - placed horizontal with pin 1 at the left'); }
+      if (!pick) { const ps = await padsRel(rep) || [{ x: 0, y: 0 }]; const xs = ps.map(p => p.x), ys = ps.map(p => p.y);
+        pick = { rot: 0, ps, mnx: Math.min(...xs), mxx: Math.max(...xs), mny: Math.min(...ys), mxy: Math.max(...ys) };
+        report.problems.push(key + ': no rotation gives "' + want + '" (' + seen.join(' ') + ') - placed at rotation 0, check it'); }
+      let b = { l: pick.mnx - PADM, r: pick.mxx + PADM, b: pick.mny - PADM, t: pick.mxy + PADM };
+      const mb = PC.minBox[key];
+      if (mb) { const cx = (b.l + b.r) / 2, cy = (b.b + b.t) / 2;
+        if (b.r - b.l < mb[0]) { b.l = cx - mb[0] / 2; b.r = cx + mb[0] / 2; } if (b.t - b.b < mb[1]) { b.b = cy - mb[1] / 2; b.t = cy + mb[1] / 2; } }
+      KIND[key] = { rot: pick.rot, box: b };
+    }
+
+    // 2. lay the rows out: x from the left margin, y downwards from the top edge (Y is up on the canvas)
+    const W = PC.width - 2 * PC.margin, plan = {}, boxes = [];
+    let yTop = yT - PC.margin;
+    const put = (r, left, top) => { const k = KIND[keyOf[r]], b = k.box;
+      const x = snap5(left - b.l), y = snap5(top - b.t);
+      plan[r] = { x, y, rot: k.rot, cx: x + (b.l + b.r) / 2 };
+      boxes.push({ r, l: x + b.l, rr: x + b.r, b: y + b.b, t: y + b.t }); };
+    for (const row of PC.rows) {
+      if (row.under) {
+        let h = 0;
+        for (const [r, partner] of Object.entries(row.under)) {
+          const k = KIND[keyOf[r]], w = k.box.r - k.box.l; h = Math.max(h, k.box.t - k.box.b);
+          put(r, plan[partner].cx - w / 2, yTop);
+        }
+        yTop -= h + PC.rowGap; continue;
+      }
+      // split into lines that fit W; '|' = wider gap between groups
+      const lines = [[]]; let x = 0;
+      for (const r of row.parts) {
+        if (r === '|') { if (lines[lines.length - 1].length) { x += row.sep ?? 2 * PC.gap; lines[lines.length - 1].push('|'); } continue; }
+        const k = KIND[keyOf[r]], w = k.box.r - k.box.l, g = row.gap ?? PC.gap;
+        if (x && x + w > W) { lines.push([]); x = 0; }
+        lines[lines.length - 1].push(r); x += w + g;
+      }
+      for (const line of lines) {
+        const g = row.gap ?? PC.gap; let w = 0, h = 0;
+        for (const r of line) { if (r === '|') { w += row.sep ?? 2 * PC.gap; continue; } const k = KIND[keyOf[r]]; w += k.box.r - k.box.l + g; h = Math.max(h, k.box.t - k.box.b); }
+        w -= g; let left = x0 + PC.margin + Math.max(0, (W - w) / 2);           // centred on the board
+        for (const r of line) { if (r === '|') { left += row.sep ?? 2 * PC.gap; continue; } const k = KIND[keyOf[r]]; put(r, left, yTop); left += k.box.r - k.box.l + g; }
+        yTop -= h + PC.rowGap;
+      }
+    }
+    // overlap / width sanity before moving anything
+    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i], c = boxes[j];
+      if (a.l < c.rr - 1 && c.l < a.rr - 1 && a.b < c.t - 1 && c.b < a.t - 1) report.problems.push('plan overlap ' + a.r + ' / ' + c.r);
+    }
+    const tooWide = boxes.filter(b => b.l < x0 + 1 || b.rr > x0 + PC.width - 1).map(b => b.r);
+    if (tooWide.length) report.problems.push('past the 5 in width: ' + tooWide.join(', '));
+
+    // 3. move
+    let moved = 0; const failedMv = [];
+    for (const r of refs) { const p = plan[r]; if (await mv(r, p.x, p.y, p.rot)) moved++; else failedMv.push(r); }
+    if (failedMv.length) report.problems.push('could not move (locked or grouped? select them, right-click > Unlock / Ungroup, run P1 again): ' + failedMv.join(', '));
+    try { if (grp && grp.groupId) report.undo = (await D.commitCommandGroup(grp.groupId)) ? 'one step: Ctrl+Z' : 'Ctrl+Z, step by step'; } catch (e) {}
+    report.placed = moved;
+    const bottom = Math.min(...boxes.map(b => b.b)) - PC.margin, depth = yT - bottom;
+    report.boardNeeded = (PC.width / 1000).toFixed(2) + ' x ' + (depth / 1000).toFixed(2) + ' in (' + Math.round(PC.width * 0.0254) + ' x ' + Math.round(depth * 0.0254) +
+      ' mm): top-left at the outline corner, set the outline depth to this';
+    report.rotations = Object.fromEntries(Object.entries(KIND).map(([k, v]) => [k, v.rot]));
+    report.next = report.problems.length ? 'Send this report to Claude. Undo: Ctrl+Z.' : 'Done. Resize the board outline to boardNeeded, then route. Undo: Ctrl+Z.';
+    return report;
+  }
+
   report.problems.push('unknown mode ' + MODE);
   return report;
 }

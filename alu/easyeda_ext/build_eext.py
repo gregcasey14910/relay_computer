@@ -6,7 +6,7 @@ Menu: schematic editor > ALU.
 """
 import json, os, subprocess, sys, uuid, zipfile
 
-VERSION = '0.2.1'
+VERSION = '0.3.0'
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import design
@@ -21,6 +21,8 @@ data = {
     'parts': [{'ref': r, 'key': k, 'x': design.POS[r][0], 'y': design.POS[r][1], 'rot': design.POS[r][2]} for r, k in design.PARTS],
     'conn': [{'ref': r, 'pin': p, 'net': n} for r, p, n in design.CONN],
     'power': sorted(design.POWER), 'ground': sorted(design.GROUND),
+    'pcb': {'width': design.PCB_WIDTH, 'margin': design.PCB_MARGIN, 'rowGap': design.PCB_ROW_GAP, 'gap': design.PCB_GAP,
+            'orient': design.ORIENT, 'minBox': design.MIN_BOX, 'rows': design.PCB_ROWS},
 }
 
 cfg_path = os.path.join(HERE, 'extension.json')
@@ -36,7 +38,10 @@ cfg = {
     'headerMenus': {'sch': [{'id': 'aluMenu', 'title': 'ALU', 'menuItems': [
         {'id': 'aluProbe', 'title': 'A1. Probe the parts (changes nothing)', 'registerFn': 'aluProbe'},
         {'id': 'aluDraw', 'title': 'A2. Draw the ALU Rev 2 schematic on this EMPTY page', 'registerFn': 'aluDraw'},
-        {'id': 'aluAbout', 'title': 'About', 'registerFn': 'about'}]}]},
+        {'id': 'aluAbout', 'title': 'About', 'registerFn': 'about'}]}],
+                    'pcb': [{'id': 'aluPcbMenu', 'title': 'ALU', 'menuItems': [
+        {'id': 'aluPcbPlace', 'title': 'P1. Place every part on the 5 in board (one Ctrl+Z undoes it)', 'registerFn': 'aluPcbPlace'},
+        {'id': 'aluPcbAbout', 'title': 'About', 'registerFn': 'about'}]}]},
 }
 json.dump(cfg, open(cfg_path, 'w', encoding='utf-8'), indent='\t')
 json.dump({}, open(os.path.join(HERE, 'locales', 'en.json'), 'w'))
@@ -62,10 +67,11 @@ index = f"""var edaEsbuildExportName = (() => {{
   function activate() {{}}
   function aluProbe() {{ return run('probe'); }}
   function aluDraw() {{ return run('draw'); }}
+  function aluPcbPlace() {{ return run('pcb'); }}
   function about() {{
-    try {{ eda.sys_Dialog.showInformationMessage('ALU Rev 2 v{VERSION}. A1 probes the parts (changes nothing). A2 draws the whole schematic on an empty page with named stubs.', 'About'); }} catch (e) {{}}
+    try {{ eda.sys_Dialog.showInformationMessage('ALU Rev 2 v{VERSION}. A1 probes the parts (changes nothing). A2 draws the whole schematic on an empty page with named stubs. P1 (PCB editor) places every part on the 5 in board.', 'About'); }} catch (e) {{}}
   }}
-  return {{ activate, aluProbe, aluDraw, about }};
+  return {{ activate, aluProbe, aluDraw, aluPcbPlace, about }};
 }})();
 """
 index_path = os.path.join(HERE, 'dist', 'index.js')
