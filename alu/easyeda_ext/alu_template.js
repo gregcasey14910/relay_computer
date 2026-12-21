@@ -289,6 +289,81 @@ async function aluBuild(eda, MODE) {
     return report;
   }
 
+  // ---------------- A3 update the drawn schematic to the current design ----------------
+  // For a page drawn by A2 from an older design. Compares the page with DATA and changes only what differs:
+  //  - parts not in the design: their stubs (+ power flags at the stub ends) and the parts are deleted
+  //  - every pin of a design part: a stub carrying the wrong net is deleted; a missing stub is drawn fresh from the pin
+  //    (stubs are never re-drawn from a wire's stored line - that broke the DTL G8)
+  // Parts that are in the design but not on the page are reported, not placed.
+  if (MODE === 'sync') {
+    const near = (a, b) => Math.abs(a - b) < 0.6;
+    const lineOf = w => { let ln = null; try { ln = w.getState_Line ? w.getState_Line() : w.line; } catch (e) {} return (Array.isArray(ln) ? ln : []).flat(3).filter(v => typeof v === 'number'); };
+    let comps = [], wires = [];
+    try { comps = (await eda.sch_PrimitiveComponent.getAll()) || []; } catch (e) {}
+    try { wires = (await eda.sch_PrimitiveWire.getAll()) || []; } catch (e) { report.problems.push('could not read the wires. Nothing was changed.'); return report; }
+    const byRef = {}; for (const c of comps) { const d = String(SG(c, 'Designator') || ''); if (d) byRef[d] = c; }
+    const design = new Set(DATA.parts.map(p => p.ref));
+    const onPage = Object.keys(byRef), kept = onPage.filter(r => design.has(r)), gone = onPage.filter(r => !design.has(r));
+    const missingParts = DATA.parts.map(p => p.ref).filter(r => !byRef[r]);
+    if (kept.length < DATA.parts.length / 2) { report.problems.push('only ' + kept.length + ' of the ' + DATA.parts.length + ' design parts are on this page - wrong page? Nothing was changed.'); return report; }
+    if (missingParts.length) report.problems.push('in the design but not on the page (not placed - add them by hand): ' + missingParts.join(', '));
+    const flags = comps.filter(c => !String(SG(c, 'Designator') || '') && !/sheet|frame/i.test(String(SG(c, 'ComponentType') || '') + String(SG(c, 'Name') || '')));
+    const wEnds = wires.map(w => { const fl = lineOf(w); return { w, id: SG(w, 'PrimitiveId'), net: String(SG(w, 'Net') || ''),
+      a: [fl[0], fl[1]], b: [fl[fl.length - 2], fl[fl.length - 1]], ok: fl.length >= 4 }; }).filter(e => e.ok);
+    const atPin = pin => wEnds.filter(e => (near(e.a[0], pin.x) && near(e.a[1], pin.y)) || (near(e.b[0], pin.x) && near(e.b[1], pin.y)));
+    const farEnd = (e, pin) => (near(e.a[0], pin.x) && near(e.a[1], pin.y)) ? e.b : e.a;
+    const delW = new Set(), delF = new Set(), draw = [];
+    const dropStub = (e, pin) => { delW.add(e.id); const f = farEnd(e, pin);
+      for (const c of flags) if (near(SG(c, 'X'), f[0]) && near(SG(c, 'Y'), f[1])) delF.add(SG(c, 'PrimitiveId')); };
+    report.changes = [];
+    // 1. parts that left the design
+    for (const r of gone) { for (const pin of await pinsOf(byRef[r])) for (const e of atPin(pin)) dropStub(e, pin); }
+    if (gone.length) report.changes.push('remove ' + gone.length + ' parts: ' + gone.join(', '));
+    // 2. every pin of the design parts on the page
+    const renamed = {};
+    for (const r of kept) {
+      const ps = await pinsOf(byRef[r]);
+      const want = {}; for (const cn of DATA.conn.filter(c => c.ref === r)) { const pin = findPin(ps, cn.pin); if (pin) want[pin.number] = { net: cn.net, pin }; else report.problems.push(r + ' pin ' + cn.pin + ' not found'); }
+      for (const pin of ps) {
+        const w = want[pin.number], es = atPin(pin);
+        // a power / ground stub may carry no name of its own (its flag names it)
+        const same = (e, w) => e.net === w.net || (!e.net && (DATA.power.includes(w.net) || DATA.ground.includes(w.net)));
+        const good = w && es.some(e => same(e, w));
+        for (const e of es) if (!w || !same(e, w)) { dropStub(e, pin); if (w) renamed[e.net + ' -> ' + w.net] = (renamed[e.net + ' -> ' + w.net] || 0) + 1; else renamed[e.net + ' -> (none)'] = (renamed[e.net + ' -> (none)'] || 0) + 1; }
+        if (w && !good) draw.push({ r, ps, pin, net: w.net });
+      }
+    }
+    const nRen = Object.entries(renamed).map(([k, v]) => k + (v > 1 ? ' x' + v : ''));
+    if (nRen.length) report.changes.push('stubs changed: ' + nRen.join(', '));
+    // 3. apply: delete wires and flags, then parts, then draw the new stubs
+    const del = async (api, ids, what) => { if (!ids.length) return; try { await api.delete(ids); } catch (e) { report.problems.push(what + ' not deleted: ' + msg(e)); } };
+    await del(eda.sch_PrimitiveWire, [...delW], delW.size + ' wires');
+    await del(eda.sch_PrimitiveComponent, [...delF], delF.size + ' power flags');
+    await del(eda.sch_PrimitiveComponent, gone.map(r => SG(byRef[r], 'PrimitiveId')), gone.length + ' parts');
+    let drawn = 0;
+    for (const d of draw) {
+      const xs = d.ps.map(q => q.x), ys = d.ps.map(q => q.y), eq = (a, b) => Math.abs(a - b) < 0.6;
+      const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], pin = d.pin;
+      const cx = SG(byRef[d.r], 'X'), cy = SG(byRef[d.r], 'Y');
+      let dir;
+      if (d.ps.length === 2) { const q = d.ps.find(z => z !== pin) || pin, dx = pin.x - q.x, dy = pin.y - q.y; dir = Math.abs(dx) >= Math.abs(dy) ? [Math.sign(dx) || 1, 0] : [0, Math.sign(dy) || 1]; }
+      else if (eq(x0, x1)) dir = [Math.sign(pin.x - cx) || -1, 0]; else if (eq(y0, y1)) dir = [0, Math.sign(pin.y - cy) || 1];
+      else if (eq(pin.x, x0)) dir = [-1, 0]; else if (eq(pin.x, x1)) dir = [1, 0]; else dir = eq(pin.y, y1) ? [0, 1] : [0, -1];
+      const len = 30, ln = [pin.x, pin.y, pin.x + dir[0] * len, pin.y + dir[1] * len];
+      const pow = DATA.power.includes(d.net) ? 'Power' : DATA.ground.includes(d.net) ? 'Ground' : null;
+      let w = null; try { w = await eda.sch_PrimitiveWire.create(ln, d.net); } catch (e) {}
+      if (!w) { report.problems.push('stub not drawn: ' + d.r + '-' + pin.number + ' ' + d.net); continue; }
+      drawn++;
+      if (pow) { const rot = dir[0] ? (dir[0] > 0 ? 270 : 90) : (dir[1] > 0 ? 0 : 180);
+        let f = null; try { f = await eda.sch_PrimitiveComponent.createNetFlag(pow, d.net, ln[2], ln[3], pow === 'Ground' ? (rot + 180) % 360 : rot, false); } catch (e) {}
+        if (!f) report.problems.push(d.net + ' flag not placed at ' + d.r + '-' + pin.number); }
+    }
+    report.summary = { partsRemoved: gone.length, wiresDeleted: delW.size, flagsDeleted: delF.size, stubsDrawn: drawn };
+    if (!gone.length && !delW.size && !draw.length) report.changes.push('nothing to change - the page already matches the design');
+    report.next = report.problems.length ? 'Send this report to Claude. Undo: Ctrl+Z (several steps).' : 'Done. Save, export the netlist (Protel) and send it to Claude for the check.';
+    return report;
+  }
+
   // ---------------- P1 PCB placement ----------------
   // Moves the 108 footprints into the rows of design.py PCB_ROWS on a 5 in wide board (top edge = front, LED row).
   // Each footprint kind is measured first (rotated 0/90/180/270 in place, pads read back) to pick the rotation that

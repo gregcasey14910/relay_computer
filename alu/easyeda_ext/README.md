@@ -12,9 +12,12 @@ Draws the whole ALU Rev 2 schematic on an empty EasyEDA Pro page. Block diagram:
 
 ## Use
 
-1. EasyEDA Pro: **Advanced → Extension Manager → Import** `release/alu-rev2_v0.3.0.eext`, reload (F5). An **ALU** menu appears in the schematic editor.
+1. EasyEDA Pro: **Advanced → Extension Manager → Import** `release/alu-rev2_v0.4.0.eext`, reload (F5). An **ALU** menu appears in the schematic editor.
 2. Open the empty schematic page. **ALU → A1 Probe** (changes nothing). It must say every part is `OK`; if not, send the report to Claude.
 3. Set the sheet size to A2 or larger (A1 is roomy), then **ALU → A2 Draw**. It measures the symbols and packs the drawing inside the sheet frame (refuses, placing nothing, if the sheet is too small). Places 108 parts; every used pin gets a short stub carrying its net name (same name = connected), +5V / VDD / GND get flags.
+3b. **ALU → A3** updates a page A2 drew from an older design to the current `design.py`: removes parts that left the
+   design (with their stubs and power flags), redraws stubs whose net changed from the real pins, reports parts it would
+   have to add. Used for Rev 2b (2026-12-21: the three '244s, R10-R25, R48-R50, C7-C9 removed; designators kept).
 4. Save, **Export → Netlist (Protel)**, then `python -I check_netlist.py <file.net>` must print `PASS`.
 5. PCB editor: **Design → Update PCB from schematic**, then **ALU → P1**. Every footprint goes into the rows of `PCB_ROWS` in
    `design.py` on a 5.00 in wide board (top edge = front: LED row, LED resistors and pull-ups under their LEDs, then the
