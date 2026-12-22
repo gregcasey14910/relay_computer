@@ -12,7 +12,7 @@ function symbol(lcsc) {
     return ps; };
   const hdr = n => Array.from({ length: n }, (_, i) => ({ number: String(i + 1), name: String(i + 1), x: -20, y: (n - 1) * 5 - i * 10 }));
   return { C647352: dip(28), C347587: dip(20), C561300: dip(24), C492408: hdr(9), C492403: hdr(4), C9140: hdr(10),
-    C87271: [{ number: '1', name: 'K', x: -20, y: 0 }, { number: '2', name: 'A', x: 20, y: 0 }], C124645: [{ number: '1', name: 'K', x: -20, y: 0 }, { number: '2', name: 'A', x: 20, y: 0 }], C88163: [{ number: '1', name: 'K', x: -20, y: 0 }, { number: '2', name: 'A', x: 20, y: 0 }] }[lcsc]
+    C87271: [{ number: '1', name: 'K', x: -20, y: 0 }, { number: '2', name: 'A', x: 20, y: 0 }], C124645: [{ number: '1', name: 'A', x: -20, y: 0 }, { number: '2', name: 'K', x: 20, y: 0 }], C88163: [{ number: '1', name: 'A', x: -20, y: 0 }, { number: '2', name: 'K', x: 20, y: 0 }] }[lcsc]
     || [{ number: '1', name: '1', x: -20, y: 0 }, { number: '2', name: '2', x: 20, y: 0 }];
 }
 function mkEda(sheet) {

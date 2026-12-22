@@ -3,7 +3,7 @@
 	"uuid": "0ed440e80b39499ba6501a235e3198af",
 	"displayName": "ALU board Rev 2 (relay computer)",
 	"description": "Draws the ALU Rev 2 schematic (MCP23017 + 74LS181, ESP-NOW virtual back panel) on an empty page.",
-	"version": "0.5.1",
+	"version": "0.8.1",
 	"publisher": "Relay computer project",
 	"engines": {
 		"eda": "^4.0.0"
@@ -63,6 +63,41 @@
 						"id": "aluPcbPlace",
 						"title": "P1. Place every part on the 5 in board (one Ctrl+Z undoes it)",
 						"registerFn": "aluPcbPlace"
+					},
+					{
+						"id": "aluPcbShrinkCheck",
+						"title": "P2. Check: board 5 x 7 -> 5 x 4 in (changes nothing)",
+						"registerFn": "aluPcbShrinkCheck"
+					},
+					{
+						"id": "aluPcbShrink",
+						"title": "P3. Shrink board to 5 x 4 in, move all but P4 + top holes north 3 in (one Ctrl+Z)",
+						"registerFn": "aluPcbShrink"
+					},
+					{
+						"id": "aluPcbPoursCheck",
+						"title": "P4. Check: Inner1 +5V / VDD pours (changes nothing)",
+						"registerFn": "aluPcbPoursCheck"
+					},
+					{
+						"id": "aluPcbPours",
+						"title": "P5. Make the Inner1 +5V / VDD pours (replaces Inner1 pours, one Ctrl+Z)",
+						"registerFn": "aluPcbPours"
+					},
+					{
+						"id": "aluPcbLayout",
+						"title": "P6. List the board layout to a CSV file (changes nothing)",
+						"registerFn": "aluPcbLayout"
+					},
+					{
+						"id": "aluPcbFitCheck",
+						"title": "P7. Check: board 5 x 4 -> 4 x 4 in, move list (changes nothing)",
+						"registerFn": "aluPcbFitCheck"
+					},
+					{
+						"id": "aluPcbFit",
+						"title": "P8. Make the board 4 x 4 in and move the parts (one Ctrl+Z)",
+						"registerFn": "aluPcbFit"
 					},
 					{
 						"id": "aluPcbAbout",

@@ -3,7 +3,7 @@ Usage:  python -I check_netlist.py <netlist.net>
 
 Reports: missing / extra parts, wrong LCSC part, every expected net that is split or joined to another net,
 pins that should be open but are connected, and single-pin nets (a label that is not touching its wire).
-LED pins are matched by pin NAME (A / K) through the part's pin list in the netlist when available, else pin 2 = A.
+LED pins are mapped A / K -> pin number per LED symbol (see led_pin below).
 """
 import os, sys
 sys.stdout.reconfigure(encoding='utf-8')
@@ -40,11 +40,13 @@ def main(path):
     for r in comps:
         if r not in want_refs: bad.append('EXTRA part ' + r + ' (' + comps[r].get('PARTTYPE', '') + ')')
 
-    # LED A/K -> pin numbers: EasyEDA's C87271 symbol; probe report confirms. Default 1 = K, 2 = A.
-    led_pin = {'A': '2', 'K': '1'}
+    # LED A/K -> pin numbers, per symbol (from real netlist exports):
+    #   C87271 red (LED):              1 = K, 2 = A
+    #   C124645 / C88163 (LED_Y/_G):   1 = A, 2 = K   (the opposite way round)
+    led_pin = {'LED': {'A': '2', 'K': '1'}, 'LED_Y': {'A': '1', 'K': '2'}, 'LED_G': {'A': '1', 'K': '2'}}
     want = {}
     for r, p, n in design.CONN:
-        pn = led_pin.get(p, p) if want_refs[r] == 'LED' else p
+        pn = led_pin.get(want_refs[r], {}).get(p, p)
         want.setdefault(n, []).append(r + '-' + pn)
     seen_net = {}
     for n, pins in sorted(want.items()):

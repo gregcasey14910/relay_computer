@@ -515,6 +515,699 @@ async function aluBuild(eda, MODE) {
     return report;
   }
 
+  // P2 (shrinkCheck, changes nothing) / P3 (shrink): board 5 x 7 in -> 5 x 4 in. The top edge stays; the bottom edge moves up 3 in.
+  // Stay put: P4, the outline's top edge, and every NON-design object (tooling / mounting hole, free pad, text, graphic) in the
+  // top 3 in strip (moved north it would leave the board). Everything else moves north (+Y) by 3 in, as one undo step.
+  // Refused (nothing changed) when a design part or a track in the top strip would end above the top edge.
+  if (MODE === 'shrinkCheck' || MODE === 'shrink') {
+    const APPLY = MODE === 'shrink', DY = 3000, OLD_H = 7000, NEW_H = 4000, W = 5000, TOL = 25;
+    const P = eda.pcb_PrimitiveComponent, D = eda.pcb_Document;
+    if (!P) { report.problems.push('this is not a PCB - open the PCB editor and run ALU > P2 / P3 there. Nothing was changed.'); return report; }
+    delete report.placed; delete report.wires; delete report.flags;
+    const r1 = v => Math.round(v * 10) / 10, idOf = o => SG(o, 'PrimitiveId'), inch = v => (v / 1000).toFixed(2);
+    const isOutline = L => L === 11 || String(L) === '11' || /OUTLINE/i.test(String(L));
+    const getAll = async cls => { const C = eda[cls]; if (!C || !C.getAll) return []; try { return (await C.getAll()) || []; } catch (e) { report.problems.push('could not read ' + cls + ': ' + msg(e)); return []; } };
+    const polyOf = o => { for (const k of ['Polygon', 'ComplexPolygon']) { const pg = SG(o, k); if (pg == null) continue;
+      let src = pg; try { if (pg.getSource) src = pg.getSource(); } catch (e) {} return { k, src }; } return null; };
+    // index pairs (x, y) of a polygon source: [x, y, 'L', x, y, ..., 'ARC', angle, x, y], ['R', x, y, w, h, ...], ['CIRCLE', x, y, r]
+    const pairs = src => { if (!Array.isArray(src)) return null;
+      if (src[0] === 'R' || src[0] === 'CIRCLE') return [[1, 2]];
+      const out = []; let i = 0;
+      while (i < src.length) { const t = src[i];
+        if (typeof t === 'string') { i += (t === 'ARC' || t === 'CARC') ? 2 : 1; continue; }
+        if (typeof t !== 'number' || typeof src[i + 1] !== 'number') return null;
+        out.push([i, i + 1]); i += 2; }
+      return out.length ? out : null; };
+    const isComplex = src => Array.isArray(src) && Array.isArray(src[0]);
+    const mapSrc = (src, f) => { if (isComplex(src)) { const subs = src.map(s => mapSrc(s, f)); return subs.includes(null) ? null : subs; }
+      const pp = pairs(src); if (!pp) return null; const n = src.slice();
+      for (const [ix, iy] of pp) { const [x, y] = f(n[ix], n[iy]); n[ix] = x; n[iy] = y; } return n; };
+    const ptsOf = src => { const out = []; mapSrc(src, (x, y) => { out.push([x, y]); return [x, y]; }); return out; };
+    const boxOf = src => { if (isComplex(src)) { const bs = src.map(boxOf); return { yT: Math.max(...bs.map(q => q.yT)), yB: Math.min(...bs.map(q => q.yB)) }; }
+      if (src[0] === 'R') { const y = Number(src[2]), ah = Math.abs(Number(src[4])); return RTOP ? { yT: y, yB: y - ah } : { yT: y + ah, yB: y }; }
+      const ys = ptsOf(src).map(p => p[1]); return { yT: Math.max(...ys), yB: Math.min(...ys) }; };
+    const shortSrc = (src, mid) => { if (isComplex(src)) { const subs = src.map(q => shortSrc(q, mid)); return subs.includes(null) ? null : subs; }
+      if (src[0] === 'R') { const n = src.slice(), h = Number(src[4]), ah = Math.abs(h); if (ah <= DY) return null;
+        if (!RTOP) n[2] = Number(src[2]) + DY; n[4] = Math.sign(h || 1) * (ah - DY); return n; }
+      return mapSrc(src, (x, y) => y < mid ? [x, y + DY] : [x, y]); };
+
+    // --- P4 and the outline
+    const comps = await getAll('pcb_PrimitiveComponent');
+    const p4 = comps.find(c => String(SG(c, 'Designator') || '') === 'P4');
+    if (!p4) { report.problems.push('P4 is not on this PCB. Nothing was changed.'); return report; }
+    const p4y = SG(p4, 'Y');
+    const polylines = await getAll('pcb_PrimitivePolyline'), lines = await getAll('pcb_PrimitiveLine'), arcs = await getAll('pcb_PrimitiveArc');
+    const outPolys = polylines.filter(o => isOutline(SG(o, 'Layer'))), outSegs = [...lines, ...arcs].filter(o => isOutline(SG(o, 'Layer')));
+    let ol = null, RTOP = true;   // ol = { x0, x1, yT, yB, how, next() }; RTOP: an 'R' source stores its top-left corner
+    const fromPts = ps => { const xs = ps.map(p => p[0]), ys = ps.map(p => p[1]); return { x0: Math.min(...xs), x1: Math.max(...xs), yT: Math.max(...ys), yB: Math.min(...ys) }; };
+    const cands = [];
+    for (const o of outPolys) { const pg = polyOf(o); if (!pg) continue; const s = pg.src;
+      if (Array.isArray(s) && s[0] === 'R') {
+        const x = Number(s[1]), y = Number(s[2]), w = Number(s[3]), h = Number(s[4]), ah = Math.abs(h);
+        const topIsY = Math.abs(p4y - y) <= Math.abs(p4y - (y + ah));      // P4 sits at the top edge: tells which corner (x, y) is
+        cands.push({ o, pg, x0: Math.min(x, x + w), x1: Math.max(x, x + w), yT: topIsY ? y : y + ah, yB: topIsY ? y - ah : y,
+          how: 'rectangle, (x, y) = ' + (topIsY ? 'top' : 'bottom') + '-left corner (found from P4)',
+          next: () => { const n = s.slice(); if (!topIsY) n[2] = y + (ah - NEW_H); n[4] = Math.sign(h || 1) * NEW_H; return n; } });
+      } else { const ps = ptsOf(s); if (!ps.length) continue; const b = fromPts(ps);
+        cands.push(Object.assign(b, { o, pg, how: 'polyline, ' + ps.length + ' points',
+          next: () => mapSrc(s, (px, py) => py < b.yT - OLD_H / 2 ? [px, py + DY] : [px, py]) })); } }
+    const sized = c => Math.abs((c.x1 - c.x0) - W) <= TOL && (Math.abs((c.yT - c.yB) - OLD_H) <= TOL || Math.abs((c.yT - c.yB) - NEW_H) <= TOL);
+    const good = cands.filter(sized);
+    if (good.length === 1) { ol = good[0]; if (/bottom-left/.test(ol.how)) RTOP = false; }
+    else if (good.length > 1) { report.problems.push('more than one 5 in wide board outline on the outline layer - delete the extra one. Nothing was changed.'); return report; }
+    else if (outSegs.length) {   // outline drawn as separate lines / arcs
+      const ps = []; for (const o of outSegs) { ps.push([SG(o, 'StartX'), SG(o, 'StartY')], [SG(o, 'EndX'), SG(o, 'EndY')]); }
+      const b = fromPts(ps.filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1])));
+      if (sized(b)) ol = Object.assign(b, { segs: outSegs, how: outSegs.length + ' outline lines / arcs' });
+    }
+    if (!ol) { report.problems.push('no 5 x 7 in board outline found (outline layer: ' + cands.map(c => inch(c.x1 - c.x0) + ' x ' + inch(c.yT - c.yB) + ' in').join(', ') +
+      (outSegs.length ? ', ' + outSegs.length + ' loose segments' : '') + '). Nothing was changed.'); return report; }
+    report.outlineWas = inch(ol.x1 - ol.x0) + ' x ' + inch(ol.yT - ol.yB) + ' in (' + ol.how + ')';
+    if (Math.abs((ol.yT - ol.yB) - NEW_H) <= TOL) { report.problems.push('the board is already 5 x 4 in - nothing to do. Nothing was changed.'); return report; }
+    const yT = ol.yT, yCut = yT - DY, xIn = x => x >= ol.x0 - TOL && x <= ol.x1 + TOL;
+
+    // --- plan
+    const designRefs = new Set(DATA.parts.map(p => p.ref)), compPad = new Set(), K = (x, y) => Math.round(x) + ',' + Math.round(y);
+    const plan = [], stay = [], offTop = [], skipped = [], shortened = [];
+    for (const c of comps) {
+      const d = String(SG(c, 'Designator') || ''), id = idOf(c), x = SG(c, 'X'), y = SG(c, 'Y');
+      let ps = []; try { ps = (await P.getAllPinsByPrimitiveId(id)) || []; } catch (e) {}
+      const ys = ps.map(p => SG(p, 'Y')).filter(Number.isFinite); for (const p of ps) compPad.add(K(SG(p, 'X'), SG(p, 'Y')));
+      const name = d || ('part at ' + r1(x) + ', ' + r1(y));
+      if (c === p4) { stay.push('P4'); continue; }
+      if (designRefs.has(d)) { if (Math.max(y, ...ys) + DY > yT + TOL) offTop.push(d); plan.push({ t: 'part', cls: 'pcb_PrimitiveComponent', o: c, name }); continue; }
+      if (y > yCut) stay.push(name + ' (not in the design, top strip)'); else plan.push({ t: 'part', cls: 'pcb_PrimitiveComponent', o: c, name });
+    }
+    // free objects: copper with a net always moves (refused if it would leave the board); the rest by the top-strip rule
+    const decide = (rec, y, hasNet, name) => {
+      if (hasNet) { if (y + DY > yT + TOL) offTop.push(name); plan.push(rec); }
+      else if (y > yCut) stay.push(name + ' (top strip)'); else plan.push(rec); };
+    const netOf = o => String(SG(o, 'Net') || '');
+    for (const o of await getAll('pcb_PrimitivePad')) { const x = SG(o, 'X'), y = SG(o, 'Y');
+      if (compPad.has(K(x, y))) continue;                               // a pad of a footprint: it moves with its part
+      decide({ t: 'pad', cls: 'pcb_PrimitivePad', o, y0: y }, y, !!netOf(o), 'pad/hole at ' + r1(x) + ', ' + r1(y)); }
+    for (const o of await getAll('pcb_PrimitiveVia')) { const x = SG(o, 'X'), y = SG(o, 'Y');
+      decide({ t: 'via', cls: 'pcb_PrimitiveVia', o, y0: y }, y, !!netOf(o), 'via at ' + r1(x) + ', ' + r1(y)); }
+    for (const o of await getAll('pcb_PrimitiveString')) { const x = SG(o, 'X'), y = SG(o, 'Y');
+      decide({ t: 'text', cls: 'pcb_PrimitiveString', o, y0: y }, y, false, 'text "' + String(SG(o, 'Text') || '').slice(0, 20) + '" at ' + r1(x) + ', ' + r1(y)); }
+    for (const cls of ['pcb_PrimitiveImage', 'pcb_PrimitiveObject']) for (const o of await getAll(cls)) { const y = SG(o, 'Y');
+      if (Number.isFinite(y)) decide({ t: 'graphic', cls, o, y0: y }, y, false, cls.slice(13) + ' at ' + r1(SG(o, 'X')) + ', ' + r1(y)); }
+    for (const [cls, list] of [['pcb_PrimitiveLine', lines], ['pcb_PrimitiveArc', arcs]]) for (const o of list) {
+      if (isOutline(SG(o, 'Layer'))) continue;
+      const sy = SG(o, 'StartY'), ey = SG(o, 'EndY'); if (!Number.isFinite(sy) || !Number.isFinite(ey)) continue;
+      decide({ t: netOf(o) ? 'track' : 'line', cls, o, y0: sy }, Math.max(sy, ey), !!netOf(o), cls.slice(13).toLowerCase() + ' at y ' + r1(sy)); }
+    for (const [cls, list] of [['pcb_PrimitivePolyline', polylines], ['pcb_PrimitiveFill', await getAll('pcb_PrimitiveFill')],
+      ['pcb_PrimitiveRegion', await getAll('pcb_PrimitiveRegion')], ['pcb_PrimitivePour', await getAll('pcb_PrimitivePour')]]) for (const o of list) {
+      if (isOutline(SG(o, 'Layer')) && o === ol.o) continue;
+      const pg = polyOf(o), ps = pg ? ptsOf(pg.src) : [];
+      if (!ps.length) { skipped.push(cls.slice(13) + ' ' + idOf(o) + ' (shape not readable)'); continue; }
+      const b = boxOf(pg.src), name = cls.slice(13).toLowerCase() + ' on layer ' + SG(o, 'Layer') + ' at y ' + r1(b.yT) + '..' + r1(b.yB);
+      // a board-size shape (pour / plane / frame) reaching from the top strip into the lower board: keep its top, bring its bottom up 3 in
+      if (b.yT > yCut && b.yB < yCut && b.yT - b.yB > DY) { plan.push({ t: 'shortened', cls, o, pg, mid: (b.yT + b.yB) / 2 }); shortened.push(name); continue; }
+      decide({ t: 'shape', cls, o, pg }, b.yT, !!netOf(o), name); }
+    const dims = await getAll('pcb_PrimitiveDimension'); if (dims.length) skipped.push(dims.length + ' dimension(s) - redo by hand');
+
+    const count = {}; for (const p of plan) count[p.t] = (count[p.t] || 0) + 1;
+    report.boardTop = r1(yT); report.newBoard = inch(ol.x1 - ol.x0) + ' x ' + inch(NEW_H) + ' in, same top edge';
+    report[APPLY ? 'moving' : 'wouldMove'] = count; report.staying = stay;
+    if (shortened.length) report[APPLY ? 'shortening' : 'wouldShorten'] = shortened.map(n => n + ' (top kept, bottom up 3 in)');
+    if (skipped.length) report.notHandled = skipped;
+    if (offTop.length) { report.problems.push('these would end above the top edge after the 3 in move - move them into the lower 4 in first (P4 and the top holes may stay): ' +
+      offTop.join(', ') + '. Nothing was changed.'); return report; }
+    if (!APPLY) { report.next = 'Nothing was changed. If the lists look right, run P3.'; return report; }
+
+    // --- apply (one undo step)
+    let grp = null; try { if (D && D.beginCommandGroup) grp = await D.beginCommandGroup('ALU P3 shrink board'); } catch (e) {}
+    const mod = async (cls, o, props) => { const C = eda[cls];
+      try { if (await C.modify(idOf(o), props)) return true; } catch (e) {}
+      try { const a = o.toAsync(); for (const [k, v] of Object.entries(props)) a['setState_' + k[0].toUpperCase() + k.slice(1)](v); await a.done(); return true; } catch (e) { return false; } };
+    const mkPoly = (pg, src) => { const M = eda.pcb_MathPolygon;
+      try { if (M) { const f = pg.k === 'ComplexPolygon' ? M.createComplexPolygon : M.createPolygon; if (f) { const r = f.call(M, src); if (r) return r; } } } catch (e) {}
+      return src; };
+    const polyProp = (pg, src) => ({ [pg.k === 'ComplexPolygon' ? 'complexPolygon' : 'polygon']: mkPoly(pg, src) });
+    const failed = [];
+    // 1. outline
+    if (ol.segs) { for (const o of ol.segs) { const sx = SG(o, 'StartX'), sy = SG(o, 'StartY'), ex = SG(o, 'EndX'), ey = SG(o, 'EndY'), lo = v => v < yT - OLD_H / 2 ? v + DY : v;
+        if (!(await mod(o.getState_ArcAngle ? 'pcb_PrimitiveArc' : 'pcb_PrimitiveLine', o, { startX: sx, startY: lo(sy), endX: ex, endY: lo(ey) }))) failed.push('outline segment'); } }
+    else if (!(await mod('pcb_PrimitivePolyline', ol.o, polyProp(ol.pg, ol.next())))) failed.push('board outline');
+    // 2. parts (their pads, designators and attached text go with them)
+    const snap = new Map(); for (const p of plan) if (p.t !== 'part' && p.t !== 'shape') snap.set(p, p.y0);
+    let moved = 0;
+    for (const p of plan.filter(p => p.t === 'part')) { if (await mod(p.cls, p.o, { x: SG(p.o, 'X'), y: SG(p.o, 'Y') + DY })) moved++; else failed.push(p.name); }
+    // 3. everything else; skip what already moved with its part
+    const now = {}; for (const cls of new Set(plan.filter(p => p.t !== 'part').map(p => p.cls))) {
+      now[cls] = new Map(); for (const o of await getAll(cls)) now[cls].set(idOf(o), o); }
+    let rode = 0;
+    for (const p of plan.filter(p => p.t !== 'part')) {
+      const o = (now[p.cls] && now[p.cls].get(idOf(p.o))) || p.o;
+      if (p.t === 'shortened') { const pg = polyOf(o) || p.pg, src = shortSrc(pg.src, p.mid);
+        if (src && await mod(p.cls, o, polyProp(pg, src))) moved++; else failed.push('shorten ' + p.cls.slice(13) + ' ' + idOf(o)); continue; }
+      if (p.t === 'shape') { const pg = polyOf(o) || p.pg, src = mapSrc(pg.src, (x, y) => [x, y + DY]);
+        if (src && await mod(p.cls, o, polyProp(pg, src))) moved++; else failed.push(p.cls.slice(13) + ' ' + idOf(o)); continue; }
+      if (p.t === 'track' || p.t === 'line') { const sy = SG(o, 'StartY');
+        if (Math.abs(sy - snap.get(p)) > 1) { rode++; continue; }
+        if (await mod(p.cls, o, { startX: SG(o, 'StartX'), startY: sy + DY, endX: SG(o, 'EndX'), endY: SG(o, 'EndY') + DY })) moved++; else failed.push(p.t + ' at y ' + r1(sy)); continue; }
+      const y = SG(o, 'Y'); if (Math.abs(y - snap.get(p)) > 1) { rode++; continue; }
+      if (await mod(p.cls, o, { x: SG(o, 'X'), y: y + DY })) moved++; else failed.push(p.t + ' at ' + r1(SG(o, 'X')) + ', ' + r1(y));
+    }
+    try { if (grp && grp.groupId) report.undo = (await D.commitCommandGroup(grp.groupId)) ? 'one step: Ctrl+Z' : 'Ctrl+Z, step by step'; } catch (e) {}
+    report.moved = moved; if (rode) report.movedWithTheirPart = rode;
+    // re-read the outline
+    try { if (!ol.segs) { const o2 = (await getAll('pcb_PrimitivePolyline')).find(o => idOf(o) === idOf(ol.o)), pg = o2 && polyOf(o2);
+      if (pg) { const s = pg.src; let h;
+        if (Array.isArray(s) && s[0] === 'R') h = Math.abs(Number(s[4])); else { const b = fromPts(ptsOf(s)); h = b.yT - b.yB; if (Math.abs(b.yT - yT) > TOL) failed.push('outline top edge moved to ' + r1(b.yT)); }
+        report.outlineNow = inch(ol.x1 - ol.x0) + ' x ' + inch(h) + ' in';
+        if (Math.abs(h - NEW_H) > TOL) failed.push('outline is ' + inch(h) + ' in deep, not 4.00 - resize it by hand'); } } } catch (e) {}
+    if (failed.length) report.problems.push('not changed (locked or grouped? right-click > Unlock / Ungroup, Ctrl+Z, run P3 again): ' + failed.join(', '));
+    report.next = report.problems.length ? 'Send this report to Claude. Undo: Ctrl+Z.' : 'Done. Rebuild all copper pours, check the board, then DRC. Dimensions: redo by hand. Silkscreen note for LED29-36 still to add. Undo: Ctrl+Z.';
+    return report;
+  }
+
+  // P6 (layout, changes nothing): lists every part, free pad / hole, via, text, graphic, fill and the outline with its position and
+  // extent, as CSV (saved as a file, else copied to the clipboard, else the console). Marks what lies outside a 4 x 4 in square that
+  // keeps the outline's NW corner. Input for the 5 x 4 -> 4 x 4 in move plan.
+  if (MODE === 'layout') {
+    const P = eda.pcb_PrimitiveComponent, NEW = 4000;
+    if (!P) { report.problems.push('this is not a PCB - open the PCB editor and run ALU > P6 there.'); return report; }
+    delete report.placed; delete report.wires; delete report.flags;
+    const r0 = v => Number.isFinite(v) ? Math.round(v) : '', idOf = o => SG(o, 'PrimitiveId');
+    const isOutline = L => L === 11 || String(L) === '11' || /OUTLINE/i.test(String(L));
+    const getAll = async cls => { const C = eda[cls]; if (!C || !C.getAll) return []; try { return (await C.getAll()) || []; } catch (e) { report.problems.push('could not read ' + cls + ': ' + msg(e)); return []; } };
+    const polyOf = o => { for (const k of ['Polygon', 'ComplexPolygon']) { const pg = SG(o, k); if (pg == null) continue;
+      let src = pg; try { if (pg.getSource) src = pg.getSource(); } catch (e) {} return src; } return null; };
+    const flat = src => { const out = []; const walk = s => { if (!Array.isArray(s)) return; if (Array.isArray(s[0])) { s.forEach(walk); return; }
+        if (s[0] === 'R') { const x = +s[1], y = +s[2], w = +s[3], h = +s[4]; out.push([x, y], [x + w, y - Math.abs(h)]); return; }   // 'R' = top-left corner, height down
+        if (s[0] === 'CIRCLE') { const x = +s[1], y = +s[2], r = +s[3]; out.push([x - r, y - r], [x + r, y + r]); return; }
+        let i = 0; while (i < s.length) { const t = s[i]; if (typeof t === 'string') { i += (t === 'ARC' || t === 'CARC') ? 2 : 1; continue; }
+          if (typeof t === 'number' && typeof s[i + 1] === 'number') { out.push([t, s[i + 1]]); i += 2; } else i++; } };
+      walk(src); return out; };
+    const box = ps => { const xs = ps.map(p => p[0]).filter(Number.isFinite), ys = ps.map(p => p[1]).filter(Number.isFinite);
+      return xs.length ? [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] : null; };
+
+    // outline: the 5 in wide shape on the outline layer
+    let ob = null; const polylines = await getAll('pcb_PrimitivePolyline');
+    for (const o of polylines) { if (!isOutline(SG(o, 'Layer'))) continue; const b = box(flat(polyOf(o)));
+      if (b && (!ob || (b[2] - b[0]) * (b[3] - b[1]) > (ob[2] - ob[0]) * (ob[3] - ob[1]))) ob = b; }
+    if (!ob) { const segs = [...await getAll('pcb_PrimitiveLine'), ...await getAll('pcb_PrimitiveArc')].filter(o => isOutline(SG(o, 'Layer')));
+      ob = box(segs.flatMap(o => [[SG(o, 'StartX'), SG(o, 'StartY')], [SG(o, 'EndX'), SG(o, 'EndY')]])); }
+    if (!ob) { report.problems.push('no board outline found on the outline layer.'); return report; }
+    const X0 = ob[0], YT = ob[3], X1 = X0 + NEW, YB = YT - NEW;   // the 4 x 4 in square, NW corner kept
+    const outside = b => b && (b[0] < X0 - 1 || b[2] > X1 + 1 || b[1] < YB - 1 || b[3] > YT + 1);
+    const rows = [['kind', 'name', 'x', 'y', 'rot', 'layer', 'xmin', 'ymin', 'xmax', 'ymax', 'net', 'out4x4', 'id']];
+    const add = (kind, name, x, y, rot, layer, b, net, o) => rows.push([kind, name, r0(x), r0(y), r0(rot), layer == null ? '' : layer,
+      ...(b ? b.map(r0) : ['', '', '', '']), net || '', outside(b || [x, y, x, y]) ? 'OUT' : '', idOf(o) || '']);
+
+    const compPad = new Set(), K = (x, y) => Math.round(x) + ',' + Math.round(y);
+    for (const c of await getAll('pcb_PrimitiveComponent')) {
+      let ps = []; try { ps = (await P.getAllPinsByPrimitiveId(idOf(c))) || []; } catch (e) {}
+      const pts = ps.map(p => [SG(p, 'X'), SG(p, 'Y')]); pts.forEach(p => compPad.add(K(p[0], p[1])));
+      const x = SG(c, 'X'), y = SG(c, 'Y'); if (!pts.length) pts.push([x, y]);
+      add('part', String(SG(c, 'Designator') || ''), x, y, SG(c, 'Rotation'), SG(c, 'Layer'), box(pts), '', c); }
+    for (const o of await getAll('pcb_PrimitivePad')) { const x = SG(o, 'X'), y = SG(o, 'Y'); if (compPad.has(K(x, y))) continue;
+      add('pad', 'pad/hole', x, y, SG(o, 'Rotation'), SG(o, 'Layer'), [x, y, x, y], SG(o, 'Net'), o); }
+    for (const o of await getAll('pcb_PrimitiveVia')) { const x = SG(o, 'X'), y = SG(o, 'Y'); add('via', 'via', x, y, '', '', [x, y, x, y], SG(o, 'Net'), o); }
+    for (const o of await getAll('pcb_PrimitiveString')) { const x = SG(o, 'X'), y = SG(o, 'Y');
+      add('text', String(SG(o, 'Text') || '').replace(/[\r\n,"]+/g, ' ').slice(0, 40), x, y, SG(o, 'Rotation'), SG(o, 'Layer'), [x, y, x, y], '', o); }
+    for (const cls of ['pcb_PrimitiveImage', 'pcb_PrimitiveObject']) for (const o of await getAll(cls)) {
+      const x = SG(o, 'X'), y = SG(o, 'Y'), w = SG(o, 'Width'), h = SG(o, 'Height');
+      const b = Number.isFinite(w) && Number.isFinite(h) ? [x, y - h, x + w, y] : [x, y, x, y];
+      add(cls.slice(13).toLowerCase(), String(SG(o, 'FileName') || SG(o, 'Name') || '').replace(/[,"]+/g, ' ').slice(0, 40), x, y, SG(o, 'Rotation'), SG(o, 'Layer'), b, '', o); }
+    for (const [cls, list] of [['pcb_PrimitiveFill', await getAll('pcb_PrimitiveFill')], ['pcb_PrimitiveRegion', await getAll('pcb_PrimitiveRegion')],
+      ['pcb_PrimitivePour', await getAll('pcb_PrimitivePour')], ['pcb_PrimitivePolyline', polylines]]) for (const o of list) {
+      const b = box(flat(polyOf(o))); if (!b) continue;
+      add(cls.slice(13).toLowerCase(), isOutline(SG(o, 'Layer')) ? 'outline' : '', (b[0] + b[2]) / 2, (b[1] + b[3]) / 2, '', SG(o, 'Layer'), b, SG(o, 'Net'), o); }
+    const nTrack = (await getAll('pcb_PrimitiveLine')).filter(o => SG(o, 'Net')).length;
+
+    const csv = rows.map(r => r.join(',')).join('\r\n');
+    let saved = '';
+    try { if (eda.sys_FileSystem && eda.sys_FileSystem.saveFile) { await eda.sys_FileSystem.saveFile(new Blob([csv], { type: 'text/csv' }), 'alu_layout.csv'); saved = 'saved as alu_layout.csv (your Downloads folder)'; } } catch (e) { report.saveError = msg(e); }
+    if (!saved) try { await navigator.clipboard.writeText(csv); saved = 'copied to the clipboard - paste it to Claude'; } catch (e) {}
+    try { console.log('ALU layout CSV\n' + csv); } catch (e) {}
+    report.layout = saved || 'only in the browser console (F12) - copy it from there';
+    report.outline = r0(ob[0]) + ',' + r0(ob[1]) + ' .. ' + r0(ob[2]) + ',' + r0(ob[3]) + ' mil (' + ((ob[2] - ob[0]) / 1000).toFixed(2) + ' x ' + ((ob[3] - ob[1]) / 1000).toFixed(2) + ' in)';
+    report.square4x4 = r0(X0) + ',' + r0(YB) + ' .. ' + r0(X1) + ',' + r0(YT) + ' mil';
+    report.items = rows.length - 1; report.tracks = nTrack;
+    report.outside4x4 = rows.filter(r => r[11] === 'OUT' && r[0] !== 'pour' && r[1] !== 'outline').map(r => r[0] === 'part' ? r[1] : r[0] + ' ' + r[2] + ',' + r[3]);
+    report.next = 'Nothing was changed. Send alu_layout.csv (or paste it) to Claude, with a screenshot of the board.';
+    return report;
+  }
+
+  // P7 (fitCheck, changes nothing) / P8 (fit): board 5 x 4 -> 4 x 4 in (101.6 mm square), NW corner kept: the east edge moves in 1 in.
+  // The move list was made from P6's alu_layout.csv of 2026-12-21: every part must still be where that list says, else refused.
+  // P7 checks the new pin positions against every other pin, the holes, the vias and the new board edge.
+  if (MODE === 'fitCheck' || MODE === 'fit') {
+    const APPLY = MODE === 'fit', P = eda.pcb_PrimitiveComponent, D = eda.pcb_Document, NEW = 4000, CUT = 1000;
+    if (!P) { report.problems.push('this is not a PCB - open the PCB editor and run ALU > P7 / P8 there. Nothing was changed.'); return report; }
+    delete report.placed; delete report.wires; delete report.flags;
+    // designator: [from x, from y, to x, to y, to rotation]
+    const MOVES = {
+      R9: [3550, -725, 950, 400, 0], R8: [3675, -725, 1475, 400, 0], R7: [3775, -725, 2000, 400, 0],   // resistor group: top, horizontal
+      R6: [3875, -725, 950, 250, 0], R5: [3975, -725, 1475, 250, 0], R4: [4075, -725, 2000, 250, 0],
+      R3: [4175, -725, 950, 100, 0], R2: [4275, -725, 1475, 100, 0], R1: [4375, -725, 2000, 100, 0],
+      P4: [4154, 0, 3350, 0, 180], R51: [4600, -700, 3650, -600, -90],   // P4 right-angle: body runs north to the edge, kept flush
+      // top row 200 mil west so P4's pins clear U5; C6 beside the (0,0) hole
+      U4: [1000, -200, 800, -200, 0], C5: [1800, -200, 1600, -200, -90], U5: [2600, -200, 2400, -200, 0], C6: [200, -200, 25, -225, -90],
+      // '181 row (the logo's row): resistors 600, U8 550, U9 650 mil west; C2 out of the resistors' way, C3 below LED28, C10 above U9
+      R66: [1500, -1450, 900, -1450, -90], R67: [1400, -1450, 800, -1450, -90], R68: [1300, -1450, 700, -1450, -90], R69: [1200, -1450, 600, -1450, -90],
+      R70: [1100, -1450, 500, -1450, -90], R71: [1000, -1450, 400, -1450, -90], R72: [900, -1450, 300, -1450, -90], R73: [800, -1450, 200, -1450, -90],
+      C2: [100, -1500, -75, -1500, -90], C3: [1675, -1200, 1100, -1400, -90], U8: [2400, -1375, 1850, -1375, 0],   // U8 clear of LED28's body
+      C11: [3100, -1200, 2500, -1200, -90], U9: [3800, -1375, 3150, -1375, 0], C10: [4525, -1225, 3500, -930, 0],
+      // lower MCP23017 row
+      U2: [3350, -2125, 3050, -2125, 0], R52: [4150, -2150, 2250, -2150, -90], C1: [4550, -1850, 3550, -1850, -90] };
+    const HOLES = [[4630, -10, 3600, -250], [4600, -3300, 3600, -3300]];          // tooling holes (layer 12 fills) outside the square
+    const LOGO = { from: [100, -1350], to: [100, 470], w: 504, h: 435 };         // the top-silk image -> NW corner, 72 % size
+    const PIN_MIN = 70, EDGE_MIN = 45, VIA_MIN = 50, HOLE_MIN = 110;
+
+    const r0 = v => Math.round(v), idOf = o => SG(o, 'PrimitiveId'), near = (a, b, t) => Math.abs(a - b) <= t;
+    const isOutline = L => L === 11 || String(L) === '11' || /OUTLINE/i.test(String(L));
+    const getAll = async cls => { const C = eda[cls]; if (!C || !C.getAll) return []; try { return (await C.getAll()) || []; } catch (e) { report.problems.push('could not read ' + cls + ': ' + msg(e)); return []; } };
+    const polyOf = o => { for (const k of ['Polygon', 'ComplexPolygon']) { const pg = SG(o, k); if (pg == null) continue;
+      let src = pg; try { if (pg.getSource) src = pg.getSource(); } catch (e) {} return { k, src }; } return null; };
+    const pairs = src => { if (!Array.isArray(src)) return null; if (src[0] === 'R' || src[0] === 'CIRCLE') return [[1, 2]];
+      const out = []; let i = 0; while (i < src.length) { const t = src[i]; if (typeof t === 'string') { i += (t === 'ARC' || t === 'CARC') ? 2 : 1; continue; }
+        if (typeof t !== 'number' || typeof src[i + 1] !== 'number') return null; out.push([i, i + 1]); i += 2; } return out.length ? out : null; };
+    const mapSrc = (src, f) => { if (Array.isArray(src) && Array.isArray(src[0])) { const s = src.map(q => mapSrc(q, f)); return s.includes(null) ? null : s; }
+      const pp = pairs(src); if (!pp) return null; const n = src.slice(); for (const [ix, iy] of pp) { const [x, y] = f(n[ix], n[iy]); n[ix] = x; n[iy] = y; } return n; };
+    const ptsOf = src => { const out = []; mapSrc(src, (x, y) => { out.push([x, y]); return [x, y]; }); return out; };
+    const ctr = src => { if (Array.isArray(src) && src[0] === 'R') return [+src[1] + +src[3] / 2, +src[2] - Math.abs(+src[4]) / 2];
+      const ps = ptsOf(src); if (!ps.length) return null; const xs = ps.map(p => p[0]), ys = ps.map(p => p[1]);
+      return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2]; };
+    const mkPoly = (k, src) => { const M = eda.pcb_MathPolygon; try { if (M) { const f = k === 'ComplexPolygon' ? M.createComplexPolygon : M.createPolygon; if (f) { const r = f.call(M, src); if (r) return r; } } } catch (e) {} return src; };
+    const mod = async (cls, o, props) => { const C = eda[cls];
+      try { if (await C.modify(idOf(o), props)) return true; } catch (e) {}
+      try { const a = o.toAsync(); for (const [k, v] of Object.entries(props)) a['setState_' + k[0].toUpperCase() + k.slice(1)](v); await a.done(); return true; } catch (e) { return false; } };
+
+    // --- outline: must be the 5 x 4 in board
+    const polylines = await getAll('pcb_PrimitivePolyline');
+    let ol = null;
+    for (const o of polylines) { if (!isOutline(SG(o, 'Layer'))) continue; const pg = polyOf(o); if (!pg) continue; const ps = ptsOf(pg.src); if (!ps.length) continue;
+      let x0, x1, yB, yT;
+      if (pg.src[0] === 'R') { x0 = +pg.src[1]; x1 = x0 + +pg.src[3]; yT = +pg.src[2]; yB = yT - Math.abs(+pg.src[4]); }
+      else { const xs = ps.map(p => p[0]), ys = ps.map(p => p[1]); x0 = Math.min(...xs); x1 = Math.max(...xs); yB = Math.min(...ys); yT = Math.max(...ys); }
+      if (near(x1 - x0, 5000, 25) && near(yT - yB, 4000, 25)) ol = { o, pg, x0, x1, yB, yT };
+      else if (near(x1 - x0, 4000, 25) && near(yT - yB, 4000, 25)) { report.problems.push('the board is already 4 x 4 in - nothing to do. Nothing was changed.'); return report; } }
+    if (!ol) { report.problems.push('no 5 x 4 in outline polyline found on the outline layer. Nothing was changed.'); return report; }
+    if (!near(ol.x0, -200, 5) || !near(ol.yT, 500, 5)) { report.problems.push('the outline is not where alu_layout.csv had it (NW corner ' + r0(ol.x0) + ', ' + r0(ol.yT) + ', expected -200, 500). Nothing was changed - run P6 again and send it to Claude.'); return report; }
+    const X0 = ol.x0, X1 = ol.x0 + NEW, YB = ol.yB, YT = ol.yT;
+    report.outlineNow = '5.00 x 4.00 in'; report.outlineNew = '4.00 x 4.00 in (101.6 mm square), west, north and south edges unchanged';
+
+    // --- parts: find, check they are where the list says, collect pins
+    const comps = await getAll('pcb_PrimitiveComponent'), byRef = {};
+    for (const c of comps) byRef[String(SG(c, 'Designator') || '')] = c;
+    const stale = [], pins = [];   // pins: { ref, x, y } at their NEW positions
+    const plan = [];
+    for (const c of comps) { const ref = String(SG(c, 'Designator') || ''), x = SG(c, 'X'), y = SG(c, 'Y'), rot = SG(c, 'Rotation') || 0;
+      let ps = []; try { ps = (await P.getAllPinsByPrimitiveId(idOf(c))) || []; } catch (e) {}
+      const m = MOVES[ref];
+      if (m && !(near(x, m[0], 5) && near(y, m[1], 5))) { stale.push(ref + ' is at ' + r0(x) + ', ' + r0(y) + ' (list: ' + m[0] + ', ' + m[1] + ')'); continue; }
+      const a = m ? (m[4] - rot) * Math.PI / 180 : 0, cs = Math.cos(a), sn = Math.sin(a), tx = m ? m[2] : x, ty = m ? m[3] : y;
+      for (const p of ps) { const dx = SG(p, 'X') - x, dy = SG(p, 'Y') - y; pins.push({ ref, x: tx + dx * cs - dy * sn, y: ty + dx * sn + dy * cs, moved: !!m }); }
+      if (m) plan.push({ ref, c, to: { x: m[2], y: m[3], rotation: m[4] } }); }
+    const missing = Object.keys(MOVES).filter(r => !byRef[r]);
+    if (missing.length) stale.push('not on the board: ' + missing.join(', '));
+    if (stale.length) { report.problems.push('the board changed since alu_layout.csv - ' + stale.join('; ') + '. Nothing was changed. Run P6 again and send the new CSV to Claude.'); return report; }
+
+    // --- holes, logo, vias
+    const fills = (await getAll('pcb_PrimitiveFill')).filter(o => String(SG(o, 'Layer')) === '12' || /MULTI/i.test(String(SG(o, 'Layer'))));
+    const holes = [];   // { x, y, o, pg, to }
+    for (const o of fills) { const pg = polyOf(o); const c = pg && ctr(pg.src); if (!c) continue;
+      const h = HOLES.find(q => near(c[0], q[0], 10) && near(c[1], q[1], 10));
+      holes.push({ x: h ? h[2] : c[0], y: h ? h[3] : c[1], o, pg, d: h ? [h[2] - c[0], h[3] - c[1]] : null }); }
+    const holeMiss = HOLES.filter(q => !holes.some(h => h.d && near(h.x, q[2], 1) && near(h.y, q[3], 1)));
+    if (holeMiss.length) { report.problems.push('tooling hole(s) not found at ' + holeMiss.map(q => q[0] + ', ' + q[1]).join(' and ') + '. Nothing was changed - run P6 again.'); return report; }
+    const imgs = []; for (const cls of ['pcb_PrimitiveImage', 'pcb_PrimitiveObject']) for (const o of await getAll(cls)) imgs.push({ cls, o });
+    const logo = imgs.find(q => near(SG(q.o, 'X'), LOGO.from[0], 5) && near(SG(q.o, 'Y'), LOGO.from[1], 5));
+    if (!logo) { report.problems.push('the logo image is not at ' + LOGO.from.join(', ') + '. Nothing was changed - run P6 again.'); return report; }
+    const lw = SG(logo.o, 'Width'), lh = SG(logo.o, 'Height');
+    const vias = (await getAll('pcb_PrimitiveVia')).map(o => ({ x: SG(o, 'X'), y: SG(o, 'Y'), net: String(SG(o, 'Net') || '') }));
+
+    // --- checks at the new positions
+    const clash = [], viaHits = [], edge = [], d2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    for (let i = 0; i < pins.length; i++) { const p = pins[i]; if (!p.moved) continue;
+      for (let j = 0; j < pins.length; j++) { const q = pins[j]; if (q.ref === p.ref || (q.moved && j < i)) continue;
+        if (d2(p, q) < PIN_MIN) clash.push(p.ref + ' / ' + q.ref + ' ' + r0(d2(p, q)) + ' mil at ' + r0(p.x) + ', ' + r0(p.y)); }
+      for (const h of holes) if (d2(p, h) < HOLE_MIN) clash.push(p.ref + ' / hole at ' + r0(h.x) + ', ' + r0(h.y) + ' ' + r0(d2(p, h)) + ' mil');
+      for (const v of vias) if (d2(p, v) < VIA_MIN) viaHits.push(p.ref + ' pin at ' + r0(p.x) + ', ' + r0(p.y) + ' on via ' + v.net); }
+    for (const p of pins) if (p.x < X0 + EDGE_MIN || p.x > X1 - EDGE_MIN || p.y < YB + EDGE_MIN || p.y > YT - EDGE_MIN) edge.push(p.ref + ' pin at ' + r0(p.x) + ', ' + r0(p.y));
+    for (const h of holes) if (h.x > X1 - 60) edge.push('hole at ' + r0(h.x) + ', ' + r0(h.y));
+    // P4's body (right-angle, from the screenshot): 390 mil west / 436 mil east of its centre, from 125 mil north of it to the edge
+    if (MOVES.P4 && (MOVES.P4[2] - 390 < X0 + 10 || MOVES.P4[2] + 436 > X1)) edge.push('P4 body ' + (MOVES.P4[2] - 390) + '..' + (MOVES.P4[2] + 436));
+    report.p4Body = (MOVES.P4[2] - 390) + '..' + (MOVES.P4[2] + 436) + ' mil (edge ' + r0(X1) + '), flush with the north edge as before';
+    const offVias = vias.filter(v => v.x > X1).map(v => v.net + ' at ' + r0(v.x) + ', ' + r0(v.y));
+    report[APPLY ? 'moving' : 'wouldMove'] = plan.map(p => p.ref + ' > ' + p.to.x + ',' + p.to.y + (p.to.rotation !== (SG(p.c, 'Rotation') || 0) ? ' rot ' + p.to.rotation : '')).join('; ');
+    report.holes = HOLES.map(q => q[0] + ',' + q[1] + ' > ' + q[2] + ',' + q[3]).join('; ') + ' (0,0  0,-3300  3540,-2780 stay)';
+    report.logo = 'image ' + r0(lw) + ' x ' + r0(lh) + ' at ' + LOGO.from.join(',') + ' > NW corner ' + LOGO.to.join(',') + ', ' + LOGO.w + ' x ' + LOGO.h + ' (72 %)';
+    if (clash.length) report.clashes = clash;
+    if (edge.length) report.tooNearEdge = edge;
+    if (viaHits.length) report.viasOnNewPins = viaHits.length + ': ' + viaHits.slice(0, 12).join('; ') + (viaHits.length > 12 ? ' ...' : '');
+    if (offVias.length) report.viasOffBoard = offVias;
+    if (clash.length || edge.length) { report.problems.push('the move list has clashes (above). Nothing was changed - send this report to Claude.'); return report; }
+    if (!APPLY) { report.next = 'Nothing was changed. Tracks do not follow the parts: the moved parts must be rerouted, and vias on new pins / off the board deleted. If this looks right, run P8.'; return report; }
+
+    // --- apply (one undo step)
+    let grp = null; try { if (D && D.beginCommandGroup) grp = await D.beginCommandGroup('ALU P8 board 4 x 4 in'); } catch (e) {}
+    const failed = []; let moved = 0;
+    const s = ol.pg.src, ns = s[0] === 'R' ? (() => { const n = s.slice(); n[3] = Math.sign(+s[3] || 1) * NEW; return n; })() : mapSrc(s, (x, y) => [x > X1 + 1 ? x - CUT : x, y]);
+    if (!(ns && await mod('pcb_PrimitivePolyline', ol.o, { [ol.pg.k === 'ComplexPolygon' ? 'complexPolygon' : 'polygon']: mkPoly(ol.pg.k, ns) }))) failed.push('board outline');
+    for (const p of plan) { if (await mod('pcb_PrimitiveComponent', p.c, p.to)) moved++; else failed.push(p.ref); }
+    for (const h of holes) { if (!h.d) continue; const src = mapSrc(h.pg.src, (x, y) => [x + h.d[0], y + h.d[1]]);
+      if (src && await mod('pcb_PrimitiveFill', h.o, { [h.pg.k === 'ComplexPolygon' ? 'complexPolygon' : 'polygon']: mkPoly(h.pg.k, src) })) moved++; else failed.push('hole at ' + r0(h.x) + ', ' + r0(h.y)); }
+    if (await mod(logo.cls, logo.o, { x: LOGO.to[0], y: LOGO.to[1], width: LOGO.w, height: LOGO.h })) moved++; else failed.push('logo');
+    try { if (grp && grp.groupId) report.undo = (await D.commitCommandGroup(grp.groupId)) ? 'one step: Ctrl+Z' : 'Ctrl+Z, step by step'; } catch (e) {}
+    report.moved = moved;
+    // read back
+    const after = {}; for (const c of await getAll('pcb_PrimitiveComponent')) after[String(SG(c, 'Designator') || '')] = c;
+    const off = plan.filter(p => { const c = after[p.ref]; return !c || !near(SG(c, 'X'), p.to.x, 2) || !near(SG(c, 'Y'), p.to.y, 2); }).map(p => p.ref);
+    if (off.length) failed.push('not at the new place after the move: ' + off.join(', '));
+    const lg = (await getAll(logo.cls)).find(o => idOf(o) === idOf(logo.o));
+    if (lg) { report.logoNow = r0(SG(lg, 'X')) + ',' + r0(SG(lg, 'Y')) + ' size ' + r0(SG(lg, 'Width')) + ' x ' + r0(SG(lg, 'Height'));
+      if (!near(SG(lg, 'Width'), LOGO.w, 5)) report.logoNote = 'the size did not change - set it by hand (Properties: width ' + LOGO.w + ', height ' + LOGO.h + ' mil), else it overlaps the hole at 0,0 and C6'; }
+    const o2 = (await getAll('pcb_PrimitivePolyline')).find(o => idOf(o) === idOf(ol.o)), pg2 = o2 && polyOf(o2);
+    if (pg2) { const ps = ptsOf(pg2.src), w = pg2.src[0] === 'R' ? Math.abs(+pg2.src[3]) : Math.max(...ps.map(p => p[0])) - Math.min(...ps.map(p => p[0]));
+      report.outlineNow = (w / 1000).toFixed(2) + ' x 4.00 in'; if (!near(w, NEW, 5)) failed.push('outline is ' + (w / 1000).toFixed(2) + ' in wide - resize by hand'); }
+    if (failed.length) report.problems.push('not changed (locked or grouped? right-click > Unlock / Ungroup, Ctrl+Z, run P8 again): ' + failed.join(', '));
+    report.next = report.problems.length ? 'Send this report to Claude. Undo: Ctrl+Z.' :
+      'Done. Delete the vias listed, reroute the moved parts, delete the 4 net-less Inner2 pours, run P4 / P5 to rebuild the Inner1 pours, redo the dimensions, then DRC. Undo: Ctrl+Z.';
+    return report;
+  }
+
+  // P4 (poursCheck, changes nothing) / P5 (pours): Inner1 (layer 15) = signal layer with two pours, +5V and VDD, split so that the
+  // +5V and VDD pins fall in their own pour. The split is one straight cut, or a rectangle in one board corner (the other net gets the
+  // L-shaped rest), whichever leaves the fewest pins on the wrong side, then the widest clearance. Pours already on Inner1 are replaced.
+  // Inner2 (layer 16) = GND plane: only reported on.
+  if (MODE === 'poursCheck' || MODE === 'pours') {
+    const APPLY = MODE === 'pours', L1 = 15, L2 = 16, NA = '+5V', NB = 'VDD', EDGE = 20, GAP = 30;
+    const P = eda.pcb_PrimitiveComponent, D = eda.pcb_Document, PP = eda.pcb_PrimitivePour;
+    if (!P) { report.problems.push('this is not a PCB - open the PCB editor and run ALU > P4 / P5 there. Nothing was changed.'); return report; }
+    delete report.placed; delete report.wires; delete report.flags;
+    const r1 = v => Math.round(v * 10) / 10, idOf = o => SG(o, 'PrimitiveId'), inch = v => (v / 1000).toFixed(2);
+    const isL = (L, n) => L === n || String(L) === String(n);
+    const getAll = async cls => { const C = eda[cls]; if (!C || !C.getAll) return []; try { return (await C.getAll()) || []; } catch (e) { report.problems.push('could not read ' + cls + ': ' + msg(e)); return []; } };
+    const srcOf = o => { for (const k of ['Polygon', 'ComplexPolygon']) { const pg = SG(o, k); if (pg == null) continue; try { return pg.getSource ? pg.getSource() : pg; } catch (e) { return pg; } } return null; };
+
+    // --- board outline (layer 11): bounding box + corner radius
+    let bx0, bx1, by0, by1, rad = 0;
+    for (const o of await getAll('pcb_PrimitivePolyline')) { const L = SG(o, 'Layer'); if (!(isL(L, 11) || /OUTLINE/i.test(String(L)))) continue;
+      const s = srcOf(o); if (!Array.isArray(s)) continue;
+      if (s[0] === 'R') { const x = +s[1], y = +s[2], w = +s[3], h = Math.abs(+s[4]);   // top-left corner, height downwards (as P3 found)
+        bx0 = Math.min(x, x + w); bx1 = Math.max(x, x + w); by1 = y; by0 = y - h; rad = Math.abs(+s[6] || 0); }
+      else { const xs = [], ys = []; for (let i = 0; i < s.length;) { if (typeof s[i] === 'string') { i += (s[i] === 'ARC' || s[i] === 'CARC') ? 2 : 1; continue; }
+          xs.push(+s[i]); ys.push(+s[i + 1]); i += 2; }
+        if (!xs.length) continue; bx0 = Math.min(...xs); bx1 = Math.max(...xs); by0 = Math.min(...ys); by1 = Math.max(...ys);
+        rad = 120; }                                                   // unknown corners: assume rounded, chamfer 120 mil
+      break; }
+    if (bx0 == null) { report.problems.push('no board outline found. Nothing was changed.'); return report; }
+    report.board = inch(bx1 - bx0) + ' x ' + inch(by1 - by0) + ' in';
+    const X0 = bx0 + EDGE, X1 = bx1 - EDGE, Y0 = by0 + EDGE, Y1 = by1 - EDGE;
+
+    // --- every +5V / VDD pad (footprint pins + free pads)
+    const pads = [], seen = new Set(), K = (x, y) => Math.round(x) + ',' + Math.round(y);
+    const conn = {}; for (const c of DATA.conn) conn[c.ref + '-' + c.pin] = c.net;
+    for (const c of await getAll('pcb_PrimitiveComponent')) { const d = String(SG(c, 'Designator') || '');
+      let ps = []; try { ps = (await P.getAllPinsByPrimitiveId(idOf(c))) || []; } catch (e) {}
+      for (const p of ps) { const x = SG(p, 'X'), y = SG(p, 'Y'), n = String(SG(p, 'PadNumber') ?? SG(p, 'PinNumber') ?? '');
+        const net = String(SG(p, 'Net') || conn[d + '-' + n] || ''); seen.add(K(x, y));
+        if (net === NA || net === NB) pads.push({ x, y, net, name: (d || '?') + '-' + n, layer: SG(p, 'Layer') }); } }
+    for (const p of await getAll('pcb_PrimitivePad')) { const x = SG(p, 'X'), y = SG(p, 'Y'), net = String(SG(p, 'Net') || '');
+      if (!seen.has(K(x, y)) && (net === NA || net === NB)) pads.push({ x, y, net, name: 'free pad at ' + r1(x) + ', ' + r1(y), layer: SG(p, 'Layer') }); }
+    const nA = pads.filter(p => p.net === NA).length, nB = pads.length - nA;
+    report.pins = { [NA]: nA, [NB]: nB };
+    if (!nA || !nB) { report.problems.push('need both ' + NA + ' and ' + NB + ' pins on the board (found ' + nA + ' / ' + nB + '). Nothing was changed.'); return report; }
+    const smd = pads.filter(p => p.layer != null && !isL(p.layer, 12) && !/MULTI/i.test(String(p.layer)));
+    if (smd.length) report.smdPins = smd.map(p => p.name + ' (' + p.net + ', one-sided pad: needs a via to reach Inner1)');
+
+    // --- choose the split
+    const cuts = vals => { const u = [...new Set(vals.map(Math.round))].sort((a, b) => a - b), out = [];
+      for (let i = 1; i < u.length; i++) if (u[i] - u[i - 1] > GAP) out.push((u[i] + u[i - 1]) / 2); return out; };
+    const cxs = cuts(pads.map(p => p.x)), cys = cuts(pads.map(p => p.y));
+    const segD = (p, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((p.x - ax) * dx + (p.y - ay) * dy) / ((dx * dx + dy * dy) || 1)));
+      return Math.hypot(p.x - ax - t * dx, p.y - ay - t * dy); };
+    let best = null;
+    const consider = (s) => { // s: { inside(p) -> bool, segs: [[ax,ay,bx,by]], netIn, nCuts, ... }
+      const wrong = pads.filter(p => (s.inside(p) ? s.netIn : s.netOut) !== p.net);
+      const margin = Math.min(...pads.map(p => Math.min(...s.segs.map(g => segD(p, ...g)))));
+      const score = [wrong.length, s.nCuts, -margin];
+      if (!best || score[0] < best.score[0] || (score[0] === best.score[0] && (score[1] < best.score[1] || (score[1] === best.score[1] && score[2] < best.score[2]))))
+        best = Object.assign(s, { wrong, margin, score }); };
+    for (const [netIn, netOut] of [[NA, NB], [NB, NA]]) {
+      for (const c of cxs) consider({ kind: 'vertical cut', c, netIn, netOut, nCuts: 1, inside: p => p.x < c, segs: [[c, Y0, c, Y1]] });
+      for (const c of cys) consider({ kind: 'horizontal cut', c, netIn, netOut, nCuts: 1, inside: p => p.y > c, segs: [[X0, c, X1, c]] });
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const cx of cxs) for (const cy of cys) {   // corner: sx -1 = left, sy 1 = top
+        const ex = sx < 0 ? X0 : X1, ey = sy > 0 ? Y1 : Y0;
+        consider({ kind: 'corner ' + (sy > 0 ? 'top' : 'bottom') + '-' + (sx < 0 ? 'left' : 'right'), cx, cy, sx, sy, netIn, netOut, nCuts: 2,
+          inside: p => (sx < 0 ? p.x < cx : p.x > cx) && (sy > 0 ? p.y > cy : p.y < cy), segs: [[cx, cy, cx, ey], [cx, cy, ex, cy]] }); } }
+    if (!best) { report.problems.push('could not find a split. Nothing was changed.'); return report; }
+
+    // --- polygons (points, then the board corners chamfered so the copper stays inside a rounded outline)
+    const h = GAP / 2, rect = (a, b, c, d) => [[a, b], [c, b], [c, d], [a, d]];   // x a..c, y b..d
+    let polyIn, polyOut;
+    if (best.kind === 'vertical cut') { polyIn = rect(X0, Y0, best.c - h, Y1); polyOut = rect(best.c + h, Y0, X1, Y1); }
+    else if (best.kind === 'horizontal cut') { polyIn = rect(X0, best.c + h, X1, Y1); polyOut = rect(X0, Y0, X1, best.c - h); }
+    else { // build for the top-left corner, then mirror
+      const mx = x => best.sx < 0 ? x : X0 + X1 - x, my = y => best.sy > 0 ? y : Y0 + Y1 - y;
+      const cx = mx(best.cx), cy = my(best.cy);
+      const inTL = rect(X0, cy + h, cx - h, Y1);
+      const outTL = [[X0, Y0], [X1, Y0], [X1, Y1], [cx + h, Y1], [cx + h, cy - h], [X0, cy - h]];
+      const back = pts => { const m = pts.map(([x, y]) => [mx(x), my(y)]); return (best.sx < 0) === (best.sy > 0) ? m : m.reverse(); };
+      polyIn = back(inTL); polyOut = back(outTL); }
+    const cham = Math.max(0, rad - EDGE * 0.4);
+    const chamfer = pts => { if (cham < 1) return pts; const out = [];
+      const near = (a, b) => Math.abs(a - b) < 0.01;
+      pts.forEach((v, i) => { const corner = (near(v[0], X0) || near(v[0], X1)) && (near(v[1], Y0) || near(v[1], Y1));
+        if (!corner) { out.push(v); return; }
+        for (const q of [pts[(i + pts.length - 1) % pts.length], pts[(i + 1) % pts.length]]) {
+          const dx = q[0] - v[0], dy = q[1] - v[1], l = Math.hypot(dx, dy) || 1, k = Math.min(cham, l / 2) / l; out.push([v[0] + dx * k, v[1] + dy * k]); } });
+      return out; };
+    const src = pts => { const p = chamfer(pts).map(([x, y]) => [r1(x), r1(y)]); const s = [p[0][0], p[0][1], 'L']; for (const q of p.slice(1)) s.push(q[0], q[1]); return s; };
+    const sIn = src(polyIn), sOut = src(polyOut);
+    const simple = { how: best.kind + (best.c != null ? ' at ' + (best.kind[0] === 'v' ? 'x ' : 'y ') + r1(best.c) : ' at x ' + r1(best.cx) + ', y ' + r1(best.cy)) +
+      ': ' + best.netIn + ' ' + (best.kind[0] === 'v' ? 'left' : best.kind[0] === 'h' ? 'top' : 'in the corner') + ', ' + best.netOut + ' the rest',
+      traces: best.wrong.length, wrong: best.wrong, pours: [[best.netIn, sIn], [best.netOut, sOut]] };
+
+    // nearest-pin split on a 25 mil grid (see planRegions), used when it needs fewer extra traces than the straight / corner split
+    const net = k => k === 1 ? NA : NB;
+    let grid = null;
+    try { grid = planRegions(pads.map(p => ({ x: p.x, y: p.y, k: p.net === NA ? 1 : 2 })),
+      { X0, X1, Y0, Y1, bx0, bx1, by0, by1, rad, edge: EDGE }, { G: 25, GAPC: 2, KR: 60, CORR: 2, prefer: 1 }); } catch (e) { report.gridError = msg(e); }
+    // +5V is the supply (P4 in, ESP32 module and '181s out): keep it in one pour first, then fewest extra traces
+    const simple5Whole = !simple.wrong.some(p => p.net === NA);
+    const useGrid = grid && !grid.problems.length && (grid.split < (simple5Whole ? 0 : 1) || (grid.split === (simple5Whole ? 0 : 1) && grid.traces < simple.traces));
+    const desc = g => g.traces + ' extra trace(s), ' + g.pieces.filter(p => p.k === 1).length + ' ' + NA + ' + ' + g.pieces.filter(p => p.k === 2).length + ' ' + NB +
+      ' pour(s), ' + g.vertices + ' corners, ' + (g.corr * 2 + 1) * 25 + ' mil joining strips' + (g.problems.length ? ' (' + g.problems.join('; ') + ')' : '');
+    report.options = { 'straight / corner split': simple.traces + ' extra trace(s)' + (simple5Whole ? '' : ', ' + NA + ' split'),
+      ['nearest-pin, ' + NA + ' kept whole']: grid ? (grid.split ? 'not possible - ' : '') + desc(grid) : 'failed',
+      'nearest-pin, fewest traces': grid && grid.fewest ? desc(grid.fewest) : 'failed' };
+    report.chosen = useGrid ? 'nearest-pin, ' + NA + (grid.split ? ' split (could not keep it whole)' : ' kept whole') : 'straight / corner split';
+    let plan;
+    if (useGrid) {
+      const src2 = pts => { const p = pts.map(([x, y]) => [r1(x), r1(y)]), s = [p[0][0], p[0][1], 'L']; for (const q of p.slice(1)) s.push(q[0], q[1]); return s; };
+      const count = {}; plan = grid.pieces.map(pc => { const n = net(pc.k); count[n] = (count[n] || 0) + 1; return [n, src2(pc.pts), n + ' Inner1 ' + count[n]]; });
+      report.split = 'nearest-pin split (each spot goes to the nearest power pin), ' + (2 * 25) + ' mil gap between the nets';
+      const pinName = i => pads[i].name + ' (' + pads[i].net + ')';
+      if (grid.uncovered.length) report.wrongSide = grid.uncovered.map(i => pinName(i) + ' - no ' + pads[i].net + ' copper reached it: route it on Top / Bottom');
+      const islands = grid.pieces.filter((pc, i, all) => all.filter(q => q.k === pc.k).length > 1);
+      if (islands.length) report.islands = islands.map(pc => net(pc.k) + ' pour with ' + pc.pins.map(i => pads[i].name).join(', ') + ' - join the ' + net(pc.k) + ' pours with one trace');
+    } else {
+      plan = simple.pours.map(([n, s]) => [n, s, n + ' Inner1']);
+      report.split = simple.how;
+      report.clearance = r1(best.margin) + ' mil from the split line to the nearest power pin' + (best.margin < 60 ? ' - TIGHT, check it' : '');
+      if (best.wrong.length) report.wrongSide = best.wrong.map(p => p.name + ' (' + p.net + ') - route it on Top / Bottom');
+    }
+    report.pours = plan.map(([n, s, name]) => name + ': ' + s.filter(v => typeof v === 'number').length / 2 + ' corners');
+
+    const pours = await getAll('pcb_PrimitivePour');
+    const on1 = pours.filter(o => isL(SG(o, 'Layer'), L1)), on2 = pours.filter(o => isL(SG(o, 'Layer'), L2));
+    if (on1.length) report[APPLY ? 'replacing' : 'wouldReplace'] = on1.map(o => 'Inner1 pour, net ' + (SG(o, 'Net') || '(none)'));
+    const gndOK = on2.some(o => SG(o, 'Net') === 'GND');
+    report.inner2 = on2.length ? on2.map(o => 'pour, net ' + (SG(o, 'Net') || '(none)')).join('; ') + (gndOK ? ' - GND present, kept' : ' - no GND pour: P5 adds one')
+      : 'no pour on Inner2: P5 ' + (APPLY ? 'adds' : 'would add') + ' a full-board GND pour';
+    if (!gndOK) plan.push(['GND', src(rect(X0, Y0, X1, Y1)), 'GND Inner2', L2]);
+    if (!APPLY) { report.next = 'Nothing was changed. If the split looks right, run P5.'; return report; }
+    if (!PP || !PP.create || !eda.pcb_MathPolygon) { report.problems.push('this EasyEDA has no pour API (pcb_PrimitivePour.create). Nothing was changed.'); return report; }
+
+    // --- apply (one undo step). Every pour is CREATED (createPolygon of a closed ring works; open rings throw "reading 'primitiveId'"),
+    // checked by reading the layer back; other forms tried in turn. Old Inner1 pours are deleted only after all new Inner1 pours exist.
+    let grp = null; try { if (D && D.beginCommandGroup) grp = await D.beginCommandGroup('ALU P5 Inner1 / Inner2 pours'); } catch (e) {}
+    const finish = async () => { try { if (grp && grp.groupId) report.undo = (await D.commitCommandGroup(grp.groupId)) ? 'one step: Ctrl+Z' : 'Ctrl+Z, step by step'; } catch (e) {} };
+    const M = eda.pcb_MathPolygon, tried = [];
+    const closed = r => { const n = r.slice(); if (n[n.length - 2] !== r[0] || n[n.length - 1] !== r[1]) n.push(r[0], r[1]); return n; };
+    const forms = r => [   // [label, () => polygon object]
+      ['polygon, closed ring', () => M.createPolygon(closed(r))],
+      ['complex [closed ring]', () => M.createComplexPolygon && M.createComplexPolygon([closed(r)])],
+      ['polygon', () => M.createPolygon(r)],
+      ['complex [ring]', () => M.createComplexPolygon && M.createComplexPolygon([r])]];
+    const onLayer = async L => (await getAll('pcb_PrimitivePour')).filter(o => isL(SG(o, 'Layer'), L));
+    const oldIds = new Set(on1.map(idOf)), made = [];
+    let inner1OK = true;
+    for (const [net, r, name, layer = L1] of plan) {
+      let done = false;
+      for (const [fl, mk] of forms(r)) { let pg = null; try { pg = mk(); } catch (e) {} if (!pg) continue;
+        for (const [cl, call] of [['full', () => PP.create(net, layer, pg, 'solid', false, name, 1, 10, false)], ['short', () => PP.create(net, layer, pg)]]) {
+          const before = (await onLayer(layer)).filter(o => SG(o, 'Net') === net && !oldIds.has(idOf(o))).length;
+          try { await call(); } catch (e) { tried.push(name + ' ' + cl + ' ' + fl + ': ' + msg(e)); }
+          if ((await onLayer(layer)).filter(o => SG(o, 'Net') === net && !oldIds.has(idOf(o))).length > before) { done = true; made.push(name + (fl === 'polygon, closed ring' && cl === 'full' ? '' : ' (' + cl + ', ' + fl + ')')); break; } }
+        if (done) break; }
+      if (!done) { report.problems.push(name + ': could not be made - see "tried"'); if (layer === L1) inner1OK = false; } }
+    if (on1.length) {
+      if (inner1OK) { try { await PP.delete(on1.map(idOf)); } catch (e) {}
+        if ((await onLayer(L1)).some(o => oldIds.has(idOf(o)))) report.problems.push('old Inner1 pour(s) still there: select and delete them by hand'); else report.oldDeleted = on1.length; }
+      else report.problems.push('old Inner1 pour(s) kept, because a new Inner1 pour failed'); }
+    report.nowOnInner1 = (await onLayer(L1)).map(o => String(SG(o, 'Net') || '(no net)'));
+    report.nowOnInner2 = (await onLayer(L2)).map(o => String(SG(o, 'Net') || '(no net)'));
+    await finish();
+    if (tried.length) report.tried = tried.slice(0, 12);
+    report.made = made;
+    report.next = report.problems.length ? 'Send this report to Claude. Undo: Ctrl+Z.' : 'Done. Rebuild all copper pours, then DRC. Undo: Ctrl+Z.';
+    return report;
+  }
+
   report.problems.push('unknown mode ' + MODE);
   return report;
+}
+
+/*
+ * planRegions: split a board layer between two power nets (codes 1 and 2) on a G-mil grid.
+ * pads: [{x, y, k}] with k = 1 or 2.  B: {X0, X1, Y0, Y1 (copper area), bx0, bx1, by0, by1 (board), rad (outline corner), edge}.
+ * Start: every cell takes the net of its nearest pin. Then cut-off pieces of a net are joined to its biggest piece by a corridor
+ * (CORR cells either side, kept clear of the other net's pins), in both net orders; the order with the fewest extra traces wins.
+ * Cleanup: a gap of GAPC cells between the nets (the cell farther from its own pins gives way), no diagonal pinches, holes opened
+ * with a 1-cell slit, pinless pieces dropped. Each piece is traced into one rectilinear polygon (no holes, no self-contact).
+ * Returns {pieces: [{k, pts: [[x, y]...], pins: [pad indexes]}], uncovered: [pad indexes], traces, problems}.
+ */
+function planRegions(pads, B, O) {
+  const G = O.G || 25, GAPC = O.GAPC || 2, KR = O.KR || 60, PREFER = O.prefer || 0;   // prefer: net code to keep in one piece first
+  let CORR = O.CORR || 2, prot = null;   // prot: corridor cells - in the cleanup the other net gives way to them
+  const nx = Math.max(1, Math.floor((B.X1 - B.X0) / G)), ny = Math.max(1, Math.floor((B.Y1 - B.Y0) / G)), N = nx * ny;
+  const cxOf = i => B.X0 + (i + 0.5) * G, cyOf = j => B.Y0 + (j + 0.5) * G;
+  const blocked = new Uint8Array(N);
+  if (B.rad > B.edge + G) {
+    const cs = [[B.bx0 + B.rad, B.by0 + B.rad, -1, -1], [B.bx1 - B.rad, B.by0 + B.rad, 1, -1], [B.bx0 + B.rad, B.by1 - B.rad, -1, 1], [B.bx1 - B.rad, B.by1 - B.rad, 1, 1]];
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = cxOf(i), y = cyOf(j);
+      for (const [ax, ay, sx, sy] of cs) if ((x - ax) * sx > 0 && (y - ay) * sy > 0 && Math.hypot(x - ax, y - ay) > B.rad - B.edge - G * 0.75) blocked[j * nx + i] = 1; } }
+  const clampI = v => Math.max(0, Math.min(nx - 1, v)), clampJ = v => Math.max(0, Math.min(ny - 1, v));
+  const pinCell = pads.map(p => clampJ(Math.floor((p.y - B.Y0) / G)) * nx + clampI(Math.floor((p.x - B.X0) / G)));
+  const dist = [null, new Float64Array(N).fill(1e9), new Float64Array(N).fill(1e9)];
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const c = j * nx + i, x = cxOf(i), y = cyOf(j);
+    for (const p of pads) { const d = Math.hypot(p.x - x, p.y - y); if (d < dist[p.k][c]) dist[p.k][c] = d; } }
+  const N4 = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+  const nb = (c, d) => { const i = c % nx + N4[d][0], j = (c / nx | 0) + N4[d][1]; return i < 0 || j < 0 || i >= nx || j >= ny ? -1 : j * nx + i; };
+  const forbid = k => { const o = 3 - k, f = new Uint8Array(N), lim = KR + GAPC * G + G; for (let c = 0; c < N; c++) f[c] = blocked[c] || dist[o][c] < lim ? 1 : 0; return f; };
+  const F = [null, forbid(1), forbid(2)];
+
+  const pieces = (lab, k) => { const id = new Int32Array(N).fill(-1), out = [];
+    for (let s = 0; s < N; s++) { if (lab[s] !== k || id[s] >= 0) continue;
+      const cells = [s]; id[s] = out.length;
+      for (let q = 0; q < cells.length; q++) for (let d = 0; d < 4; d++) { const n = nb(cells[q], d); if (n >= 0 && lab[n] === k && id[n] < 0) { id[n] = out.length; cells.push(n); } }
+      out.push({ cells, pins: [] }); }
+    pads.forEach((p, i) => { if (p.k === k && id[pinCell[i]] >= 0) out[id[pinCell[i]]].pins.push(i); });
+    return { id, list: out }; };
+
+  // shortest corridor (Dijkstra, turn penalty) from piece `src` to piece `dst` through cells allowed for net k
+  const corridor = (lab, k, srcCells, dstId, id) => {
+    const S = N * 4, best = new Float64Array(S).fill(Infinity), prev = new Int32Array(S).fill(-1), heap = [];
+    const push = (c, s) => { heap.push([c, s]); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+    const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i;
+        if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+    for (const c of srcCells) for (let d = 0; d < 4; d++) { best[c * 4 + d] = 0; push(0, c * 4 + d); }
+    while (heap.length) { const [cost, s] = pop(); if (cost > best[s]) continue; const c = s >> 2, d0 = s & 3;
+      if (id[c] === dstId) { const path = []; for (let t = s; t >= 0; t = prev[t]) path.push(t >> 2); return path; }
+      for (let d = 0; d < 4; d++) { const n = nb(c, d); if (n < 0 || F[k][n]) continue;
+        const nc = cost + (lab[n] === k ? 0.2 : 1) + (d === d0 ? 0 : 3), t = n * 4 + d;
+        if (nc < best[t]) { best[t] = nc; prev[t] = s; push(nc, t); } } }
+    return null; };
+  const connect = (lab, k) => { const gaveUp = new Set();
+    for (let guard = 0; guard < 40; guard++) {
+      const P = pieces(lab, k), withPins = P.list.map((p, i) => [p, i]).filter(([p]) => p.pins.length);
+      if (withPins.length <= 1) return;
+      withPins.sort((a, b) => b[0].pins.length - a[0].pins.length || b[0].cells.length - a[0].cells.length);
+      const main = withPins[0][1], todo = withPins.slice(1).find(([p]) => !gaveUp.has(p.pins[0]));
+      if (!todo) return;
+      const path = corridor(lab, k, todo[0].cells, main, P.id);
+      if (!path) { gaveUp.add(todo[0].pins[0]); continue; }
+      for (const c of path) { const ci = c % nx, cj = c / nx | 0;
+        for (let dj = -CORR; dj <= CORR; dj++) for (let di = -CORR; di <= CORR; di++) { const i = ci + di, j = cj + dj;
+          if (i >= 0 && j >= 0 && i < nx && j < ny && !F[k][j * nx + i]) { lab[j * nx + i] = k; prot[j * nx + i] = 1; } } } } };
+
+  const own = (lab, c) => lab[c] ? dist[lab[c]][c] : 1e9;
+  const cleanup = lab => {
+    for (let round = 0; round < 12; round++) {
+      let changed = false;
+      // gap between the nets: of two cells of different nets within GAPC, the one farther from its own pins gives way
+      const kill = [];
+      for (let c = 0; c < N; c++) { if (!lab[c]) continue; const ci = c % nx, cj = c / nx | 0, dc = own(lab, c);
+        outer: for (let dj = -GAPC; dj <= GAPC; dj++) for (let di = -GAPC; di <= GAPC; di++) { const i = ci + di, j = cj + dj;
+          if (i < 0 || j < 0 || i >= nx || j >= ny) continue; const n = j * nx + i;
+          if (!lab[n] || lab[n] === lab[c]) continue;
+          const yield_ = prot[c] !== prot[n] ? prot[n] > prot[c] : (dc > own(lab, n) || (dc === own(lab, n) && lab[c] === 1));
+          if (yield_) { kill.push(c); break outer; } } }
+      for (const c of kill) { lab[c] = 0; changed = true; }
+      // diagonal pinches
+      for (let j = 0; j + 1 < ny; j++) for (let i = 0; i + 1 < nx; i++) {
+        const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1;
+        for (const [p, q, r, s] of [[a, d, b, c], [b, c, a, d]]) if (lab[p] && lab[p] === lab[q] && lab[r] !== lab[p] && lab[s] !== lab[p]) {
+          const v = prot[p] !== prot[q] ? (prot[p] ? q : p) : own(lab, p) >= own(lab, q) ? p : q; lab[v] = 0; changed = true; } }
+      // holes: fill the empty ones, slit the rest
+      for (const k of [1, 2]) { const P = pieces(lab, k);
+        for (let pi = 0; pi < P.list.length; pi++) {
+          const inP = c => P.id[c] === pi, seen = new Uint8Array(N), q = [];
+          for (let i = 0; i < nx; i++) for (const j of [0, ny - 1]) { const c = j * nx + i; if (!inP(c) && !seen[c]) { seen[c] = 1; q.push(c); } }
+          for (let j = 0; j < ny; j++) for (const i of [0, nx - 1]) { const c = j * nx + i; if (!inP(c) && !seen[c]) { seen[c] = 1; q.push(c); } }
+          for (let h = 0; h < q.length; h++) for (let d = 0; d < 4; d++) { const n = nb(q[h], d); if (n >= 0 && !inP(n) && !seen[n]) { seen[n] = 1; q.push(n); } }
+          for (let s = 0; s < N; s++) { if (inP(s) || seen[s]) continue;
+            const hole = [s]; seen[s] = 2;
+            for (let h = 0; h < hole.length; h++) for (let d = 0; d < 4; d++) { const n = nb(hole[h], d); if (n >= 0 && !inP(n) && !seen[n]) { seen[n] = 2; hole.push(n); } }
+            if (hole.every(c => !lab[c] && !blocked[c])) { for (const c of hole) lab[c] = k; changed = true; continue; }
+            // slit: BFS inside the piece from the hole's rim to the outside rim, avoiding the net's own pin cells
+            const pinNear = c => dist[k][c] < KR || prot[c], from = new Int32Array(N).fill(-2), bq = [];
+            for (const c of hole) for (let d = 0; d < 4; d++) { const n = nb(c, d); if (n >= 0 && inP(n) && from[n] === -2 && !pinNear(n)) { from[n] = -1; bq.push(n); } }
+            let end = -1;
+            for (let h = 0; h < bq.length && end < 0; h++) { const c = bq[h];
+              for (let d = 0; d < 4; d++) { const n = nb(c, d); if (n < 0 || seen[n] === 1) { end = c; break; } }
+              if (end >= 0) break;
+              for (let d = 0; d < 4; d++) { const n = nb(c, d); if (n >= 0 && inP(n) && from[n] === -2 && !pinNear(n)) { from[n] = c; bq.push(n); } } }
+            if (end >= 0) { for (let c = end; c >= 0; c = from[c]) lab[c] = 0; changed = true; }
+            break; } } }   // one hole per piece per round; pieces are recomputed next round
+      if (!changed) return; } };
+
+  const trace = cells => {   // outer boundary, region on the left (CCW, Y up); null if the piece still has a hole
+    const inS = new Uint8Array(N); for (const c of cells) inS[c] = 1;
+    const V = (i, j) => j * (nx + 1) + i, next = new Map();
+    for (const c of cells) { const i = c % nx, j = c / nx | 0, has = (di, dj) => { const a = i + di, b = j + dj; return a >= 0 && b >= 0 && a < nx && b < ny && inS[b * nx + a]; };
+      if (!has(0, -1)) next.set(V(i, j), V(i + 1, j)); if (!has(1, 0)) next.set(V(i + 1, j), V(i + 1, j + 1));
+      if (!has(0, 1)) next.set(V(i + 1, j + 1), V(i, j + 1)); if (!has(-1, 0)) next.set(V(i, j + 1), V(i, j)); }
+    const start = next.keys().next().value, loop = [start];
+    for (let v = next.get(start), g = 0; v !== start && g < next.size + 2; v = next.get(v), g++) loop.push(v);
+    if (loop.length !== next.size) return null;
+    const pt = v => [B.X0 + (v % (nx + 1)) * G, B.Y0 + Math.floor(v / (nx + 1)) * G], P = loop.map(pt), out = [];
+    for (let i = 0; i < P.length; i++) { const a = P[(i + P.length - 1) % P.length], b = P[i], c = P[(i + 1) % P.length];
+      if ((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) !== 0) out.push(b); }
+    return out; };
+
+  let best = null, fewest = null;
+  const variants = [];
+  for (const corr of [O.CORR || 2, 1]) for (const order of [[], [1, 2], [2, 1], [1], [2]]) variants.push([corr, order]);
+  for (const [corr, order] of variants) {
+    CORR = corr;
+    const lab = new Uint8Array(N); prot = new Uint8Array(N);
+    for (let c = 0; c < N; c++) lab[c] = blocked[c] ? 0 : dist[1][c] <= dist[2][c] ? 1 : 2;
+    for (const k of order) connect(lab, k);
+    cleanup(lab);
+    const res = { pieces: [], uncovered: [], problems: [], order };
+    for (const k of [1, 2]) for (const p of pieces(lab, k).list) {
+      if (!p.pins.length) continue;
+      const pts = trace(p.cells);
+      if (!pts) { res.problems.push('a net ' + k + ' piece kept a hole - not poured'); continue; }
+      res.pieces.push({ k, pts, pins: p.pins }); }
+    const covered = new Set(res.pieces.flatMap(p => p.pins));
+    pads.forEach((p, i) => { if (!covered.has(i)) res.uncovered.push(i); });
+    const per = k => res.pieces.filter(p => p.k === k).length;
+    res.traces = Math.max(0, per(1) - 1) + Math.max(0, per(2) - 1) + res.uncovered.length;
+    res.vertices = res.pieces.reduce((a, p) => a + p.pts.length, 0); res.corr = corr;
+    res.split = PREFER ? (per(PREFER) > 1 ? 1 : 0) : 0;
+    const key = r => [r.problems.length ? 1 : 0, r.split, r.traces, r.vertices], less = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i]; return false; };
+    if (!best || less(key(res), key(best))) best = res;
+    const key2 = r => [r.problems.length ? 1 : 0, r.traces, r.vertices];
+    if (!fewest || less(key2(res), key2(fewest))) fewest = res; }
+  best.fewest = fewest;
+  return best;
 }

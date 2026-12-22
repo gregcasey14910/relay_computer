@@ -6,7 +6,7 @@ Menu: schematic editor > ALU.
 """
 import json, os, subprocess, sys, uuid, zipfile
 
-VERSION = '0.5.1'
+VERSION = '0.8.1'
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import design
@@ -42,6 +42,13 @@ cfg = {
         {'id': 'aluAbout', 'title': 'About', 'registerFn': 'about'}]}],
                     'pcb': [{'id': 'aluPcbMenu', 'title': 'ALU', 'menuItems': [
         {'id': 'aluPcbPlace', 'title': 'P1. Place every part on the 5 in board (one Ctrl+Z undoes it)', 'registerFn': 'aluPcbPlace'},
+        {'id': 'aluPcbShrinkCheck', 'title': 'P2. Check: board 5 x 7 -> 5 x 4 in (changes nothing)', 'registerFn': 'aluPcbShrinkCheck'},
+        {'id': 'aluPcbShrink', 'title': 'P3. Shrink board to 5 x 4 in, move all but P4 + top holes north 3 in (one Ctrl+Z)', 'registerFn': 'aluPcbShrink'},
+        {'id': 'aluPcbPoursCheck', 'title': 'P4. Check: Inner1 +5V / VDD pours (changes nothing)', 'registerFn': 'aluPcbPoursCheck'},
+        {'id': 'aluPcbPours', 'title': 'P5. Make the Inner1 +5V / VDD pours (replaces Inner1 pours, one Ctrl+Z)', 'registerFn': 'aluPcbPours'},
+        {'id': 'aluPcbLayout', 'title': 'P6. List the board layout to a CSV file (changes nothing)', 'registerFn': 'aluPcbLayout'},
+        {'id': 'aluPcbFitCheck', 'title': 'P7. Check: board 5 x 4 -> 4 x 4 in, move list (changes nothing)', 'registerFn': 'aluPcbFitCheck'},
+        {'id': 'aluPcbFit', 'title': 'P8. Make the board 4 x 4 in and move the parts (one Ctrl+Z)', 'registerFn': 'aluPcbFit'},
         {'id': 'aluPcbAbout', 'title': 'About', 'registerFn': 'about'}]}]},
 }
 json.dump(cfg, open(cfg_path, 'w', encoding='utf-8'), indent='\t')
@@ -49,7 +56,7 @@ json.dump({}, open(os.path.join(HERE, 'locales', 'en.json'), 'w'))
 
 body = open(os.path.join(HERE, 'alu_template.js'), encoding='utf-8').read().replace('__DATA__', json.dumps(data, ensure_ascii=False))
 json.dump(data, open(os.path.join(HERE, 'dist', 'data.json'), 'w', encoding='utf-8'), ensure_ascii=False)
-open(os.path.join(HERE, 'dist', 'alu_build.js'), 'w', encoding='utf-8').write(body + '\nif (typeof module !== "undefined") module.exports = { aluBuild };\n')
+open(os.path.join(HERE, 'dist', 'alu_build.js'), 'w', encoding='utf-8').write(body + '\nif (typeof module !== "undefined") module.exports = { aluBuild, planRegions };\n')
 
 index = f"""var edaEsbuildExportName = (() => {{
 {body}
@@ -70,10 +77,17 @@ index = f"""var edaEsbuildExportName = (() => {{
   function aluDraw() {{ return run('draw'); }}
   function aluPcbPlace() {{ return run('pcb'); }}
   function aluSync() {{ return run('sync'); }}
+  function aluPcbShrinkCheck() {{ return run('shrinkCheck'); }}
+  function aluPcbShrink() {{ return run('shrink'); }}
+  function aluPcbPoursCheck() {{ return run('poursCheck'); }}
+  function aluPcbPours() {{ return run('pours'); }}
+  function aluPcbLayout() {{ return run('layout'); }}
+  function aluPcbFitCheck() {{ return run('fitCheck'); }}
+  function aluPcbFit() {{ return run('fit'); }}
   function about() {{
-    try {{ eda.sys_Dialog.showInformationMessage('ALU Rev 2 v{VERSION}. A1 probes the parts (changes nothing). A2 draws the whole schematic on an empty page with named stubs. A3 updates a drawn page to the current design. P1 (PCB editor) places every part on the 5 in board.', 'About'); }} catch (e) {{}}
+    try {{ eda.sys_Dialog.showInformationMessage('ALU Rev 2 v{VERSION}. A1 probes the parts (changes nothing). A2 draws the whole schematic on an empty page with named stubs. A3 updates a drawn page to the current design. P1 (PCB editor) places every part on the 5 in board. P2 checks and P3 does the 5 x 7 -> 5 x 4 in shrink (top edge, P4 and the top holes stay; the rest moves north 3 in). P4 checks and P5 makes the Inner1 +5V / VDD pours. P6 lists the board layout to a CSV file. P7 checks and P8 makes the board 4 x 4 in (NW corner kept) with the parts moved in.', 'About'); }} catch (e) {{}}
   }}
-  return {{ activate, aluProbe, aluDraw, aluPcbPlace, aluSync, about }};
+  return {{ activate, aluProbe, aluDraw, aluPcbPlace, aluSync, aluPcbShrinkCheck, aluPcbShrink, aluPcbPoursCheck, aluPcbPours, aluPcbLayout, aluPcbFitCheck, aluPcbFit, about }};
 }})();
 """
 index_path = os.path.join(HERE, 'dist', 'index.js')
