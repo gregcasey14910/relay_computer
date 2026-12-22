@@ -1,0 +1,107 @@
+
+--- 100 cycles (any key aborts) ---
+  cycle   1 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle   2 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle   3 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle   4 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle   5 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle   6 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle   7 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle   8 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle   9 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  10 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  11 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  12 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  13 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  14 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  15 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  16 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  17 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  18 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  19 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  20 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  21 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  22 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  23 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  24 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  25 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  26 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  27 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-NO-never-made
+  cycle  28 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-NO-never-made
+  cycle  29 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-NO-never-made
+  cycle  30 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-NO-never-made
+  cycle  31 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-NO-never-made
+  cycle  32 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-NO-never-made
+  cycle  33 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-NO-never-made
+  cycle  34 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-NO-never-made
+  cycle  35 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-NO-never-made
+  cycle  36 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-NO-never-made
+  cycle  37 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-NO-never-made
+  cycle  38 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  39 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  40 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  41 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-NO-never-made
+  cycle  42 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-NO-never-made
+  cycle  43 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-NO-never-made
+  cycle  44 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-NO-never-made
+  cycle  45 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-NO-never-made
+  cycle  46 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-NO-never-made
+  cycle  47 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-NO-never-made
+  cycle  48 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-NO-never-made
+  cycle  49 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-NO-never-made
+  cycle  50 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-NO-never-made
+  cycle  51 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-NO-never-made
+  cycle  52 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-NO-never-made
+  cycle  53 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  54 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  55 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  56 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  57 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  58 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  59 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  60 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  61 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  62 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  63 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  64 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  65 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  66 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  67 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  68 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  69 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  70 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  71 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  72 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  73 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  74 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  75 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  76 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  77 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  78 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  79 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  80 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  81 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  82 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  83 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  84 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  85 FAIL: restA-not-on-NC A-NC-never-remade
+  cycle  86 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-slow-operate
+  cycle  87 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-NO-never-made
+  cycle  88 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-NO-never-made
+  cycle  89 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-NO-never-made
+  cycle  90 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-NO-never-made
+  cycle  91 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-NO-never-made
+  cycle  92 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-NO-never-made
+  cycle  93 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-NO-never-made
+  cycle  94 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-NO-never-made
+  cycle  95 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-NO-never-made
+  cycle  96 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-NO-never-made
+  cycle  97 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-NO-never-made
+  cycle  98 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-NO-never-made
+  cycle  99 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-NO-never-made
+  cycle 100 FAIL: restA-not-on-NC A-NO-never-made A-NC-never-remade B-NO-never-made
+  0/100 cycles passed
+  pole A: operate  4.16..26.33 ms  release 99.00.. 0.00 ms  max bounces op 1 rel 0  worst hold 968 mV
+  pole B: operate  4.09..26.40 ms  release  3.72.. 3.89 ms  max bounces op 0 rel 0  worst hold 2959 mV
+DATA,1,FAIL,100,0,4.16,4.99,26.33,-1.00,-1.00,-1.00,1,0,393,968,4.09,5.98,26.40,3.72,3.83,3.89,0,0,1237,2959
+  RELAY FAIL

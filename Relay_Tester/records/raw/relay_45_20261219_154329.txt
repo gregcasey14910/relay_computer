@@ -1,0 +1,52 @@
+
+--- 100 cycles (any key aborts) ---
+  cycle  45 FAIL: A-NO-never-made A-dirty-NO(2959mV) B-NO-never-made B-dirty-NO(2959mV)
+  cycle  46 FAIL: A-NO-never-made A-dirty-NO(2959mV) B-NO-never-made B-dirty-NO(2959mV)
+  cycle  47 FAIL: A-NO-never-made A-dirty-NO(2959mV) B-NO-never-made B-dirty-NO(2959mV)
+  cycle  48 FAIL: A-NO-never-made A-dirty-NO(2959mV) B-NO-never-made B-dirty-NO(2959mV)
+  cycle  49 FAIL: A-NO-never-made A-dirty-NO(2959mV) B-NO-never-made B-dirty-NO(2959mV)
+  cycle  50 FAIL: A-NO-never-made A-dirty-NO(1824mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle  51 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(535mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle  52 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(528mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle  53 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(564mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle  54 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(600mV) B-NO-never-made B-dirty-NO(2959mV)
+  cycle  55 FAIL: A-NO-never-made A-dirty-NO(2959mV) B-NO-never-made B-dirty-NO(2959mV)
+  cycle  56 FAIL: restA-not-on-NC A-NO-never-made A-dirty-NO(564mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle  57 FAIL: A-NO-never-made A-dirty-NO(2959mV) B-NO-never-made B-dirty-NO(2959mV)
+  cycle  58 FAIL: A-slow-operate B-slow-operate
+  cycle  59 FAIL: A-NO-never-made A-dirty-NO(2959mV) B-NO-never-made B-dirty-NO(2959mV)
+  cycle  60 FAIL: A-NO-never-made A-dirty-NO(2959mV) B-NO-never-made B-dirty-NO(2959mV)
+  cycle  61 FAIL: A-NO-never-made A-dirty-NO(2959mV) B-NO-never-made B-dirty-NO(2959mV)
+  cycle  62 FAIL: A-NO-never-made A-dirty-NO(2959mV) B-NO-never-made B-dirty-NO(2959mV)
+  cycle  63 FAIL: A-NO-never-made A-dirty-NO(2959mV) B-NO-never-made B-dirty-NO(2959mV)
+  cycle  64 FAIL: A-NO-never-made A-dirty-NO(2959mV) B-NO-never-made B-dirty-NO(2959mV)
+  cycle  65 FAIL: A-NO-never-made A-dirty-NO(2959mV) B-NO-never-made B-dirty-NO(2959mV)
+  cycle  66 FAIL: A-NO-never-made A-dirty-NO(2959mV) B-NO-never-made B-dirty-NO(2959mV)
+  cycle  67 FAIL: A-NO-never-made A-dirty-NO(2959mV) B-NO-never-made B-dirty-NO(2959mV)
+  cycle  68 FAIL: A-slow-operate B-slow-operate B-dirty-NO(361mV)
+  cycle  69 FAIL: A-NO-never-made A-dirty-NO(2959mV) B-NO-never-made B-dirty-NO(2959mV)
+  cycle  70 FAIL: A-NO-never-made A-dirty-NO(2959mV) B-NO-never-made B-dirty-NO(2959mV)
+  cycle  71 FAIL: A-NO-never-made A-dirty-NO(2959mV) B-NO-never-made B-dirty-NO(2959mV)
+  cycle  72 FAIL: A-NO-never-made A-dirty-NO(2959mV) B-NO-never-made B-dirty-NO(2959mV)
+  cycle  73 FAIL: A-NO-never-made A-dirty-NO(2959mV) B-NO-never-made B-dirty-NO(2959mV)
+  cycle  74 FAIL: A-NO-never-made A-dirty-NO(2959mV) B-NO-never-made B-dirty-NO(2959mV)
+  cycle  75 FAIL: A-NO-never-made A-dirty-NO(2959mV) B-NO-never-made B-dirty-NO(2959mV)
+  cycle  76 FAIL: A-NO-never-made B-NO-never-made
+  cycle  79 FAIL: A-NO-never-made A-dirty-NO(2959mV) B-NO-never-made B-dirty-NO(2959mV)
+  cycle  80 FAIL: A-NO-never-made A-dirty-NO(2959mV) B-NO-never-made B-dirty-NO(2959mV)
+  cycle  81 FAIL: A-NO-never-made A-dirty-NO(2959mV) B-NO-never-made B-dirty-NO(2959mV)
+  cycle  82 FAIL: A-NO-never-made A-dirty-NO(2959mV) B-NO-never-made B-dirty-NO(2959mV)
+  cycle  83 FAIL: A-NO-never-made A-dirty-NO(2959mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  cycle  84 FAIL: A-NO-never-made A-dirty-NO(2959mV) B-NO-never-made B-dirty-NO(2959mV)
+  cycle  85 FAIL: A-NO-never-made A-dirty-NO(2959mV) B-NO-never-made B-dirty-NO(2959mV)
+  cycle  86 FAIL: A-NO-never-made A-dirty-NO(2959mV) B-NO-never-made B-dirty-NO(2959mV)
+  cycle  87 FAIL: A-NO-never-made A-dirty-NO(2959mV) B-NO-never-made B-dirty-NO(2959mV)
+  cycle  88 FAIL: A-NO-never-made A-dirty-NO(2959mV) B-NO-never-made B-dirty-NO(2959mV)
+  cycle  89 FAIL: A-NO-never-made A-dirty-NO(2959mV) B-NO-never-made B-dirty-NO(2959mV)
+  cycle  90 FAIL: A-NO-never-made A-dirty-NO(2959mV) B-NO-never-made B-dirty-NO(2959mV)
+  cycle  91 FAIL: A-NO-never-made A-dirty-NO(2959mV) A-NC-never-remade B-NO-never-made B-dirty-NO(2959mV)
+  55/100 cycles passed
+  pole A: operate  4.63..28.19 ms  release  1.99.. 6.01 ms  max bounces op 0 rel 0  worst hold 2959 mV
+  pole B: operate  4.56..28.12 ms  release  2.07.. 3.18 ms  max bounces op 0 rel 1  worst hold 2959 mV
+DATA,1,FAIL,100,55,4.63,5.58,28.19,1.99,3.30,6.01,0,0,1130,2959,4.56,5.48,28.12,2.07,3.06,3.18,0,1,1264,2959
+  RELAY FAIL

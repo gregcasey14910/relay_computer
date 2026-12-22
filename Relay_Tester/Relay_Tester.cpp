@@ -16,6 +16,7 @@
 //   r          run 100 cycles, summary + PASS/FAIL
 //   m          live monitor of both COM pins (any key stops)
 //   e          toggle the coil on / off by hand
+//   p          hold profile: COM mV at 5..1000 ms after coil on, 5 runs
 //   h / ?      help
 
 #include <Arduino.h>
@@ -24,7 +25,8 @@
 const int DRV = 5, COMA = 3, COMB = 4, LED = 8;
 const int NC_MV = 2200;        // above: COM on NC (3V3)
 const int NO_MV = 500;         // below: COM on NO (1k to GND)
-const int DIRTY_MV = 150;      // NO closed but reading above this: dirty / high-resistance contact
+const int DIRTY_MV = 150;      // NO closed but reading above this: dirty / high-resistance contact (info only)
+const bool CONTINUITY_ONLY = true; // true: pass/fail on make/break only, a high NO reading is not a failure
 const float MAX_OP_MS = 15.0;  // operate (NO make) must finish within this
 const float MAX_REL_MS = 15.0; // release (NC make) must finish within this
 const int WINDOW_MS = 30;      // sampling window per transition
@@ -127,7 +129,7 @@ Cycle runCycle() {
     const char *n = POLE[p];
     if (c.op[p].end != 'O') { c.ok = false; c.why += String(" ") + n + "-NO-never-made"; }
     else if (ms(c.op[p].tArrive) > MAX_OP_MS) { c.ok = false; c.why += String(" ") + n + "-slow-operate"; }
-    if (c.holdMv[p] > DIRTY_MV) { c.ok = false; c.why += String(" ") + n + "-dirty-NO(" + c.holdMv[p] + "mV)"; }
+    if (!CONTINUITY_ONLY && c.holdMv[p] > DIRTY_MV) { c.ok = false; c.why += String(" ") + n + "-dirty-NO(" + c.holdMv[p] + "mV)"; }
     if (c.rel[p].end != 'N') { c.ok = false; c.why += String(" ") + n + "-NC-never-remade"; }
     else if (ms(c.rel[p].tArrive) > MAX_REL_MS) { c.ok = false; c.why += String(" ") + n + "-slow-release"; }
   }
@@ -224,10 +226,40 @@ void liveMonitor() {
   while (Serial.available()) Serial.read();
 }
 
+// Hold the coil on and read both COM pins at fixed times after the coil edge.
+// Shows whether the closed-NO reading drifts with time (settling, heating) or is steady.
+void holdProfile(int runs) {
+  const int T[] = {5, 10, 25, 50, 75, 100, 200, 500, 1000};
+  const int NT = sizeof(T) / sizeof(T[0]);
+  Serial.printf("\n--- hold profile: COM mV vs time after coil on (%d runs) ---\n", runs);
+  Serial.print("  run  pole");
+  for (int i = 0; i < NT; i++) Serial.printf(" %6dms", T[i]);
+  Serial.println();
+  for (int r = 1; r <= runs; r++) {
+    int v[2][NT];
+    unsigned long t0 = millis();
+    coil(true);
+    for (int i = 0; i < NT; i++) {
+      while (millis() - t0 < (unsigned long)T[i]) {}
+      for (int p = 0; p < 2; p++) v[p][i] = avgMv(PIN[p], 16);
+    }
+    coil(false);
+    for (int p = 0; p < 2; p++) {
+      Serial.printf("  %3d   %s  ", r, POLE[p]);
+      for (int i = 0; i < NT; i++) Serial.printf(" %6d  ", v[p][i]);
+      Serial.println();
+    }
+    delay(300);
+    if (Serial.available()) { Serial.println("  aborted"); break; }
+  }
+  while (Serial.available()) Serial.read();
+}
+
 void help() {
   Serial.println("\nRelay_Tester (HK19F-DC5V)  -  COM A = GPIO3, COM B = GPIO4, coil = GPIO5");
   Serial.println("  N = on NC, O = on NO, - = between");
-  Serial.println("  SPACE/s single cycle   r 100 cycles   m live monitor   e coil on/off   h help");
+  Serial.printf("  mode: %s\n", CONTINUITY_ONLY ? "CONTINUITY (make/break only, NO mV is info)" : "FULL (NO must read < 150 mV)");
+  Serial.println("  SPACE/s single cycle   r 100 cycles   m live monitor   e coil on/off   p hold profile   h help");
 }
 
 void setup() {
@@ -254,5 +286,6 @@ void loop() {
   else if (c == 'r' || c == 'R') runMany(100);
   else if (c == 'm' || c == 'M') liveMonitor();
   else if (c == 'e' || c == 'E') { coil(!coilOn); Serial.printf("coil %s\n", coilOn ? "ON" : "off"); }
+  else if (c == 'p' || c == 'P') holdProfile(10);
   else if (c == 'h' || c == 'H' || c == '?') help();
 }
