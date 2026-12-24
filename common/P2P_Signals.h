@@ -166,6 +166,9 @@ enum BitField {
 #define SIGNAL    200
 #define PING      201
 #define CHAN_BEACON 202   // broadcast by the Master every 250 ms; value = the Master's radio channel
+#define RELAY_CLEAR 203   // to a relay register board: release every relay, then emulate the registers in its ESP32; reply value = 00
+#define RELAY_ON    204   // to a relay register board: hold the registers in the relays from now on; reply value = 01
+#define REPLY_RELAYS 0x80 // set in dst_idx of a relay register board's replies while it works with its relays
 
 // =====================================================================================================
 // HELPER FUNCTIONS
@@ -296,6 +299,8 @@ inline const char* getSignalName(uint8_t signal) {
     case SIGNAL:    return "SIGNAL";
     case PING:      return "PING";
     case CHAN_BEACON: return "CHAN_BEACON";
+    case RELAY_CLEAR: return "RELAY_CLEAR";
+    case RELAY_ON:  return "RELAY_ON";
     default:        return "UNKNOWN";
   }
 }

@@ -9,17 +9,17 @@ bool fpga_request(uint8_t signal, uint8_t value);   // RLA/RLD/RSA/RSD with send
 bool reg_request(uint8_t signal, uint8_t value); // any remote A/B/C/D select or load: FPGA or relay board
 bool alu_op(uint8_t fct, uint8_t b, uint8_t c);     // FCT, B, C to the ALU board; result -> Da_B, flags
 const char* fpga_link_text();                       // "ch6" or "LOST", for the status line
-// RELAY button: B and C on the relay board, or emulated here (quiet, no wear). Always off at power-up.
-enum RelayState { RELAY_OFF, RELAY_FINDING, RELAY_ON, RELAY_FAULT };
-void relay_toggle();                                // select RELAY / back to emulation
-void relay_off();                                   // back to emulation now; the values stay
-void relay_reload();                                // after a reset: write B and C to the relays again
+// The relay card (RELAY_UNITS, slot known to be populated) holds its registers whenever it answers. The RELAY
+// button chooses: in its relays, or emulated in its ESP32 with the relays released. Always off at power-up.
+void relay_toggle();                                // the RELAY button
+void relay_off();                                   // self-test: registers in the CYD now, relays released
+void relay_reload();                                // after a reset: load the registers into the card again
 void relay_suspend();                               // TT screen: Wi-Fi takes the radio; the switch stays as it is
-void relay_resume();                                // back: radio channel again, then look for the board
+void relay_resume();                                // back: radio channel again, then look for the card
 void relay_service();                               // call every loop, between states
-RelayState relay_state();
-bool relay_lamp();                                  // red LED = the switch: lit when RELAY is selected, board or not
-const char* relay_text();                           // status line: EMUL, NoBrd, RELAY, RlyEr
+bool relay_lamp();                                  // red LED = the switch
+bool card_linked();                                 // the card holds its registers now
+const char* relay_text();                           // status: CARD, RELAY, NoBrd, RlyEr, EMUL (no card), ...
 void remote_service();                              // call every loop: channel beacon, stats
 
 #endif

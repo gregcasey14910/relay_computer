@@ -240,7 +240,7 @@ extern bool decode_quiet;
 
 bool selftest_run() {
   if (tt_active()) { Serial.println("[test] press button 7 (RC) first"); return false; }
-  relay_off();                               // never test on the relays; press RELAY again afterwards
+  relay_off();                               // test the CYD itself, never the relays; the card is linked again afterwards
   if (!ALL_EMULATED) {
     Serial.println("[test] needs full emulation: build and upload env cyd_full");
     return false;
@@ -319,7 +319,7 @@ void serial_commands() {
     } else if (line[0] == 'r' && !tt_active()) {
       panel_reset();
     } else if (line[0] == 'f' && !tt_active()) {
-      if (is_t(em_AReg)) Serial.println("[panel] A and D are emulated: no FPGA bridge to find");
+      if (!FPGA_AD) Serial.println("[panel] A and D are not in the FPGA: no bridge to find");
       else fpga_link();
 #ifdef TT_SHOT
     } else if (line[0] == 'p') {

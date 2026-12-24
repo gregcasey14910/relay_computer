@@ -17,6 +17,8 @@ bool panel_stepping();
 void panel_halt();          // stop the clock (HALT instruction, or a remote board failed)
 void panel_reset();         // PC = 0, registers cleared
 void panel_step_state();
+void panel_wait();              // call while waiting for a remote board: keeps the buttons quick
+bool panel_take_relay_press();  // RELAY pressed during such a wait
 void panel_button(int n);   // act as if button n (1..8) was pressed
 
 #endif

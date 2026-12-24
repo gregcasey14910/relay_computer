@@ -36,7 +36,7 @@ void setup() {
   Serial.println("=== MASTER BOOTING ===");
 
 #ifdef TARGET_CYD
-  emulate_type |= RELAY_UNITS;             // relay boards always start emulated; button 8 switches them in
+  emulate_type |= RELAY_UNITS;             // emulated here until the card answers (cyd_remote.cpp)
   // CYD: no OLED. With everything emulated nothing is on the air: the radio stays off
   if (!ALL_EMULATED) initESPNow();
   pinMode(21, OUTPUT);
@@ -47,7 +47,7 @@ void setup() {
   display.setRotation(2);   // 180 degrees, USB cable at top (same as CYD_MONITOR)
   display.fillScreen(ILI9341_BLACK);
   if (ALL_EMULATED) {
-    Serial.printf("CYD: FULL emulation, every unit runs here, radio off (emulate_type=0x%04X)\n", emulate_type);
+    Serial.printf("CYD: FULL emulation; cards in their slots: 0x%04X\n", SLOTS_POPULATED);
     Serial.println("Type ? for the serial commands");
   } else {
     Serial.printf("CYD: working with remote boards (emulate_type=0x%04X)\n", emulate_type);

@@ -1,8 +1,9 @@
 // cyd_remote.cpp - CYD build: the remote modules, over ESP-NOW
 //
-//   Registers A and D: the MiniZed FPGA, through the ESP32-C3 bridge (IDX_FPGA_AD, COM22)
+//   Relay board #1:    registers A and D (slot 1; RELAY_UNITS 0x0009) or B and C (0x0006). LO = R0..R7,
+//                      HI = R8..RF. RELAY switch (button 8): in its relays, or emulated in its ESP32
+//   env cyd, A and D:  the MiniZed FPGA, through the ESP32-C3 bridge (IDX_FPGA_AD, COM22)
 //                      A = R[7:0], D = R[15:8].  RLA/RLD load a byte, RSA/RSD read one onto the data bus.
-//   Registers B and C: relay board #1, only while the RELAY switch (button 8) is on; else emulated here
 //   ALU:               the ALU board (ESP32-S3, IDX_ALU, COM24), 74HCT181 emulation
 //
 // Radio channel: the bridge is joined to the router, so its radio is on the router's channel. At boot
@@ -29,16 +30,42 @@
 
 #define FPGA_MAC        device_MACs[IDX_FPGA_AD]
 #define ALU_MAC         device_MACs[IDX_ALU]
-#define RELAY_MAC       device_MACs[IDX_REG_B]   // relay board #1 holds B (R0..R7) and C (R8..RF)
+#if RELAY_UNITS == 0x0009          // slot 1, Type 1: A and D
+#define LO_NAME 'A'
+#define HI_NAME 'D'
+#define LO_VAR  A_Rg
+#define HI_VAR  D_Rg
+#define LOAD_LO RLA
+#define LOAD_HI RLD
+#define SEL_LO  RSA
+#define SEL_HI  RSD
+#define LO_IDX  IDX_REG_A
+#define HI_IDX  IDX_REG_D
+#elif RELAY_UNITS == 0x0006
+#define LO_NAME 'B'
+#define HI_NAME 'C'
+#define LO_VAR  B_Rg
+#define HI_VAR  C_Rg
+#define LOAD_LO RLB
+#define LOAD_HI RLC
+#define SEL_LO  RSB
+#define SEL_HI  RSC
+#define LO_IDX  IDX_REG_B
+#define HI_IDX  IDX_REG_C
+#else
+#error "RELAY_UNITS: 0x0009 (A and D) or 0x0006 (B and C)"
+#endif
+#define RELAY_MAC       device_MACs[LO_IDX]      // relay board #1: LO = R0..R7, HI = R8..RF
 #define TRIES           10
 #define TIMEOUT_MS      300
 #define RELAY_TIMEOUT_MS 1500                    // a relay load = write + read back, about 600 ms
 
 static uint8_t radio_channel = 1;
 static bool halt_on_fail = true;
+static int tries = TRIES;
 static bool fpga_ok = false;
 struct Stats { uint32_t ops, retried, failed; };
-static Stats st_ad = {0, 0, 0}, st_alu = {0, 0, 0}, st_bc = {0, 0, 0};
+static Stats st_ad = {0, 0, 0}, st_alu = {0, 0, 0}, st_rly = {0, 0, 0};
 
 const char* fpga_link_text() {
   static char buf[8];
@@ -62,6 +89,8 @@ static void add_peer(const uint8_t* mac) {
   esp_now_add_peer(&p);
 }
 
+static bool relay_dropped = false;   // RELAY was pressed during a relay request
+
 // One transmission with an explicit seq; true if a response with that seq arrived in time.
 static bool tx(const uint8_t* mac, uint8_t dst, uint8_t seq, uint8_t signal, uint8_t value, uint16_t timeout_ms) {
   P2PMessage req;
@@ -76,7 +105,13 @@ static bool tx(const uint8_t* mac, uint8_t dst, uint8_t seq, uint8_t signal, uin
   expected_seq = seq;
   if (esp_now_send(mac, (uint8_t*)&req, sizeof(req)) != ESP_OK) return false;
   unsigned long t0 = millis();
-  while (!response_received && millis() - t0 < timeout_ms) delay(1);
+  while (!response_received && millis() - t0 < timeout_ms) {
+    panel_wait();
+    if (dst == LO_IDX || dst == HI_IDX) {        // RELAY pressed: do not wait for the relays any longer
+      if (panel_take_relay_press()) { relay_dropped = true; return false; }
+    }
+    delay(1);
+  }
   return response_received;
 }
 
@@ -87,7 +122,7 @@ static bool request(const char* who, Stats& st, const uint8_t* mac, uint8_t dst,
                     uint8_t signal, uint8_t value, Checker ok, uint16_t timeout_ms = TIMEOUT_MS) {
   st.ops++;
   uint8_t seq = next_seq_num++;
-  for (int t = 1; t <= TRIES; t++) {
+  for (int t = 1; t <= tries; t++) {
     if (tx(mac, dst, seq, signal, value, timeout_ms)) {
       if (ok(signal, value)) {
         if (t > 1) {
@@ -99,16 +134,18 @@ static bool request(const char* who, Stats& st, const uint8_t* mac, uint8_t dst,
       Serial.printf("[%s] %s try %d: CHECK failed (value %02X, data16 %04X)\n", who, getSignalName(signal), t,
                     pending_response.value, pending_response.data16);
       seq = next_seq_num++;            // bad reply: start over with a fresh seq
+    } else if (relay_dropped) {
+      return false;
     } else {
       Serial.printf("[%s] %s try %d: no reply\n", who, getSignalName(signal), t);
     }
   }
   st.failed++;
   if (!halt_on_fail) {
-    Serial.printf("[%s] %s FAILED after %d tries\n", who, getSignalName(signal), TRIES);
+    Serial.printf("[%s] %s FAILED after %d tries\n", who, getSignalName(signal), tries);
     return false;
   }
-  Serial.printf("[%s] %s FAILED after %d tries - halting\n", who, getSignalName(signal), TRIES);
+  Serial.printf("[%s] %s FAILED after %d tries - halting\n", who, getSignalName(signal), tries);
   panel_halt();
   return false;
 }
@@ -159,54 +196,64 @@ bool fpga_request(uint8_t signal, uint8_t value) {
   return ok;
 }
 
-// ---------------------------------------------------------------- relay board: B and C
-// reply value = the byte read back from the relays, data16 = the board's R (C<<8 | B)
-static bool bc_ok(uint8_t signal, uint8_t value) {
+// ---------------------------------------------------------------- relay board
+// reply value = the byte read back from the relays, data16 = the board's R (HI<<8 | LO)
+static bool selected = false;         // the RELAY switch = the red LED
+static bool relays_bad = false;       // the relays failed: the card emulates until RELAY is pressed again
+static bool use_relays() { return selected && !relays_bad; }
+
+static bool relay_ok(uint8_t signal, uint8_t value) {
   volatile P2PMessage& r = pending_response;
   if (r.msg_type != MSG_RESPONSE || r.signal != signal) return false;
+  if (((r.dst_idx & REPLY_RELAYS) != 0) != use_relays()) return false;   // the card is in the other mode
   uint8_t lo = r.data16 & 0xFF, hi = r.data16 >> 8;
   switch (signal) {
-    case RLB: return r.value == value && lo == value;
-    case RLC: return r.value == value && hi == value;
-    case RSB: return r.value == lo;
-    case RSC: return r.value == hi;
+    case LOAD_LO: return r.value == value && lo == value;
+    case LOAD_HI: return r.value == value && hi == value;
+    case SEL_LO: return r.value == lo && r.value == value;   // value = what this register should hold
+    case SEL_HI: return r.value == hi && r.value == value;
+    case RELAY_ON: return r.value == 1;
   }
   return false;
 }
 
-static bool bc_request(uint8_t signal, uint8_t value) {
-  uint8_t dst = (signal == RLB || signal == RSB) ? IDX_REG_B : IDX_REG_C;
-  return request("BC", st_bc, RELAY_MAC, dst, signal, value, bc_ok, RELAY_TIMEOUT_MS);
+static bool relay_request(uint8_t signal, uint8_t value) {
+  if (signal == SEL_LO) value = varValues[LO_VAR] & 0xFF;
+  if (signal == SEL_HI) value = varValues[HI_VAR] & 0xFF;
+  uint8_t dst = (signal == LOAD_LO || signal == SEL_LO) ? LO_IDX : HI_IDX;
+  bool relays = use_relays();
+  tries = relays ? TRIES : 4;                      // without relays a card answers in a few ms: do not wait long
+  bool ok = request("card 1", st_rly, RELAY_MAC, dst, signal, value, relay_ok, relays ? RELAY_TIMEOUT_MS : 100);
+  tries = TRIES;
+  return ok;
 }
 
-// ---------------------------------------------------------------- RELAY switch (button 8)
-// Off:     B and C emulated here, the relay board gets nothing.
-// Finding: RELAY is selected but no board has answered: the program keeps running in emulation. We beacon
-//          our channel (the board scans 1..13, about 4 s) and PING; after RELAY_FIND_MS only now and then,
-//          so a board that is powered up later still joins.
-// On:      at the start of an instruction (or while halted) B and C are written to the relays and read
-//          back; only then does the board take over.
-// Fault:   the board answers but its relays fail: emulated until the button is pressed off and on again.
-// The red LED shows the switch, not the board; the screen says which (relay_text).
-#define RELAY_FIND_MS 12000
+// ---------------------------------------------------------------- the relay card and the RELAY switch (button 8)
+// A card known to be in its slot (SLOTS_POPULATED) is always used for its registers, whatever RELAY says:
+//   RELAY on:   the card keeps them in its relays (300 ms a cycle, every load read back)
+//   RELAY off:  the card's ESP32 emulates them, relays released: no coil power, no wear, its display is live
+// The CYD emulates them itself only while the card is not (yet) there. Steps, all from relay_service():
+//   CARD_FINDING   beacon our channel and PING; after CARD_FIND_MS only now and then
+//   CARD_CLEARING  RELAY_CLEAR sent; the card needs about 0.9 s to release the relays and read back 00
+//   CARD_JOINING   at the start of an instruction (or halted): set the mode, load both registers, checked
+//   CARD_LINKED    the card holds the registers
+// Going from one to the other the registers are here, so the program never waits and nothing is lost.
+#define CARD_FIND_MS 12000
 
-static RelayState relay_st = RELAY_OFF;
-static bool relay_answered = false;
-static unsigned long relay_t0 = 0;
+enum CardStep { CARD_FINDING, CARD_CLEARING, CARD_JOINING, CARD_LINKED };
+static CardStep card = CARD_FINDING;
+static unsigned long find_t0 = 0;
+static uint8_t clear_seq = 0, clear_bad = 0;
+static unsigned long clear_t0 = 0;
 
-RelayState relay_state() { return relay_st; }
-
-bool relay_lamp() {
-  return relay_st != RELAY_OFF;
-}
+bool relay_lamp() { return selected; }
+bool card_linked() { return card == CARD_LINKED; }
 
 const char* relay_text() {
-  switch (relay_st) {
-    case RELAY_FINDING: return "NoBrd";
-    case RELAY_ON:      return "RELAY";
-    case RELAY_FAULT:   return "RlyEr";
-    default:            return "EMUL";
-  }
+  if (relays_bad) return "RlyEr";
+  if (!RELAY_CARD) return selected ? "NoBrd" : "EMUL";
+  if (card == CARD_LINKED) return selected ? "RELAY" : "CARD";
+  return card == CARD_FINDING ? "NoBrd" : "...";
 }
 
 static void send_beacon() {
@@ -220,100 +267,180 @@ static void send_beacon() {
   esp_now_send(broadcast_MAC, (uint8_t*)&m, sizeof(m));
 }
 
-void relay_off() {
-  if (relay_st == RELAY_OFF) return;
-  relay_st = RELAY_OFF;
+// The registers are emulated here from now on; their values stay.
+static void hold_here() {
   emulate_type |= RELAY_UNITS;
-  expected_seq = next_seq_num++;       // a late reply must not touch the registers
-  Serial.printf("[relay] OFF: B and C emulated, B=%02X C=%02X kept\n", varValues[B_Rg] & 0xFF, varValues[C_Rg] & 0xFF);
+  expected_seq = next_seq_num++;       // a late reply must not touch them
 }
 
-static void relay_fail() {
-  relay_off();
-  relay_st = RELAY_FAULT;              // still selected (LED on), but emulated
+static void start_find() {
+  hold_here();
+  card = CARD_FINDING;
+  find_t0 = millis();
 }
 
-// Write B and C to the relays, read back and compared by request().
+static void start_clear() {
+  hold_here();
+  card = CARD_CLEARING;
+  clear_seq = next_seq_num++;
+  clear_bad = 0;
+  clear_t0 = millis();
+}
+
+void relay_toggle() {
+  bool had_relays = use_relays();
+  selected = !selected;
+  relays_bad = false;
+  Serial.printf("[relay] RELAY %s\n", selected ? "ON: the card is to use its relays"
+                                               : "OFF: no relays, the card emulates them");
+  if (!RELAY_CARD) { Serial.println("[relay] no card in that slot: emulated in the CYD"); return; }
+  if (card == CARD_FINDING) return;
+  if (selected) { hold_here(); card = CARD_JOINING; }
+  else if (had_relays) start_clear();
+  else { hold_here(); card = CARD_JOINING; }
+}
+
+// For the self-test: registers here at once, relays released. relay_service() links the card again.
+void relay_off() {
+  if (selected) relay_toggle();
+  if (card == CARD_LINKED) { hold_here(); card = CARD_JOINING; }
+}
+
+// RELAY pressed during a request: switch over, the unit goes on emulated here with nothing lost.
+static bool relay_was_dropped() {
+  if (!relay_dropped) return false;
+  relay_dropped = false;
+  panel_button(8);
+  return true;
+}
+
+// A request failed for good.
+static void card_fail() {
+  if (use_relays()) {
+    Serial.println("[relay] the relays failed: released, the card emulates; press RELAY twice to try them again");
+    relays_bad = true;
+    start_clear();
+  } else {
+    Serial.printf("[relay] card lost: %c and %c emulated in the CYD, looking for it\n", LO_NAME, HI_NAME);
+    start_find();
+  }
+}
+
+// Load both registers into the card, checked by request().
 static bool relay_write_all() {
-  uint16_t b = varValues[B_Rg], c = varValues[C_Rg], bus = varValues[Da_B];
+  uint16_t lo = varValues[LO_VAR], hi = varValues[HI_VAR], bus = varValues[Da_B];
   halt_on_fail = false;
-  bool ok = bc_request(RLB, b & 0xFF) && bc_request(RLC, c & 0xFF);
+  bool ok = (!use_relays() || relay_request(RELAY_ON, 1)) &&
+            relay_request(LOAD_LO, lo & 0xFF) && relay_request(LOAD_HI, hi & 0xFF);
   halt_on_fail = true;
-  varValues[B_Rg] = b;
-  varValues[C_Rg] = c;
+  varValues[LO_VAR] = lo;
+  varValues[HI_VAR] = hi;
   varValues[Da_B] = bus;
   return ok;
 }
 
-void relay_toggle() {
-  if (relay_st != RELAY_OFF) { relay_off(); return; }
-  if (!espnowReady()) {
-    espnow_monitoring = false;         // full emulation: talk to the relay board only
-    initESPNow();
-    set_channel(1);
-  }
-  if (!espnowReady()) { relay_st = RELAY_FAULT; return; }
-  add_peer(RELAY_MAC);
-  relay_answered = false;
-  relay_st = RELAY_FINDING;
-  relay_t0 = millis();
-  Serial.println("[relay] RELAY selected; looking for the board, emulating until it answers");
-}
-
 void relay_reload() {
-  if (relay_st == RELAY_ON && !relay_write_all()) { relay_fail(); panel_halt(); }
+  if (card != CARD_LINKED || relay_write_all() || relay_was_dropped()) return;
+  if (use_relays()) panel_halt();
+  card_fail();
 }
 
 void relay_suspend() {
-  if (relay_st == RELAY_ON) relay_st = RELAY_FINDING;
-  emulate_type |= RELAY_UNITS;         // B and C keep their values here meanwhile
-  expected_seq = next_seq_num++;
+  if (!RELAY_CARD) return;
+  if (card != CARD_FINDING && (use_relays() || card == CARD_CLEARING)) {   // TT can last all day: no coil power
+    uint8_t seq = next_seq_num++;
+    for (int i = 0; i < 2; i++) tx(RELAY_MAC, LO_IDX, seq, RELAY_CLEAR, 0, 30);
+    relay_dropped = false;
+  }
+  start_find();
 }
 
 void relay_resume() {
   if (espnowReady()) set_channel(radio_channel);
-  relay_answered = false;
-  relay_t0 = millis();
+  find_t0 = millis();
+}
+
+static void find_card() {
+  static unsigned long last_beacon = 0, last_ping = 0;
+  static bool said = false;
+  bool slow = millis() - find_t0 > CARD_FIND_MS;
+  if (slow != said) {
+    said = slow;
+    if (slow) Serial.printf("[relay] the card does not answer: %c and %c emulated in the CYD\n", LO_NAME, HI_NAME);
+  }
+  if (millis() - last_beacon >= (slow ? 500 : 100)) { last_beacon = millis(); send_beacon(); }
+  if (millis() - last_ping < (slow ? 2000 : 100)) return;
+  last_ping = millis();
+  if (!tx(RELAY_MAC, LO_IDX, next_seq_num++, PING, 0, 40) || pending_response.signal != PING ||
+      pending_response.src_idx != LO_IDX || pending_response.value != radio_channel) {
+    relay_was_dropped();
+    return;
+  }
+  Serial.printf("[relay] card found on ch %u\n", radio_channel);
+  if ((pending_response.dst_idx & REPLY_RELAYS) && !use_relays()) start_clear();
+  else card = CARD_JOINING;
+}
+
+// Ask every 200 ms with the same seq: when done the card repeats its answer.
+static void clear_card() {
+  static unsigned long last = 0;
+  if (millis() - last < 200) return;
+  last = millis();
+  if (tx(RELAY_MAC, LO_IDX, clear_seq, RELAY_CLEAR, 0, 40) && pending_response.signal == RELAY_CLEAR) {
+    if (pending_response.value == 0) {
+      Serial.printf("[relay] all relays released, read back 00, no coil power (%lu ms)\n", millis() - clear_t0);
+      card = CARD_JOINING;
+      return;
+    }
+    Serial.printf("[relay] clear: relays still read %02X\n", pending_response.value);
+    clear_seq = next_seq_num++;
+    if (++clear_bad >= 3) { Serial.println("[relay] a relay does not release: stuck?"); card = CARD_JOINING; }
+  } else if (relay_was_dropped()) {                // RELAY pressed again meanwhile
+    return;
+  } else if (millis() - clear_t0 > 10000) {
+    Serial.println("[relay] no answer to the clear; the card releases its relays after 10 s without us");
+    start_find();
+  }
 }
 
 void relay_service() {
-  static unsigned long last_beacon = 0, last_ping = 0;
-  if (relay_st != RELAY_FINDING) return;
-  if (!relay_answered) {
-    bool slow = millis() - relay_t0 > RELAY_FIND_MS;
-    static bool said = false;
-    if (slow != said) {
-      said = slow;
-      if (slow) Serial.println("[relay] no relay board yet: RELAY stays selected, B and C emulated");
-    }
-    if (millis() - last_beacon >= (slow ? 500 : 100)) { last_beacon = millis(); send_beacon(); }
-    if (millis() - last_ping < (slow ? 2000 : 300)) return;
-    last_ping = millis();
-    if (!tx(RELAY_MAC, IDX_REG_B, next_seq_num++, PING, 0, 40) || pending_response.signal != PING ||
-        pending_response.value != radio_channel) return;
-    relay_answered = true;
-    Serial.printf("[relay] board found on ch %u\n", radio_channel);
+  if (!RELAY_CARD) return;
+  if (!espnowReady()) {
+    static bool tried = false;
+    if (tried) return;
+    tried = true;
+    espnow_monitoring = false;         // full emulation: talk to the card only
+    initESPNow();
+    if (!espnowReady()) return;
+    set_channel(1);
+    find_t0 = millis();
   }
-  if (panel_running() && state != 0) return;       // let the current instruction finish
+  add_peer(RELAY_MAC);
+  if (card == CARD_FINDING) find_card();
+  else if (card == CARD_CLEARING) clear_card();
+  if (card != CARD_JOINING || (panel_running() && state != 0)) return;   // let the current instruction finish
   if (relay_write_all()) {
     emulate_type &= ~RELAY_UNITS;
-    relay_st = RELAY_ON;
-    Serial.printf("[relay] ON: B=%02X C=%02X written to the relays and read back\n",
-                  varValues[B_Rg] & 0xFF, varValues[C_Rg] & 0xFF);
-  } else {
-    Serial.println("[relay] the board answers but its relays fail the read back - staying in emulation");
-    relay_fail();
-  }
+    card = CARD_LINKED;
+    Serial.printf("[relay] card holds %c=%02X %c=%02X, relays %s\n", LO_NAME, varValues[LO_VAR] & 0xFF,
+                  HI_NAME, varValues[HI_VAR] & 0xFF, use_relays() ? "ON" : "off (its ESP32 emulates)");
+  } else if (!relay_was_dropped()) card_fail();
 }
 
 bool reg_request(uint8_t signal, uint8_t value) {
   switch (signal) {
+    case LOAD_LO: case LOAD_HI: case SEL_LO: case SEL_HI:
+    {
+      halt_on_fail = use_relays();     // relays failed: stop and show it; card lost without relays: just go on
+      bool ok = relay_request(signal, value);
+      halt_on_fail = true;
+      if (!ok && !relay_was_dropped()) card_fail();
+      return ok;                       // false: the registers are emulated here again, nothing is lost
+    }
+#if RELAY_UNITS != 0x0009
     case RLA: case RSA: case RLD: case RSD:
       return fpga_request(signal, value);
-    case RLB: case RSB: case RLC: case RSC:
-      if (bc_request(signal, value)) return true;
-      relay_fail();                    // halted; B and C are emulated again, nothing is lost
-      return false;
+#endif
   }
   return false;
 }
@@ -358,10 +485,15 @@ void remote_service() {
   }
   if (millis() - last_stats >= 10000) {
     last_stats = millis();
-    Serial.printf("[remote stats] A/D: %lu ops, %lu retried, %lu FAILED, link %s | ALU: %lu requests, %lu retried, %lu FAILED | BC relays: %lu ops, %lu retried, %lu FAILED\n",
+    if (!FPGA_AD) {
+      Serial.printf("[card 1] %lu ops, %lu retried, %lu FAILED, relays %s\n", (unsigned long)st_rly.ops,
+                    (unsigned long)st_rly.retried, (unsigned long)st_rly.failed, use_relays() ? "ON" : "off");
+      return;
+    }
+    Serial.printf("[remote stats] FPGA A/D: %lu ops, %lu retried, %lu FAILED, link %s | ALU: %lu requests, %lu retried, %lu FAILED | relay board: %lu ops, %lu retried, %lu FAILED\n",
                   (unsigned long)st_ad.ops, (unsigned long)st_ad.retried, (unsigned long)st_ad.failed, fpga_link_text(),
                   (unsigned long)st_alu.ops, (unsigned long)st_alu.retried, (unsigned long)st_alu.failed,
-                  (unsigned long)st_bc.ops, (unsigned long)st_bc.retried, (unsigned long)st_bc.failed);
+                  (unsigned long)st_rly.ops, (unsigned long)st_rly.retried, (unsigned long)st_rly.failed);
   }
 }
 

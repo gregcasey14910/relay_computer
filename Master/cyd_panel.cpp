@@ -36,7 +36,7 @@
 #define RGB_BLUE   17
 
 static bool mcp_found = false;
-static bool running = true;
+static volatile bool running = true;
 static uint8_t speed = 0;                   // index into speed_ms
 static const uint16_t speed_ms[]  = {0, 100, 500, 1000};
 static const char*    speed_txt[] = {"FAST", "10 Hz", "2 Hz", "1 Hz"};
@@ -48,21 +48,28 @@ static unsigned long last_state_ms = 0;
 static uint8_t last_leds = 0xFF;
 static bool status_dirty = true;
 
+static SemaphoreHandle_t i2c_lock = NULL;      // the button task and the main loop share the MCP23017
+
 static void mcpWrite(uint8_t reg, uint8_t val) {
   if (!mcp_found) return;
+  xSemaphoreTake(i2c_lock, portMAX_DELAY);
   Wire.beginTransmission(MCP_ADDR);
   Wire.write(reg);
   Wire.write(val);
   Wire.endTransmission();
+  xSemaphoreGive(i2c_lock);
 }
 
 static uint8_t mcpRead(uint8_t reg) {
   if (!mcp_found) return 0xFF;
+  xSemaphoreTake(i2c_lock, portMAX_DELAY);
   Wire.beginTransmission(MCP_ADDR);
   Wire.write(reg);
   Wire.endTransmission();
   Wire.requestFrom(MCP_ADDR, 1);
-  return Wire.available() ? Wire.read() : 0xFF;
+  uint8_t v = Wire.available() ? Wire.read() : 0xFF;
+  xSemaphoreGive(i2c_lock);
+  return v;
 }
 
 static void rgb(bool r, bool g, bool b) {   // active low
@@ -101,7 +108,7 @@ void panel_reset() {
   step_state = step_instr = false;
   dtl_forget();
   Serial.println("[panel] RESET");
-  relay_reload();                            // the relays hold their value: clear them too
+  relay_reload();                            // the card holds its values: clear them too
 }
 
 void panel_button(int n) {               // n = 1..8
@@ -165,41 +172,81 @@ void panel_step_state() {                // one clock state (button 6 held)
   Serial.println("[panel] step state");
 }
 
-static void poll_buttons() {
-  static unsigned long last = 0;
-  static uint8_t cnt[8] = {0};
-  static bool walked = false;                // button 6 held: this press stepped states
-  if (!mcp_found || millis() - last < 20) return;
-  last = millis();
-  uint8_t s = mcpRead(MCP_GPIOB);
-  for (int i = 0; i < 8; i++) {
-    bool pressed = !((s >> i) & 1);          // active low, BTN1 = bit 0
-    if (pressed) {
-      if (cnt[i] < 255) cnt[i]++;
-      if (cnt[i] == 2 && i != 5) panel_button(i + 1);   // fires once per press (40 ms debounce)
-      if (cnt[i] == 50 && i == 2 && !tt_active()) {     // button 3 held 1 s
-        panel_reset();
-        status_dirty = true;
+// A task of its own reads the buttons every 10 ms, so a press is never missed while the screen is drawn or
+// a relay board is waited for. It only notes the press; the main loop acts on it (panel_tick, panel_wait).
+// During a wait the buttons that only change a mode act at once, the others when the clock state is
+// finished. RELAY is taken by cyd_remote.cpp, which drops the wait.
+#define ACT_RESET 9
+#define ACT_STATE 10
+static bool in_wait = false;
+static uint32_t noted = 0;                   // bit n = button n; ACT_RESET, ACT_STATE (atomic)
+
+static void note(int n) { __atomic_fetch_or(&noted, 1u << n, __ATOMIC_SEQ_CST); }
+
+static bool take(int n) {
+  return __atomic_fetch_and(&noted, ~(1u << n), __ATOMIC_SEQ_CST) & (1u << n);
+}
+
+bool panel_take_relay_press() { return take(8); }
+
+static void act_on_buttons() {
+#ifdef TT_SHOT                               // test build: a serial digit during a wait = that button
+  if (in_wait && Serial.available() && Serial.peek() >= '1' && Serial.peek() <= '8') {
+    int n = Serial.read() - '0';
+    Serial.printf("[panel] button %d in a wait\n", n);
+    note(n);
+  }
+#endif
+  if (!__atomic_load_n(&noted, __ATOMIC_SEQ_CST)) return;
+  for (int n = 1; n <= ACT_STATE; n++) {
+    if (in_wait && n != 1 && n != 2 && n != 4 && n != 5) continue;
+    if (!take(n)) continue;
+    if (n == ACT_RESET) {
+      if (!tt_active()) { panel_reset(); status_dirty = true; }
+    } else if (n == ACT_STATE) panel_step_state();
+    else panel_button(n);
+  }
+}
+
+static void button_task(void*) {
+  uint8_t cnt[8] = {0};                      // reads in a row that a button was down
+  bool walked = false;                       // button 6 held: this press stepped states
+  for (;;) {
+    vTaskDelay(pdMS_TO_TICKS(10));
+    uint8_t s = mcpRead(MCP_GPIOB);
+    for (int i = 0; i < 8; i++) {
+      if (!((s >> i) & 1)) {                 // active low, BTN1 = bit 0
+        if (cnt[i] < 255) cnt[i]++;
+        if (cnt[i] == 2 && i != 5) note(i + 1);         // once per press (2 reads = debounce)
+        if (cnt[i] == 100 && i == 2) note(ACT_RESET);   // button 3 held 1 s
+        if (cnt[i] == 80 && i == 5 && !running) {       // button 6 held: 0.8 s, then every 0.5 s
+          note(ACT_STATE);
+          walked = true;
+          cnt[i] = 30;
+        }
+      } else {
+        if (i == 5) {                        // short press, on release
+          if (cnt[i] >= 2 && !walked) note(6);
+          walked = false;
+        }
+        cnt[i] = 0;
       }
-      if (cnt[i] == 40 && i == 5 && !running) {         // button 6 held: 0.8 s, then every 0.5 s
-        panel_step_state();
-        walked = true;
-        cnt[i] = 15;
-      }
-    } else {
-      if (i == 5) {                                     // short press, on release
-        if (cnt[i] >= 2 && !walked) panel_button(6);
-        walked = false;
-      }
-      cnt[i] = 0;
     }
   }
+}
+
+void panel_wait() {
+  in_wait = true;
+  act_on_buttons();
+  if (cfg_active()) cfg_tick(); else if (dtl_active()) dtl_tick();
+  in_wait = false;
 }
 
 void panel_init() {
   pinMode(RGB_RED, OUTPUT);
   pinMode(RGB_GREEN, OUTPUT);
   pinMode(RGB_BLUE, OUTPUT);
+  i2c_lock = xSemaphoreCreateMutex();
   Wire.begin(MCP_SDA, MCP_SCL);
   Wire.setClock(400000);
   Wire.beginTransmission(MCP_ADDR);
@@ -210,6 +257,7 @@ void panel_init() {
     mcpWrite(MCP_GPPUB, 0xFF);
     mcpWrite(MCP_OLATA, 0x00);
     Serial.println("[panel] MCP23017 at 0x20: buttons + LEDs OK");
+    xTaskCreatePinnedToCore(button_task, "buttons", 3072, NULL, 3, NULL, 0);
   } else {
     Serial.println("[panel] MCP23017 at 0x20 not found - no buttons/LEDs");
   }
@@ -220,8 +268,8 @@ bool panel_running() { return running; }
 bool panel_stepping() { return step_instr; }     // a whole-instruction step is under way
 
 bool panel_tick() {
-  static RelayState shown = RELAY_OFF;
-  poll_buttons();
+  static const char* shown = "";
+  act_on_buttons();
   if (tt_active()) {                         // Time and Temp: the computer waits
     update_leds();
     if (cfg_active()) cfg_tick(); else if (dtl_active()) dtl_tick(); else tt_tick();
@@ -229,7 +277,7 @@ bool panel_tick() {
     return false;
   }
   relay_service();
-  if (relay_state() != shown) { shown = relay_state(); status_dirty = true; }
+  if (relay_text() != shown) { shown = relay_text(); status_dirty = true; }
   update_leds();
   panel_draw_status(false);
   if (running) {
@@ -278,7 +326,7 @@ bool panel_fast() {
 void panel_status_text(char* buf, size_t size) {
   snprintf(buf, size, "%-4s %-5s %-5s %s%-4s%s",
            tt_active() ? "TT" : running ? "GO" : step_mode ? "STEP" : "HALT", speed_txt[speed], relay_text(),
-           is_t(em_AReg) ? "" : "A/D:", is_t(em_AReg) ? selftest_text() : fpga_link_text(),
+           FPGA_AD ? "A/D:" : "", FPGA_AD ? fpga_link_text() : selftest_text(),
            mcp_found ? "" : " noBTN");
 }
 

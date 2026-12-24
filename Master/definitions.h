@@ -56,8 +56,14 @@ extern uint16_t remote_type;
 extern uint8_t HALT;
 extern uint16_t front_switches;
 #ifndef RELAY_UNITS
-#define RELAY_UNITS 0x0006   // units on relay boards, same bits as emulate_type: B and C on relay board #1
+#define RELAY_UNITS 0x0009   // units on relay board #1, same bits as emulate_type: 0x0009 = A and D, 0x0006 = B and C
 #endif
+#ifndef SLOTS_POPULATED
+#define SLOTS_POPULATED 0x0001   // cards known to be in their slot, bit = board type - 1: slot 1 (A and D)
+#endif
+#define SLOT_CARD(type) ((SLOTS_POPULATED >> ((type) - 1)) & 1)
+#define RELAY_CARD SLOT_CARD((RELAY_UNITS & 0x0009) ? 1 : 2)   // the relay board of RELAY_UNITS is in its slot
+#define FPGA_AD (!is_t(em_AReg) && !(RELAY_UNITS & 0x0009))   // A and D live in the FPGA
 #define ALL_EMULATED ((emulate_type & 0x07FF) == 0x07FF)   // no remote board in use
 
 // Helper function for emulation type checking

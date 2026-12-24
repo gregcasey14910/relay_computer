@@ -5,7 +5,7 @@
 #include "../common/espnow_comms.h"
 #ifdef TARGET_CYD
 #include "cyd_remote.h"
-// CYD: A and D in the MiniZed FPGA, B and C on relay board #1 (send/echo/check, 10 tries)
+// CYD: RELAY_UNITS on relay board #1; in env cyd, A and D in the MiniZed FPGA (send/echo/check, 10 tries)
 #define REMOTE_REQ(d, sig, v) reg_request((sig), (v))
 #else
 #define REMOTE_REQ(d, sig, v) sendRequest((d)->mac_addr, (sig), (v), REQUEST_TIMEOUT_MS)
@@ -43,13 +43,14 @@ void handle_register(uint8_t phase, RegisterDescriptor* desc) {
           broadcastForMonitoring(desc->select_signal, (uint8_t)1);
           broadcastForMonitoring(DBUS, (uint8_t)(varValues[Da_B] & 0xff));
         } else {
-          // Timeout - register not responding
-          Serial.print(" âœ— ERROR: ");
-          Serial.print(desc->reg_name);
-          Serial.println(" timeout!");
+          // Timeout - register not responding (or RELAY switched off meanwhile)
           if (is_t(desc->em_type)) {   // RELAY board lost: this unit is emulated again, finish the select here
             varValues[desc->reg_var_idx] = before;
             assignVarValue(Da_B, before & 0xff);
+          } else {
+            Serial.print(" âœ— ERROR: ");
+            Serial.print(desc->reg_name);
+            Serial.println(" timeout!");
           }
         }
       }
@@ -70,10 +71,12 @@ void handle_register(uint8_t phase, RegisterDescriptor* desc) {
       if (REMOTE_REQ(desc, desc->load_signal, v)) {
         broadcastForMonitoring(desc->load_signal, (uint8_t)(varValues[Da_B] & 0xff));
       } else {
-        Serial.print(" âœ— ERROR: ");
-        Serial.print(desc->reg_name);
-        Serial.println(" timeout!");
         if (is_t(desc->em_type)) varValues[desc->reg_var_idx] = v;   // RELAY board lost: finish the load here
+        else {
+          Serial.print(" âœ— ERROR: ");
+          Serial.print(desc->reg_name);
+          Serial.println(" timeout!");
+        }
       }
     }
   }

@@ -2,7 +2,7 @@
 //
 // The machine as it stands, left to right in PHYSICAL order (see place[]); the number is the board type. A bracket is 1.5 x 7 in, the CYD panel
 // (board 6) is 3 x 7 in: 8 x 1.5 + 3 = 15 in = 240 pixels, so 16 pixels = 1 inch, both ways.
-// Header band solid = a real board is in use, outlined = emulated here. The dots are the live bits,
+// Header band solid = a card is in the slot (SLOTS_POPULATED), outlined = empty, emulated here. The dots are the live bits,
 // MSB at the top. Colors = the board type colors of the SOT deck.
 
 #ifdef TARGET_CYD
@@ -49,6 +49,7 @@ static uint16_t shown_bits[9];
 static uint16_t shown_pc, shown_inst;
 static uint16_t shown_real;
 static uint8_t shown_leds;
+static const char* shown_card;
 static char shown_status[42];
 
 bool cfg_active() { return active; }
@@ -71,7 +72,7 @@ static int board_x(int i) {                     // i = board type - 1
 }
 
 static bool is_real(int i) {
-  return i == CPU || !is_t(boards[i].em);       // the CYD itself is always real
+  return i == CPU || SLOT_CARD(i + 1);          // the CYD itself is always there
 }
 
 static uint16_t board_bits(int i) {
@@ -177,9 +178,11 @@ static void draw_list(Adafruit_GFX& g) {
     g.setTextColor(ILI9341_LIGHTGREY);
     g.setCursor(94, y);
     g.print(boards[i].plan);
-    g.setTextColor(real ? ILI9341_GREEN : ILI9341_LIGHTGREY);
+    // a card in its slot: working with its relays, emulating in its ESP32, or not answering
+    bool ok = i == CPU || card_linked();
+    g.setTextColor(!real ? ILI9341_LIGHTGREY : ok ? ILI9341_GREEN : ILI9341_RED);
     g.setCursor(180, y);
-    g.print(real ? "REAL" : "emulated");
+    g.print(!real ? "empty" : i == CPU ? "this CYD" : !ok ? "no answer" : relay_lamp() && !strcmp(relay_text(), "RELAY") ? "RELAYS" : "ESP32");
   }
 }
 
@@ -203,7 +206,7 @@ static void draw_frame(Adafruit_GFX& g) {
   g.setCursor(180, 5);
   g.print("15 x 7 in");
   g.setCursor(4, 292);
-  g.print("Solid = real board, outline = emulated");
+  g.print("Solid = card in slot, outline = empty");
   g.setCursor(4, 306);
   g.print("Press CONFIG again to go back");
 }
@@ -240,7 +243,7 @@ void cfg_tick() {
         draw_bits(display, i, shown_bits[i], 0xFFFF);
       }
       draw_list(display);
-    }
+    } else if (relay_text() != shown_card) draw_list(display);
     for (int i = 0; i < 9; i++) {
       uint16_t v = board_bits(i);
       if (i != CPU && v != shown_bits[i]) draw_bits(display, i, v, v ^ shown_bits[i]);
@@ -252,6 +255,7 @@ void cfg_tick() {
   repaint = false;
   shown_real = real;
   shown_leds = leds;
+  shown_card = relay_text();
   shown_pc = varValues[PC_R];
   shown_inst = varValues[INST];
   strcpy(shown_status, status);

@@ -1,14 +1,23 @@
-// RC_Reg_BC - relay register board as registers B and C of the relay computer.
+// RC_Reg - relay register board as two 8-bit registers of the relay computer.
 //
-//   B = R0..R7 (low byte),  C = R8..RF (high byte).  Driven over ESP-NOW by the Master (CYD build).
+//   LO = R0..R7 (low byte),  HI = R8..RF (high byte).  Driven over ESP-NOW by the Master (CYD build).
+//   Which two is a build flag (one env each in platformio.ini):
+//     env rc_reg_ad  -DREG_PAIR_AD   LO = A, HI = D   (Type 1, slot 1)
+//     env rc_reg_bc  -DREG_PAIR_BC   LO = B, HI = C
 //
-//   RLB value -> D bus -> R0..R7 (HOLDL release, D_2_RL), then READ BACK R0..R7 over the D bus
-//   RLC value -> D bus -> R8..RF (HOLDH release, D_2_RH), then READ BACK R8..RF
-//   RSB       -> read R0..R7 onto the D bus (no release, D_2_RL closed, bus driven 00)
-//   RSC       -> read R8..RF
+//   load LO value -> D bus -> R0..R7 (HOLDL release, D_2_RL), then READ BACK R0..R7 over the D bus
+//   load HI value -> D bus -> R8..RF (HOLDH release, D_2_RH), then READ BACK R8..RF
+//   select LO     -> read R0..R7 onto the D bus (no release, D_2_RL closed, bus driven 00)
+//   select HI     -> read R8..RF
 //   Reply: value = the byte read back from the relays; data16 = what this board believes R holds
-//   (C<<8 | B). The Master checks a load reply == the byte it sent, and a read reply == data16's byte;
+//   (HI<<8 | LO). The Master checks a load reply == the byte it sent, and a read reply == data16's byte;
 //   on a bad reply it retries (new seq), on no reply it repeats the same seq.
+//   Two modes, chosen by the Master's RELAY button; it talks to this card in both:
+//     RELAY_ON    -> relays: every load and select works the relays, as above
+//     RELAY_CLEAR -> no relays (also at power-up): all 16 released (no coil power, no wear), read back as 00;
+//                    from then on this ESP32 emulates the two registers and the display shows them at work
+//   Replies carry the mode: REPLY_RELAYS in dst_idx. With no Master for 10 s the relays are released too.
+//   PING reply: value = radio channel, src_idx = IDX_REG_<LO>, so the Master knows which pair this is.
 //
 // The relay cycle is rc_simple's, unchanged (that is the one board #1 passed T 50/50 with):
 //   10 ms release LOW, 45 ms release HIGH, 50 ms bus = value, 100 ms strobe HIGH, mid-strobe watch,
@@ -37,7 +46,8 @@ void onDataRecv(const esp_now_recv_info *info, const uint8_t *data, int len);
 void onDataRecv(const uint8_t *mac_addr, const uint8_t *data, int len);
 #endif
 
-#define MY_DEVICE_IDX IDX_REG_B
+#include "reg_pair.h"
+#define MY_DEVICE_IDX LO_IDX
 
 #define SCREEN_WIDTH  128
 #define SCREEN_HEIGHT 64
@@ -58,7 +68,8 @@ const int A_2_R  = 13;    // GPB5
 const uint8_t REL_L = 1, REL_H = 2, REL_ALL = REL_L | REL_H;
 const unsigned long strobeMs = 100;
 
-uint16_t model = 0;       // what R should hold: C<<8 | B
+bool relays_on = false;   // false = the registers live in this ESP32 only
+uint16_t model = 0;       // what R should hold: HI<<8 | LO
 
 // ---------------------------------------------------------------- relay cycle (from rc_simple)
 uint8_t flip8(uint8_t v) {          // GPA is wired in reverse order
@@ -108,11 +119,13 @@ uint16_t runCycle(char kind, uint16_t value, uint8_t rel) {
 struct Req { bool pending; uint8_t mac[6]; P2PMessage m; };
 volatile bool q_pending = false;
 volatile bool busy = false;
+volatile uint8_t now_seq = 0, now_signal = 0;   // the request being worked on
 Req q;                                     // the one queued request (filled by the callback)
 struct Last { bool valid; uint8_t mac[6]; P2PMessage reply; } last = {false};
 
 volatile uint8_t radio_channel = 1;
 volatile uint8_t wanted_channel = 0;
+uint8_t home_channel = 1;                  // where the Master was last heard (it starts on 1)
 volatile unsigned long last_beacon = 0;
 volatile bool locked = false;
 volatile uint32_t dropped = 0, resent = 0;
@@ -145,14 +158,15 @@ void onDataRecv(const uint8_t *mac, const uint8_t *data, int len) {
     return;
   }
   if (m.msg_type != MSG_REQUEST) return;
-  if (m.dst_idx != IDX_REG_B && m.dst_idx != IDX_REG_C && m.dst_idx != 0xFF) return;
-  if (m.signal != RLB && m.signal != RLC && m.signal != RSB && m.signal != RSC && m.signal != PING) return;
+  if (m.dst_idx != LO_IDX && m.dst_idx != HI_IDX && m.dst_idx != 0xFF) return;
+  if (m.signal != LOAD_LO && m.signal != LOAD_HI && m.signal != SEL_LO && m.signal != SEL_HI && m.signal != RELAY_CLEAR && m.signal != RELAY_ON &&
+      m.signal != PING) return;
 
   addPeer(mac);
   if (m.signal == PING) {                  // answered at once: value = radio channel
     P2PMessage a = {};
     a.msg_type = MSG_RESPONSE; a.seq_num = m.seq_num; a.signal = PING; a.value = radio_channel;
-    a.data16 = model; a.src_idx = MY_DEVICE_IDX; a.dst_idx = m.src_idx;
+    a.data16 = model; a.src_idx = MY_DEVICE_IDX; a.dst_idx = m.src_idx | (relays_on ? REPLY_RELAYS : 0);
     esp_now_send(mac, (uint8_t*)&a, sizeof(a));
     return;
   }
@@ -163,28 +177,37 @@ void onDataRecv(const uint8_t *mac, const uint8_t *data, int len) {
     resent++;
     return;
   }
-  // repeat of the one being worked on, or busy with another: drop (the Master repeats)
-  if (q_pending || busy) { dropped++; return; }
+  // repeat of the one being worked on, or one is already waiting: drop (the Master repeats)
+  if (q_pending || (busy && m.seq_num == now_seq && m.signal == now_signal)) { dropped++; return; }
   memcpy(q.mac, mac, 6);
   q.m = m;
   q_pending = true;
 }
 
 // ---------------------------------------------------------------- display
+char activity[24] = "";
+bool show_dirty = false;
+
 void showRegs(const char *what) {
   display.clearDisplay();
   display.setTextSize(2);
   display.setCursor(0, 0);
-  display.printf("B %02X", model & 0xFF);
+  display.printf("%c %02X", LO_NAME, model & 0xFF);
   display.setCursor(68, 0);
-  display.printf("C %02X", model >> 8);
+  display.printf("%c %02X", HI_NAME, model >> 8);
+  for (int b = 0; b < 16; b++) {           // the bits, most significant left, under their register
+    int x = (b < 8 ? 0 : 68) + (b % 8) * 7;
+    if ((b < 8 ? model & 0xFF : model >> 8) & (0x80 >> (b % 8))) display.fillRect(x, 19, 6, 8, SSD1306_WHITE);
+    else display.drawRect(x, 19, 6, 8, SSD1306_WHITE);
+  }
   display.setTextSize(1);
-  display.setCursor(0, 24);
+  display.setCursor(0, 32);
   display.print(what);
-  display.setCursor(0, 40);
-  display.printf("ch %u %s  ops %lu", radio_channel, locked ? "lock" : "scan", (unsigned long)ops);
-  display.setCursor(0, 52);
-  display.printf("rd mism %lu", (unsigned long)readMismatch);
+  display.setCursor(0, 44);
+  display.print(relays_on ? "RELAYS ON" : "no relays (ESP32)");
+  display.setCursor(0, 56);
+  display.printf("ch%u %s %lu", radio_channel, locked ? "lock" : "scan", (unsigned long)ops);
+  if (readMismatch) display.printf(" bad %lu", (unsigned long)readMismatch);
   display.display();
 }
 
@@ -192,7 +215,7 @@ void showRegs(const char *what) {
 void setup() {
   Serial.begin(115200);
   delay(2000);
-  Serial.println("\n=== RC_Reg_BC: relay board = registers B (R0..R7) and C (R8..RF) ===");
+  Serial.printf("\n=== RC_Reg: relay board = registers %c (R0..R7) and %c (R8..RF) ===\n", LO_NAME, HI_NAME);
 
   Wire.begin(0, 1);
   U2.begin_I2C(0x20);
@@ -215,7 +238,7 @@ void setup() {
   U7.digitalWrite(HOLDH, HIGH); U7.pinMode(HOLDH, OUTPUT);
   U7.digitalWrite(SPARE4, LOW); U7.pinMode(SPARE4, OUTPUT);
 
-  runCycle('A', 0, REL_ALL);              // start clean: B = C = 00 (the Master resets to 0 too)
+  runCycle('A', 0, REL_ALL);              // start clean: both 00 (the Master resets to 0 too)
   model = 0;
   Serial.println("register cleared (A bus 0000)");
 
@@ -233,10 +256,20 @@ void setChannel(uint8_t ch) {
   radio_channel = ch;
 }
 
+// All relays off. Returns what the relays still show (LO | HI): 00 = no coil is on.
+uint8_t clearRelays() {
+  runCycle('A', 0, REL_ALL);
+  uint8_t lo = runCycle('L', 0, 0), hi = runCycle('H', 0, 0);
+  model = (uint16_t)hi << 8 | lo;
+  return lo | hi;
+}
+
 void serveRequest() {
   P2PMessage m = q.m;
   uint8_t mac[6];
   memcpy(mac, q.mac, 6);
+  now_seq = m.seq_num;
+  now_signal = m.signal;
   busy = true;
   q_pending = false;
 
@@ -244,44 +277,53 @@ void serveRequest() {
   const char *name = getSignalName(m.signal);
   unsigned long t0 = millis();
   switch (m.signal) {
-    case RLB:
-      runCycle('L', m.value, REL_L);
+    case LOAD_LO:
+      if (relays_on) runCycle('L', m.value, REL_L);
       model = (model & 0xFF00) | m.value;
-      got = runCycle('L', 0, 0);          // read back from the relays
+      got = relays_on ? runCycle('L', 0, 0) : model & 0xFF;   // read back from the relays
       break;
-    case RLC:
-      runCycle('H', m.value, REL_H);
+    case LOAD_HI:
+      if (relays_on) runCycle('H', m.value, REL_H);
       model = (model & 0x00FF) | ((uint16_t)m.value << 8);
-      got = runCycle('H', 0, 0);
+      got = relays_on ? runCycle('H', 0, 0) : model >> 8;
       break;
-    case RSB:
-      got = runCycle('L', 0, 0);
+    case SEL_LO:
+      got = relays_on ? runCycle('L', 0, 0) : model & 0xFF;
       if (got != (model & 0xFF)) readMismatch++;
       break;
-    case RSC:
-      got = runCycle('H', 0, 0);
+    case SEL_HI:
+      got = relays_on ? runCycle('H', 0, 0) : model >> 8;
       if (got != (model >> 8)) readMismatch++;
+      break;
+    case RELAY_CLEAR:
+      got = relays_on ? clearRelays() : 0;
+      relays_on = false;
+      break;
+    case RELAY_ON:
+      relays_on = true;                    // the Master loads both registers next
+      got = 1;
       break;
   }
   ops++;
 
   P2PMessage a = {};
   a.msg_type = MSG_RESPONSE; a.seq_num = m.seq_num; a.signal = m.signal; a.value = got;
-  a.data16 = model; a.src_idx = MY_DEVICE_IDX; a.dst_idx = m.src_idx;
+  a.data16 = model; a.src_idx = MY_DEVICE_IDX; a.dst_idx = m.src_idx | (relays_on ? REPLY_RELAYS : 0);
   esp_now_send(mac, (uint8_t*)&a, sizeof(a));
   memcpy(last.mac, mac, 6);
   last.reply = a;
   last.valid = true;
   busy = false;
 
-  bool load = m.signal == RLB || m.signal == RLC;
-  uint8_t want = load ? m.value : (m.signal == RSB ? (model & 0xFF) : (model >> 8));
-  Serial.printf("#%u %s %s%02X -> relays %02X  %s  (B %02X C %02X)  %lu ms\n", m.seq_num, name,
-                load ? "load " : "read ", load ? m.value : want, got,
-                got == want ? "OK" : "MISMATCH", model & 0xFF, model >> 8, millis() - t0);
+  bool load = m.signal == LOAD_LO || m.signal == LOAD_HI;
+  uint8_t want = m.signal == RELAY_CLEAR ? 0 : m.signal == RELAY_ON ? 1 : load ? m.value : (m.signal == SEL_LO ? (model & 0xFF) : (model >> 8));
+  if (relays_on || m.signal == RELAY_CLEAR) Serial.printf("#%u %s %s%02X -> relays %02X  %s  (%c %02X %c %02X)  %lu ms\n", m.seq_num, name,
+                load ? "load " : m.signal >= RELAY_CLEAR ? "" : "read ", load ? m.value : want, got,
+                got == want ? "OK" : "MISMATCH", LO_NAME, model & 0xFF, HI_NAME, model >> 8, millis() - t0);
   char what[24];
   snprintf(what, sizeof what, "%s %02X %s", name, got, got == want ? "ok" : "BAD");
-  showRegs(what);
+  if (relays_on) showRegs(what);
+  else { strcpy(activity, what); show_dirty = true; }   // fast: loop() draws it 10 times a second
 }
 
 void loop() {
@@ -289,6 +331,7 @@ void loop() {
   if (wanted_channel) {
     uint8_t ch = wanted_channel;
     wanted_channel = 0;
+    if (ch >= 1 && ch <= 13) home_channel = ch;
     if (ch >= 1 && ch <= 13 && ch != radio_channel) {
       setChannel(ch);
       Serial.printf("[chan] Master beacon says channel %u - locked\n", ch);
@@ -301,17 +344,32 @@ void loop() {
   }
   if (!locked && !q_pending && millis() - last_hop > 300) {
     last_hop = millis();
-    setChannel(radio_channel % 13 + 1);
+    static uint8_t sweep = 0;
+    static bool home = false;
+    home = !home;                          // every other try: the channel the Master was last on
+    if (!home) sweep = sweep % 13 + 1;
+    setChannel(home ? home_channel : sweep);
   }
 
   if (q_pending) serveRequest();
+  else if (relays_on && millis() - last_beacon > 10000) {   // the Master is off or on its Time and Temp screen
+    Serial.printf("[power] no Master for 10 s: relays released, read back %02X\n", clearRelays());
+    relays_on = false;
+    showRegs("no Master");
+  }
+  static unsigned long last_show = 0;
+  if (show_dirty && millis() - last_show > 100) {
+    last_show = millis();
+    show_dirty = false;
+    showRegs(activity);
+  }
 
   static unsigned long last_stat = 0;
   if (millis() - last_stat > 10000) {
     last_stat = millis();
-    Serial.printf("[BC] ch %u %s, %lu ops, %lu read mismatches, %lu repeats re-answered, %lu dropped while busy\n",
-                  radio_channel, locked ? "locked" : "scanning", (unsigned long)ops,
-                  (unsigned long)readMismatch, (unsigned long)resent, (unsigned long)dropped);
+    Serial.printf("[%c%c] ch %u %s, %lu ops, %lu read mismatches, %lu repeats re-answered, %lu dropped while busy, relays %s\n",
+                  LO_NAME, HI_NAME, radio_channel, locked ? "locked" : "scanning", (unsigned long)ops,
+                  (unsigned long)readMismatch, (unsigned long)resent, (unsigned long)dropped, relays_on ? "ON" : "off");
   }
   delay(1);
 }
