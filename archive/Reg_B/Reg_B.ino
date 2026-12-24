@@ -8,7 +8,7 @@
 // =====================================================================================================
 // CONFIGURATION - CHANGE THIS TO SELECT WHICH REGISTER
 // =====================================================================================================
-#define MY_REGISTER 'C'    // Valid values: 'A', 'B', 'C', 'D'
+#define MY_REGISTER 'B'    // Valid values: 'A', 'B', 'C', 'D'
 
 // =====================================================================================================
 // AUTO-CONFIGURATION - Do not modify below this line
@@ -62,8 +62,8 @@
 #include <Wire.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
-#include "../common/P2P_Signals.h"
-#include "../common/mac_globals.cpp"  // MAC addresses only - all modules need this
+#include "../../common/P2P_Signals.h"
+#include "../../common/mac_globals.cpp"  // MAC addresses only - all modules need this
 
 // =====================================================================================================
 // DISPLAY CONFIGURATION
@@ -98,37 +98,42 @@ void updateDisplay() {
   display.clearDisplay();
   display.setTextColor(SSD1306_WHITE);
 
+  // Line 1: Header + control indicator (small font)
   display.setTextSize(1);
   display.setCursor(0, 0);
   display.print("REG ");
-  display.print(MY_REG_NAME);
+  display.print(MY_REG_NAME);  // Uses configured register name
 
+  // Control line indicator on same line, far right
   display.setCursor(104, 0);
 
+  // Check which controls are active (within 500ms)
   bool select_active = (millis() - select_time) < CONTROL_DISPLAY_MS;
   bool load_active = (millis() - load_time) < CONTROL_DISPLAY_MS;
 
   if (select_active && load_active) {
-    display.print("[R2]");
+    display.print("[R2]");  // BOTH active
   } else if (select_active) {
-    display.print("[RS]");
+    display.print("[RS]");  // Only SELECT active
   } else if (load_active) {
-    display.print("[RL]");
+    display.print("[RL]");  // Only LOAD active
   } else {
-    display.print("[--]");
+    display.print("[--]");  // Neither active
   }
 
+  // Line 2: Big register value
   display.setTextSize(4);
   display.setCursor(0, 18);
 
   if (!reg_initialized) {
-    display.print(" 0xXX");
+    display.print(" 0xXX");  // Not initialized yet
   } else {
     display.print(" 0x");
-    if (registerValue < 0x10) display.print("0");
+    if (registerValue < 0x10) display.print("0");  // Leading zero
     display.print(registerValue, HEX);
   }
 
+  // Line 3: DBUS value (bottom)
   display.setTextSize(1);
   display.setCursor(0, 56);
   display.print("DBUS: ");
@@ -151,15 +156,17 @@ void handleSelect(P2PMessage *request, const uint8_t *sender_mac) {
   Serial.print(MY_REG_NAME);
   Serial.println(" - Outputting register to DBUS");
   last_dbus = registerValue;
-  select_time = millis();
+  select_time = millis();  // Mark when SELECT occurred
   select_count++;
   display_dirty = true;
 
+  // Check if sender is registered as peer, add if not
   if (!esp_now_is_peer_exist(sender_mac)) {
     esp_now_peer_info_t peerInfo = {};
     memcpy(peerInfo.peer_addr, sender_mac, 6);
     peerInfo.channel = 0;
     peerInfo.encrypt = false;
+
     if (esp_now_add_peer(&peerInfo) != ESP_OK) {
       Serial.println("  ✗ Failed to add sender as peer");
       return;
@@ -167,6 +174,7 @@ void handleSelect(P2PMessage *request, const uint8_t *sender_mac) {
     Serial.println("  ✓ Added sender as peer dynamically");
   }
 
+  // Send response directly back to sender
   P2PMessage response;
   response.msg_type = MSG_RESPONSE;
   response.seq_num = request->seq_num;
@@ -177,8 +185,9 @@ void handleSelect(P2PMessage *request, const uint8_t *sender_mac) {
   response.dst_idx = request->src_idx;
 
   esp_err_t result = esp_now_send(sender_mac, (uint8_t *) &response, sizeof(response));
+
   if (result == ESP_OK) {
-    Serial.print("  → Response sent, value=0x");
+    Serial.print("  → Response sent to sender, value=0x");
     Serial.println(registerValue, HEX);
   } else {
     Serial.print("  ✗ Response send failed: ");
@@ -192,7 +201,9 @@ void handleSelect(P2PMessage *request, const uint8_t *sender_mac) {
 void handleLoad(P2PMessage *request, const uint8_t *sender_mac) {
   Serial.print("*** RL");
   Serial.print(MY_REG_NAME);
-  Serial.print(" - Loading: 0x");
+  Serial.print(" - Loading value into ");
+  Serial.print(MY_REG_NAME);
+  Serial.print(": 0x");
   Serial.println(request->value, HEX);
 
   registerValue = request->value;
@@ -202,11 +213,13 @@ void handleLoad(P2PMessage *request, const uint8_t *sender_mac) {
   load_count++;
   display_dirty = true;
 
+  // Check if sender is registered as peer, add if not
   if (!esp_now_is_peer_exist(sender_mac)) {
     esp_now_peer_info_t peerInfo = {};
     memcpy(peerInfo.peer_addr, sender_mac, 6);
     peerInfo.channel = 0;
     peerInfo.encrypt = false;
+
     if (esp_now_add_peer(&peerInfo) != ESP_OK) {
       Serial.println("  ✗ Failed to add sender as peer");
       return;
@@ -214,6 +227,7 @@ void handleLoad(P2PMessage *request, const uint8_t *sender_mac) {
     Serial.println("  ✓ Added sender as peer dynamically");
   }
 
+  // Send response directly back to sender
   P2PMessage response;
   response.msg_type = MSG_RESPONSE;
   response.seq_num = request->seq_num;
@@ -224,8 +238,9 @@ void handleLoad(P2PMessage *request, const uint8_t *sender_mac) {
   response.dst_idx = request->src_idx;
 
   esp_err_t result = esp_now_send(sender_mac, (uint8_t *) &response, sizeof(response));
+
   if (result == ESP_OK) {
-    Serial.print("  → Response sent, value=0x");
+    Serial.print("  → Response sent to sender, value=0x");
     Serial.println(registerValue, HEX);
   } else {
     Serial.print("  ✗ Response send failed: ");
@@ -237,26 +252,51 @@ void handleLoad(P2PMessage *request, const uint8_t *sender_mac) {
 // ESP-NOW: Data Received Callback
 // =====================================================================================================
 void onDataRecv(const uint8_t *sender_mac, const uint8_t *data, int len) {
-  if (len != sizeof(P2PMessage)) return;
+  if (len != sizeof(P2PMessage)) {
+    Serial.print("✗ Invalid message size: ");
+    Serial.print(len);
+    Serial.print(" bytes (expected ");
+    Serial.print(sizeof(P2PMessage));
+    Serial.println(")");
+    return;
+  }
 
   P2PMessage *msg = (P2PMessage *)data;
 
-  if (msg->msg_type == MSG_BROADCAST) return;
-  if (msg->dst_idx != 0xFF && msg->dst_idx != MY_DEVICE_IDX) return;
+  if (msg->msg_type == MSG_BROADCAST) {
+    return;
+  }
+
+  if (msg->dst_idx != 0xFF && msg->dst_idx != MY_DEVICE_IDX) {
+    return;
+  }
 
   const char* signal_name = "UNKNOWN";
   if (msg->signal == MY_SELECT_SIGNAL) signal_name = "SELECT";
   else if (msg->signal == MY_LOAD_SIGNAL) signal_name = "LOAD";
 
-  Serial.print("Received: signal=");
+  Serial.print("Received: type=");
+  Serial.print(msg->msg_type);
+  Serial.print(", signal=");
   Serial.print(signal_name);
-  Serial.print(", value=0x");
-  Serial.println(msg->value, HEX);
+  Serial.print("(0x");
+  Serial.print(msg->signal, HEX);
+  Serial.print("), value=0x");
+  Serial.print(msg->value, HEX);
+  Serial.print(", seq=");
+  Serial.println(msg->seq_num);
 
   switch (msg->signal) {
-    case MY_SELECT_SIGNAL: handleSelect(msg, sender_mac); break;
-    case MY_LOAD_SIGNAL:   handleLoad(msg, sender_mac);   break;
-    default: break;
+    case MY_SELECT_SIGNAL:
+      handleSelect(msg, sender_mac);
+      break;
+
+    case MY_LOAD_SIGNAL:
+      handleLoad(msg, sender_mac);
+      break;
+
+    default:
+      break;
   }
 }
 
@@ -282,7 +322,7 @@ void setup() {
   Serial.println(" INITIALIZATION");
   Serial.println("========================================");
 
-  Wire.begin(0, 1);
+  Wire.begin(0, 1);  // SDA=GPIO0, SCL=GPIO1
   delay(100);
 
   if(!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) {
@@ -290,6 +330,7 @@ void setup() {
     while(1);
   }
   Serial.println("✓ SSD1306 display initialized");
+
   updateDisplay();
 
   WiFi.mode(WIFI_STA);
@@ -310,10 +351,11 @@ void setup() {
   memcpy(peerInfo.peer_addr, device_MACs[IDX_MASTER], 6);
   peerInfo.channel = 0;
   peerInfo.encrypt = false;
+
   if (esp_now_add_peer(&peerInfo) != ESP_OK) {
     Serial.println("✗ Failed to add Master as peer");
   } else {
-    Serial.print("✓ Master registered: ");
+    Serial.print("✓ Master registered as peer: ");
     for (int i = 0; i < 6; i++) {
       Serial.printf("%02X", device_MACs[IDX_MASTER][i]);
       if (i < 5) Serial.print(":");

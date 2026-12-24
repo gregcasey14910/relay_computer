@@ -6,6 +6,10 @@
 // =====================================================================================================
 // INITIALIZATION
 // =====================================================================================================
+static bool espnow_ready = false;   // false = radio off (full emulation): sends do nothing
+bool espnow_monitoring = true;
+bool espnowReady() { return espnow_ready; }
+
 void initESPNow() {
   WiFi.mode(WIFI_STA);
   delay(100);
@@ -20,6 +24,7 @@ void initESPNow() {
       Serial.println("✗ ESP-NOW init failed");
       return;
   }
+  espnow_ready = true;
   Serial.println("✓ ESP-NOW initialized");
   
   // Register callbacks
@@ -186,6 +191,7 @@ void onDataRecv(const uint8_t *mac_addr, const uint8_t *data, int len) {
 // PEER-TO-PEER REQUEST FUNCTION
 // =====================================================================================================
 bool sendRequest(uint8_t* peer_mac, uint8_t signal, uint8_t value, uint16_t timeout_ms) {
+  if (!espnow_ready) return false;
   P2PMessage req;
   req.msg_type = MSG_REQUEST;
   req.seq_num = next_seq_num++;
@@ -231,6 +237,7 @@ bool sendRequest(uint8_t* peer_mac, uint8_t signal, uint8_t value, uint16_t time
 // BROADCAST FOR MONITORING (8-bit values)
 // =====================================================================================================
 void broadcastForMonitoring(uint8_t signal, uint8_t value) {
+  if (!espnow_ready || !espnow_monitoring) return;
   P2PMessage msg;
   msg.msg_type = MSG_BROADCAST;
   msg.seq_num = 0;
@@ -247,6 +254,7 @@ void broadcastForMonitoring(uint8_t signal, uint8_t value) {
 // BROADCAST FOR MONITORING (16-bit values) - NEW
 // =====================================================================================================
 void broadcastForMonitoring(uint8_t signal, uint16_t value16) {
+  if (!espnow_ready || !espnow_monitoring) return;
   P2PMessage msg;
   msg.msg_type = MSG_BROADCAST;
   msg.seq_num = 0;

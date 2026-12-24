@@ -20,3 +20,6 @@ build/
 *.bak
 .claude/
 __pycache__/
+
+# TT screen location (Master/cyd_timetemp.cpp)
+Master/tt_config.h

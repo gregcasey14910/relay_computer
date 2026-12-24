@@ -8,6 +8,7 @@
 
 // OLED display functions
 void show_screen();
+void screen_invalidate();    // CYD: draw the whole screen again next time
 void show_leds(uint8_t state);
 void drawStateDot(uint8_t state);
 

@@ -2,6 +2,7 @@
 //
 //   Registers A and D: the MiniZed FPGA, through the ESP32-C3 bridge (IDX_FPGA_AD, COM22)
 //                      A = R[7:0], D = R[15:8].  RLA/RLD load a byte, RSA/RSD read one onto the data bus.
+//   Registers B and C: relay board #1, only while the RELAY switch (button 8) is on; else emulated here
 //   ALU:               the ALU board (ESP32-S3, IDX_ALU, COM24), 74HCT181 emulation
 //
 // Radio channel: the bridge is joined to the router, so its radio is on the router's channel. At boot
@@ -34,6 +35,7 @@
 #define RELAY_TIMEOUT_MS 1500                    // a relay load = write + read back, about 600 ms
 
 static uint8_t radio_channel = 1;
+static bool halt_on_fail = true;
 static bool fpga_ok = false;
 struct Stats { uint32_t ops, retried, failed; };
 static Stats st_ad = {0, 0, 0}, st_alu = {0, 0, 0}, st_bc = {0, 0, 0};
@@ -102,6 +104,10 @@ static bool request(const char* who, Stats& st, const uint8_t* mac, uint8_t dst,
     }
   }
   st.failed++;
+  if (!halt_on_fail) {
+    Serial.printf("[%s] %s FAILED after %d tries\n", who, getSignalName(signal), TRIES);
+    return false;
+  }
   Serial.printf("[%s] %s FAILED after %d tries - halting\n", who, getSignalName(signal), TRIES);
   panel_halt();
   return false;
@@ -168,14 +174,146 @@ static bool bc_ok(uint8_t signal, uint8_t value) {
   return false;
 }
 
+static bool bc_request(uint8_t signal, uint8_t value) {
+  uint8_t dst = (signal == RLB || signal == RSB) ? IDX_REG_B : IDX_REG_C;
+  return request("BC", st_bc, RELAY_MAC, dst, signal, value, bc_ok, RELAY_TIMEOUT_MS);
+}
+
+// ---------------------------------------------------------------- RELAY switch (button 8)
+// Off:     B and C emulated here, the relay board gets nothing.
+// Finding: RELAY is selected but no board has answered: the program keeps running in emulation. We beacon
+//          our channel (the board scans 1..13, about 4 s) and PING; after RELAY_FIND_MS only now and then,
+//          so a board that is powered up later still joins.
+// On:      at the start of an instruction (or while halted) B and C are written to the relays and read
+//          back; only then does the board take over.
+// Fault:   the board answers but its relays fail: emulated until the button is pressed off and on again.
+// The red LED shows the switch, not the board; the screen says which (relay_text).
+#define RELAY_FIND_MS 12000
+
+static RelayState relay_st = RELAY_OFF;
+static bool relay_answered = false;
+static unsigned long relay_t0 = 0;
+
+RelayState relay_state() { return relay_st; }
+
+bool relay_lamp() {
+  return relay_st != RELAY_OFF;
+}
+
+const char* relay_text() {
+  switch (relay_st) {
+    case RELAY_FINDING: return "NoBrd";
+    case RELAY_ON:      return "RELAY";
+    case RELAY_FAULT:   return "RlyEr";
+    default:            return "EMUL";
+  }
+}
+
+static void send_beacon() {
+  P2PMessage m;
+  memset(&m, 0, sizeof(m));
+  m.msg_type = MSG_BROADCAST;
+  m.signal = CHAN_BEACON;
+  m.value = radio_channel;
+  m.src_idx = MY_DEVICE_IDX;
+  m.dst_idx = 0xFF;
+  esp_now_send(broadcast_MAC, (uint8_t*)&m, sizeof(m));
+}
+
+void relay_off() {
+  if (relay_st == RELAY_OFF) return;
+  relay_st = RELAY_OFF;
+  emulate_type |= RELAY_UNITS;
+  expected_seq = next_seq_num++;       // a late reply must not touch the registers
+  Serial.printf("[relay] OFF: B and C emulated, B=%02X C=%02X kept\n", varValues[B_Rg] & 0xFF, varValues[C_Rg] & 0xFF);
+}
+
+static void relay_fail() {
+  relay_off();
+  relay_st = RELAY_FAULT;              // still selected (LED on), but emulated
+}
+
+// Write B and C to the relays, read back and compared by request().
+static bool relay_write_all() {
+  uint16_t b = varValues[B_Rg], c = varValues[C_Rg], bus = varValues[Da_B];
+  halt_on_fail = false;
+  bool ok = bc_request(RLB, b & 0xFF) && bc_request(RLC, c & 0xFF);
+  halt_on_fail = true;
+  varValues[B_Rg] = b;
+  varValues[C_Rg] = c;
+  varValues[Da_B] = bus;
+  return ok;
+}
+
+void relay_toggle() {
+  if (relay_st != RELAY_OFF) { relay_off(); return; }
+  if (!espnowReady()) {
+    espnow_monitoring = false;         // full emulation: talk to the relay board only
+    initESPNow();
+    set_channel(1);
+  }
+  if (!espnowReady()) { relay_st = RELAY_FAULT; return; }
+  add_peer(RELAY_MAC);
+  relay_answered = false;
+  relay_st = RELAY_FINDING;
+  relay_t0 = millis();
+  Serial.println("[relay] RELAY selected; looking for the board, emulating until it answers");
+}
+
+void relay_reload() {
+  if (relay_st == RELAY_ON && !relay_write_all()) { relay_fail(); panel_halt(); }
+}
+
+void relay_suspend() {
+  if (relay_st == RELAY_ON) relay_st = RELAY_FINDING;
+  emulate_type |= RELAY_UNITS;         // B and C keep their values here meanwhile
+  expected_seq = next_seq_num++;
+}
+
+void relay_resume() {
+  if (espnowReady()) set_channel(radio_channel);
+  relay_answered = false;
+  relay_t0 = millis();
+}
+
+void relay_service() {
+  static unsigned long last_beacon = 0, last_ping = 0;
+  if (relay_st != RELAY_FINDING) return;
+  if (!relay_answered) {
+    bool slow = millis() - relay_t0 > RELAY_FIND_MS;
+    static bool said = false;
+    if (slow != said) {
+      said = slow;
+      if (slow) Serial.println("[relay] no relay board yet: RELAY stays selected, B and C emulated");
+    }
+    if (millis() - last_beacon >= (slow ? 500 : 100)) { last_beacon = millis(); send_beacon(); }
+    if (millis() - last_ping < (slow ? 2000 : 300)) return;
+    last_ping = millis();
+    if (!tx(RELAY_MAC, IDX_REG_B, next_seq_num++, PING, 0, 40) || pending_response.signal != PING ||
+        pending_response.value != radio_channel) return;
+    relay_answered = true;
+    Serial.printf("[relay] board found on ch %u\n", radio_channel);
+  }
+  if (panel_running() && state != 0) return;       // let the current instruction finish
+  if (relay_write_all()) {
+    emulate_type &= ~RELAY_UNITS;
+    relay_st = RELAY_ON;
+    Serial.printf("[relay] ON: B=%02X C=%02X written to the relays and read back\n",
+                  varValues[B_Rg] & 0xFF, varValues[C_Rg] & 0xFF);
+  } else {
+    Serial.println("[relay] the board answers but its relays fail the read back - staying in emulation");
+    relay_fail();
+  }
+}
+
 bool reg_request(uint8_t signal, uint8_t value) {
   switch (signal) {
     case RLA: case RSA: case RLD: case RSD:
       return fpga_request(signal, value);
-    case RLB: case RSB:
-      return request("BC", st_bc, RELAY_MAC, IDX_REG_B, signal, value, bc_ok, RELAY_TIMEOUT_MS);
-    case RLC: case RSC:
-      return request("BC", st_bc, RELAY_MAC, IDX_REG_C, signal, value, bc_ok, RELAY_TIMEOUT_MS);
+    case RLB: case RSB: case RLC: case RSC:
+      if (bc_request(signal, value)) return true;
+      relay_fail();                    // halted; B and C are emulated again, nothing is lost
+      return false;
   }
   return false;
 }
@@ -216,7 +354,7 @@ void remote_service() {
   static unsigned long last_beacon = 0, last_stats = 0;
   if (millis() - last_beacon >= 250) {
     last_beacon = millis();
-    broadcastForMonitoring(CHAN_BEACON, (uint8_t)radio_channel);
+    send_beacon();
   }
   if (millis() - last_stats >= 10000) {
     last_stats = millis();

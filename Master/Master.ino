@@ -23,6 +23,8 @@
 #ifdef TARGET_CYD
 #include "cyd_panel.h"
 #include "cyd_remote.h"
+#include "cyd_timetemp.h"
+#include "selftest.h"
 #endif
 
 // =====================================================================================================
@@ -34,8 +36,9 @@ void setup() {
   Serial.println("=== MASTER BOOTING ===");
 
 #ifdef TARGET_CYD
-  // CYD standalone: no OLED, no MCP23017s; ESP-NOW only carries the monitoring broadcasts
-  initESPNow();
+  emulate_type |= RELAY_UNITS;             // relay boards always start emulated; button 8 switches them in
+  // CYD: no OLED. With everything emulated nothing is on the air: the radio stays off
+  if (!ALL_EMULATED) initESPNow();
   pinMode(21, OUTPUT);
   digitalWrite(21, HIGH);                  // TFT backlight on
   panel_init();                            // buttons + LEDs (MCP23017 0x20 on CN1), RGB LED
@@ -43,12 +46,17 @@ void setup() {
   display.begin();
   display.setRotation(2);   // 180 degrees, USB cable at top (same as CYD_MONITOR)
   display.fillScreen(ILI9341_BLACK);
-  Serial.printf("CYD: A and D in the MiniZed FPGA, everything else emulated (emulate_type=0x%04X)\n", emulate_type);
-  display.setTextSize(2);
-  display.setTextColor(ILI9341_YELLOW, ILI9341_BLACK);
-  display.setCursor(4, 140);
-  display.print("Finding FPGA A/D");
-  fpga_link();
+  if (ALL_EMULATED) {
+    Serial.printf("CYD: FULL emulation, every unit runs here, radio off (emulate_type=0x%04X)\n", emulate_type);
+    Serial.println("Type ? for the serial commands");
+  } else {
+    Serial.printf("CYD: working with remote boards (emulate_type=0x%04X)\n", emulate_type);
+    display.setTextSize(2);
+    display.setTextColor(ILI9341_YELLOW, ILI9341_BLACK);
+    display.setCursor(4, 140);
+    display.print("Finding FPGA A/D");
+    fpga_link();
+  }
   display.fillScreen(ILI9341_BLACK);
   Serial.println("Display initialized");
 #else
@@ -108,43 +116,34 @@ void setup() {
 }
 
 // =====================================================================================================
+// ONE CLOCK STATE: all selects (phase 0), then all loads (phase 1)
+// =====================================================================================================
+void run_state() {
+  clock_gen();
+  sequencer();
+
+  for (int phase = 0; phase < 2; phase++) {
+    incr_inc(phase);
+    ctrl_pc_ir(phase);
+    MEMORY(phase);
+    for (int type = 1; type <= 5; type++) reg_INST(phase, type);   // AD, BC, M, XY, J
+    alu(phase);                                                    // Type 9 ALU
+  }
+}
+
+// =====================================================================================================
 // LOOP
 // =====================================================================================================
 void loop() {
 #ifdef TARGET_CYD
-  remote_service();            // channel beacon + stats, also while halted
+  if (!ALL_EMULATED && !tt_active()) remote_service();   // channel beacon + stats, also while halted
+  serial_commands();
   if (!panel_tick()) return;   // halted, or waiting for the next slow clock
+#else
+  if (HALT) { delay(50); return; }   // HALT instruction: stopped until reset
 #endif
 
-  clock_gen();
-  // if (state == 0) {
-  //   Serial.println("===================================================================================================================================================================================================================");
-  // }
-  // bus_trace();
-
-  sequencer();
-
-  // Phase 0: SELECT operations
-  incr_inc(0);
-  ctrl_pc_ir(0);
-  MEMORY(0);
-  reg_INST(0, 1);   // Type 1 AD
-  reg_INST(0, 2);   // Type 2 BC
-  reg_INST(0, 3);   // Type 3 M Reg
-  reg_INST(0, 4);   // Type 4 XY Reg
-  reg_INST(0, 5);   // Type 5 J Reg
-  alu(0);           // Type 9 ALU
- 
-  // Phase 1: LOAD operations
-  incr_inc(1);
-  ctrl_pc_ir(1);
-  MEMORY(1);
-  reg_INST(1, 1);   // Type 1 AD
-  reg_INST(1, 2);   // Type 2 BC
-  reg_INST(1, 3);   // Type 3 M Reg
-  reg_INST(1, 4);   // Type 4 XY Reg
-  reg_INST(1, 5);   // Type 5 J Reg
-  alu(1);           // Type 9 ALU
+  run_state();
 
   // delay(100);
   show_screen();

@@ -11,6 +11,8 @@
 
 // Forward declarations
 void initESPNow();
+bool espnowReady();              // false = radio off, sends do nothing
+extern bool espnow_monitoring;   // false = no monitor broadcasts, only requests to boards
 void broadcastOnChange(uint8_t signal, uint8_t currentState, uint8_t* prevState);
 bool sendRequest(uint8_t* peer_mac, uint8_t signal, uint8_t value, uint16_t timeout_ms = REQUEST_TIMEOUT_MS);
 

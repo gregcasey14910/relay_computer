@@ -37,6 +37,7 @@ void handle_register(uint8_t phase, RegisterDescriptor* desc) {
         broadcastForMonitoring(DBUS, (uint8_t)(varValues[desc->reg_var_idx] & 0xff));
       } else {
         // REMOTE register - use peer-to-peer request/response
+        uint16_t before = varValues[desc->reg_var_idx];
         if (REMOTE_REQ(desc, desc->select_signal, 1)) {
           // Got ACK with register value in varValues[Da_B]
           broadcastForMonitoring(desc->select_signal, (uint8_t)1);
@@ -46,6 +47,10 @@ void handle_register(uint8_t phase, RegisterDescriptor* desc) {
           Serial.print(" âœ— ERROR: ");
           Serial.print(desc->reg_name);
           Serial.println(" timeout!");
+          if (is_t(desc->em_type)) {   // RELAY board lost: this unit is emulated again, finish the select here
+            varValues[desc->reg_var_idx] = before;
+            assignVarValue(Da_B, before & 0xff);
+          }
         }
       }
     }
@@ -61,12 +66,14 @@ void handle_register(uint8_t phase, RegisterDescriptor* desc) {
       
     } else if(load_state) {
       // REMOTE register - use peer-to-peer
-      if (REMOTE_REQ(desc, desc->load_signal, varValues[Da_B] & 0xff)) {
+      uint8_t v = varValues[Da_B] & 0xff;
+      if (REMOTE_REQ(desc, desc->load_signal, v)) {
         broadcastForMonitoring(desc->load_signal, (uint8_t)(varValues[Da_B] & 0xff));
       } else {
         Serial.print(" âœ— ERROR: ");
         Serial.print(desc->reg_name);
         Serial.println(" timeout!");
+        if (is_t(desc->em_type)) varValues[desc->reg_var_idx] = v;   // RELAY board lost: finish the load here
       }
     }
   }
@@ -204,6 +211,7 @@ void reg_INST(uint8_t phase, uint8_t type) {
       
       uint8_t lxy_state = is_asserted(LXY);
       if(lxy_state && is_t(em_XYReg)) {
+        if (is_asserted(SXY)) varValues[Ad_B] = 0;   // XY onto itself clears it, like the 8-bit registers
         varValues[XY_R] = varValues[Ad_B];
         // Broadcast XY register update to monitor
         broadcastForMonitoring(REG_XY, varValues[XY_R]);

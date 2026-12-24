@@ -9,6 +9,8 @@
 // =====================================================================================================
 #ifdef TARGET_CYD
 #include "cyd_panel.h"
+#include "cyd_config.h"
+#include "cyd_detail.h"
 // =====================================================================================================
 // CYD TFT (240x320 portrait): one register per line, redrawn in place at most every 100 ms
 // =====================================================================================================
@@ -16,6 +18,8 @@ static uint16_t shown[VarName_Count];
 static bool shown_valid = false;
 static unsigned long last_draw = 0;
 static uint8_t shown_state = 0xFF;
+
+void screen_invalidate() { shown_valid = false; }
 
 void drawStateDot(uint8_t st) {
   // 24-slot state bar along the bottom; old slot erased, new one filled
@@ -26,6 +30,8 @@ void drawStateDot(uint8_t st) {
 }
 
 void show_screen() {
+  if (cfg_active()) { cfg_tick(); return; }     // CONFIG is on top, the computer runs on behind it
+  if (dtl_active()) { dtl_tick(); return; }
   if (shown_valid && panel_fast() && millis() - last_draw < 100) return;
   last_draw = millis();
 

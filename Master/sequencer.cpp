@@ -19,6 +19,9 @@ void clock_gen() {
     if ((is_asserted(AT12)) && (state == 12)) {
       state = 0; 
     } 
+    if ((is_asserted(AT14)) && (state == 14)) {
+      state = 0; 
+    } 
     if (clck == 1) {
       clck = 0;
     } else {
@@ -122,39 +125,24 @@ void apply_bits() {
 // =====================================================================================================
 // INSTRUCTION DECODE
 // =====================================================================================================
+// Index into inst_mnemonic / inst_category / inst_pattern (globals.cpp); -1 = not an instruction
 int decode_opcode_index(uint8_t opcode) {
-  if ((opcode & 0b11000000) == 0x00000000) {
-    return(0);  // mov
-  }
-  if ((opcode & 0b11000000) == 0b01000000) {
-    return(1);  // ldi
-  }
-  if ((opcode >> 4) == 0b1000) {
-    if ((opcode & 0b111) == 0b001)      {return(2);}   // add  
-    if ((opcode & 0b111) == 0b010)      {return(20);}  // inc  NEW
-    if ((opcode & 0b111) == 0b011)      {return(3);}   // and     
-    if ((opcode & 0b111) == 0b100)      {return(21);}  // orr  new
-    if ((opcode & 0b111) == 0b101)      {return(5);}   // xor  
-    if ((opcode & 0b111) == 0b110)      {return(6);}   // not  
-    if ((opcode & 0b111) == 0b111)      {return(7);}   // shr 
-  }
-
-  if ((opcode & 0b11110111) == 0b10000111) {
-    return(4);  // clr
-  }
-  if (opcode == 0b10000110) {return(7);}
-  if (opcode == 0b10101110) {return(8);}
-  if (opcode == 0b10101010) {return(9);}
-  if ((opcode & 0b11110001) == 0b10100000) {return(10);}
-  if ((opcode & 0b11111100) == 0b10010000) {return(11);}
-  if ((opcode & 0b11111100) == 0b10011000) {return(12);}
-  if (opcode == 0b10110000) {return(13);}
-  if (opcode == 0b11000000) {return(14);}
-  if (opcode == 0b11100110) {return(15);}
-  if (opcode == 0b11100111) {return(16);}
-  if ((opcode & 0b11100001) == 0b11100000) {return(17);}
-  if ((opcode & 0b11100001) == 0b11100001) {return(18);}
-  if (opcode == 0b10100101) {return(19);}
+  static const int8_t alu_index[] = {4, 2, 20, 3, 21, 5, 6, 7};   // clr add inc and orr eor not shl
+  if ((opcode & 0xC0) == 0x00) return 0;                   // mov
+  if ((opcode & 0xC0) == 0x40) return 1;                   // ldi (SETAB)
+  if ((opcode & 0xF0) == 0x80) return alu_index[opcode & 7];
+  if ((opcode & 0xFC) == 0x90) return 11;                  // ldr
+  if ((opcode & 0xFC) == 0x98) return 12;                  // str
+  if (opcode == 0xA5)          return 19;                  // rts = MOV16 PC, XY
+  if ((opcode & 0xF8) == 0xA0) return 10;                  // mov16
+  if ((opcode & 0xFE) == 0xAC) return 22;                  // ldsw
+  if ((opcode & 0xFE) == 0xAE) return 8;                   // hlt
+  if (opcode == 0xB0)          return 13;                  // ixy
+  if ((opcode & 0xE0) == 0xC0) return 14;                  // lwi (16-bit load into M)
+  if (opcode == 0xE6)          return 15;                  // b
+  if (opcode == 0xE7)          return 16;                  // bl
+  if ((opcode & 0xE1) == 0xE0) return 17;                  // bcc
+  if ((opcode & 0xE1) == 0xE1) return 18;                  // blcc
   return -1;
 }
 

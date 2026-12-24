@@ -1,12 +1,14 @@
 // cyd_panel.cpp - Front panel for the CYD build (see cyd_panel.h)
 //
-//   BTN1 Run / Halt          BTN4 Speed: FAST, 10 Hz, 2 Hz, 1 Hz (clock states per second)
-//   BTN2 Step one state      BTN5 Reset (PC = 0, registers cleared)
-//   BTN3 Step one instr.     BTN6 LED view: DBUS, A, B, C, D, INST, ACTIVITY, FLAGS
-//   BTN7 Re-find the FPGA A/D bridge   BTN8 spare
-//
+//   BTN1 CONFIG: show the nine boards       BTN5 RUN/ST: run mode / step mode
+//   BTN2 DETAIL: explain the instruction    BTN6 STEP: one instruction; held = one state every 0.5 s;
+//   BTN3 RESET: hold 1 s                              while running: change the speed
+//   BTN4 GO/STOP: run / halt                BTN7 RC/TT: relay computer / Time and Temp
+//                                           BTN8 RELAY: relay boards selected / emulated
 //   RGB LED: green = running, red = halted, blue = stepping (briefly)
-//   LEDs: LED1 = MSB (bit 7) ... LED8 = LSB (bit 0)
+//   LEDs, never blinking: LED1 blue = CONFIG on the screen, LED4 green GO = running, LED5 amber = step mode,
+//   LED2 blue = DETAIL on the screen, LED7 white = RC (dark = TT), LED8 red = RELAY selected;
+//   LED3 and LED6 are off. In TT the computer is paused (GO dark) and only buttons 1, 2 and 7 work.
 
 #ifdef TARGET_CYD
 
@@ -15,6 +17,10 @@
 #include "definitions.h"
 #include "display.h"
 #include "cyd_remote.h"
+#include "cyd_timetemp.h"
+#include "cyd_config.h"
+#include "cyd_detail.h"
+#include "selftest.h"
 
 #define MCP_SDA    27
 #define MCP_SCL    22
@@ -34,8 +40,7 @@ static bool running = true;
 static uint8_t speed = 0;                   // index into speed_ms
 static const uint16_t speed_ms[]  = {0, 100, 500, 1000};
 static const char*    speed_txt[] = {"FAST", "10 Hz", "2 Hz", "1 Hz"};
-static uint8_t view = 0;
-static const char* view_txt[] = {"DBUS", "A Reg", "B Reg", "C Reg", "D Reg", "INST", "ACTIVITY", "FLAGS"};
+static bool step_mode = false;              // button 5: stopped, button 6 moves it on
 static bool step_state = false;             // one state pending
 static bool step_instr = false;             // run states until the next instruction starts
 static uint16_t instr_states = 0;
@@ -71,77 +76,79 @@ static void show_mode_rgb() {
   else         rgb(true, false, false);
 }
 
-static uint8_t activity_bits() {
-  uint8_t b = 0;
-  if (is_asserted(RLA) || is_asserted(RLB) || is_asserted(RLC) || is_asserted(RLD)) b |= 0x80;  // LED1 reg load
-  if (is_asserted(RSA) || is_asserted(RSB) || is_asserted(RSC) || is_asserted(RSD)) b |= 0x40;  // LED2 reg select
-  if (is_asserted(LIN))  b |= 0x20;   // LED3 load instruction
-  if (is_asserted(MER))  b |= 0x10;   // LED4 memory read
-  if (is_asserted(MEW))  b |= 0x08;   // LED5 memory write
-  if (is_asserted(LPC))  b |= 0x04;   // LED6 load PC
-  if (is_asserted(SPC))  b |= 0x02;   // LED7 select PC
-  if (is_asserted(IALU)) b |= 0x01;   // LED8 ALU
-  return b;
+uint8_t panel_leds() {
+  bool rc = !tt_active();
+  return (cfg_active() ? 0x80 : 0) | (rc && running ? 0x10 : 0) | (step_mode ? 0x08 : 0) | (dtl_active() ? 0x40 : 0) | (rc ? 0x02 : 0) | (relay_lamp() ? 0x01 : 0);
 }
 
 static void update_leds() {
-  uint8_t v = 0;
-  switch (view) {
-    case 0: v = varValues[Da_B] & 0xFF; break;
-    case 1: v = varValues[A_Rg] & 0xFF; break;
-    case 2: v = varValues[B_Rg] & 0xFF; break;
-    case 3: v = varValues[C_Rg] & 0xFF; break;
-    case 4: v = varValues[D_Rg] & 0xFF; break;
-    case 5: v = varValues[INST] & 0xFF; break;
-    case 6: v = activity_bits(); break;
-    case 7:                                  // LED1 Z, LED2 C, LED3 S, LED5 run, LED6 halt, LED8 clock
-      v = (if_z() ? 0x80 : 0) | (if_c() ? 0x40 : 0) | (if_s() ? 0x20 : 0) |
-          (running ? 0x08 : 0x04) | (clck ? 0x01 : 0);
-      break;
-  }
+  uint8_t v = panel_leds();
   if (v != last_leds) {
     last_leds = v;
     mcpWrite(MCP_OLATA, v);
+    Serial.printf("[panel] LEDs: CONFIG %s, GO %s, STEP %s, DETAIL %s, RC %s, RELAY %s (latch %02X)\n", v & 0x80 ? "on" : "off", v & 0x10 ? "on" : "off",
+                  v & 0x08 ? "on" : "off", v & 0x40 ? "on" : "off", v & 2 ? "on" : "off", v & 1 ? "on" : "off",
+                  mcpRead(MCP_OLATA));
   }
 }
 
-static void do_reset() {
+void panel_reset() {
   for (int i = 0; i < VarName_Count; i++) varValues[i] = 0;
   state = -1;                                // next clock_gen() starts a fetch at state 0
   HALT = 0;
   clck = 1;
   prevSig = SignalState{0};
   step_state = step_instr = false;
+  dtl_forget();
   Serial.println("[panel] RESET");
+  relay_reload();                            // the relays hold their value: clear them too
 }
 
-static void on_button(int n) {               // n = 1..8
+void panel_button(int n) {               // n = 1..8
+  if (tt_active() && n != 7 && n != 1 && n != 2) {
+    Serial.println("[panel] TT: only buttons 1 (CONFIG), 2 (DETAIL) and 7 (RC/TT) work");
+    return;
+  }
   switch (n) {
     case 1:
-      running = !running;
-      step_state = step_instr = false;
-      Serial.println(running ? "[panel] RUN" : "[panel] HALT");
+      if (dtl_active()) dtl_toggle();
+      cfg_toggle();
       break;
     case 2:
-      if (!running) { step_state = true; Serial.println("[panel] step state"); }
+      if (cfg_active()) cfg_toggle();
+      dtl_toggle();
       break;
     case 3:
-      if (!running) { step_instr = true; instr_states = 0; Serial.println("[panel] step instruction"); }
+      Serial.println("[panel] RESET: hold the button for 1 s");
       break;
     case 4:
-      speed = (speed + 1) % 4;
-      Serial.printf("[panel] speed %s\n", speed_txt[speed]);
+      running = !running;
+      step_mode = step_state = step_instr = false;
+      Serial.println(running ? "[panel] GO" : "[panel] HALT");
       break;
     case 5:
-      do_reset();
+      step_mode = !step_mode;
+      running = !step_mode;
+      step_state = step_instr = false;
+      Serial.println(step_mode ? "[panel] STEP mode: button 6 = one instruction, held = state by state" : "[panel] back to run");
       break;
     case 6:
-      view = (view + 1) % 8;
-      Serial.printf("[panel] LEDs show %s\n", view_txt[view]);
+      if (running) {
+        speed = (speed + 1) % 4;
+        Serial.printf("[panel] speed %s\n", speed_txt[speed]);
+      } else {
+        step_instr = true;
+        instr_states = 0;
+        Serial.println("[panel] step instruction");
+      }
       break;
     case 7:
-      Serial.println("[panel] re-finding the FPGA A/D bridge");
-      fpga_link();
+      if (cfg_active()) cfg_toggle();        // choosing RC or TT shows it
+      if (dtl_active()) dtl_toggle();
+      if (tt_active()) tt_exit(); else tt_enter();
+      break;
+    case 8:
+      relay_toggle();
       break;
     default:
       Serial.printf("[panel] BTN%d (spare)\n", n);
@@ -152,9 +159,16 @@ static void on_button(int n) {               // n = 1..8
   update_leds();
 }
 
+void panel_step_state() {                // one clock state (button 6 held)
+  if (tt_active() || running) return;
+  step_state = true;
+  Serial.println("[panel] step state");
+}
+
 static void poll_buttons() {
   static unsigned long last = 0;
   static uint8_t cnt[8] = {0};
+  static bool walked = false;                // button 6 held: this press stepped states
   if (!mcp_found || millis() - last < 20) return;
   last = millis();
   uint8_t s = mcpRead(MCP_GPIOB);
@@ -162,8 +176,21 @@ static void poll_buttons() {
     bool pressed = !((s >> i) & 1);          // active low, BTN1 = bit 0
     if (pressed) {
       if (cnt[i] < 255) cnt[i]++;
-      if (cnt[i] == 2) on_button(i + 1);     // fires once per press (40 ms debounce)
+      if (cnt[i] == 2 && i != 5) panel_button(i + 1);   // fires once per press (40 ms debounce)
+      if (cnt[i] == 50 && i == 2 && !tt_active()) {     // button 3 held 1 s
+        panel_reset();
+        status_dirty = true;
+      }
+      if (cnt[i] == 40 && i == 5 && !running) {         // button 6 held: 0.8 s, then every 0.5 s
+        panel_step_state();
+        walked = true;
+        cnt[i] = 15;
+      }
     } else {
+      if (i == 5) {                                     // short press, on release
+        if (cnt[i] >= 2 && !walked) panel_button(6);
+        walked = false;
+      }
       cnt[i] = 0;
     }
   }
@@ -189,8 +216,21 @@ void panel_init() {
   show_mode_rgb();
 }
 
+bool panel_running() { return running; }
+bool panel_stepping() { return step_instr; }     // a whole-instruction step is under way
+
 bool panel_tick() {
+  static RelayState shown = RELAY_OFF;
   poll_buttons();
+  if (tt_active()) {                         // Time and Temp: the computer waits
+    update_leds();
+    if (cfg_active()) cfg_tick(); else if (dtl_active()) dtl_tick(); else tt_tick();
+    delay(5);
+    return false;
+  }
+  relay_service();
+  if (relay_state() != shown) { shown = relay_state(); status_dirty = true; }
+  update_leds();
   panel_draw_status(false);
   if (running) {
     if (speed_ms[speed] == 0) return true;
@@ -208,6 +248,12 @@ bool panel_tick() {
 }
 
 void panel_after_state() {
+  dtl_after_state();
+  if (HALT) {                                // HALT instruction: stop the clock; Run continues after it
+    HALT = 0;
+    Serial.printf("[panel] HALT instruction, PC=%04X\n", varValues[PC_R]);
+    panel_halt();
+  }
   if (step_state) {
     step_state = false;
     show_mode_rgb();
@@ -229,13 +275,18 @@ bool panel_fast() {
   return running && speed_ms[speed] == 0;
 }
 
-void panel_draw_status(bool force) {
-  if (!status_dirty && !force) return;
-  status_dirty = false;
-  char buf[48];
-  snprintf(buf, sizeof(buf), "%-4s %-5s LEDs:%-8s A/D:%-4s%s",
-           running ? "RUN" : "HALT", speed_txt[speed], view_txt[view], fpga_link_text(),
+void panel_status_text(char* buf, size_t size) {
+  snprintf(buf, size, "%-4s %-5s %-5s %s%-4s%s",
+           tt_active() ? "TT" : running ? "GO" : step_mode ? "STEP" : "HALT", speed_txt[speed], relay_text(),
+           is_t(em_AReg) ? "" : "A/D:", is_t(em_AReg) ? selftest_text() : fpga_link_text(),
            mcp_found ? "" : " noBTN");
+}
+
+void panel_draw_status(bool force) {
+  if ((!status_dirty && !force) || cfg_active() || dtl_active()) return;
+  status_dirty = false;
+  char buf[42];
+  panel_status_text(buf, sizeof(buf));
   display.setTextSize(1);
   display.setTextColor(running ? ILI9341_GREEN : ILI9341_RED, ILI9341_BLACK);
   display.setCursor(4, 22);

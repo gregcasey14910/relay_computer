@@ -40,18 +40,17 @@ int state_time = 1;
 // MODULE EMULATION FLAGS
 // =====================================================================================================
 // emulate_type bit = 1 -> emulated in MASTER; 0 -> handled by remote MAC-based unit
-#ifdef TARGET_CYD
-uint16_t emulate_type = 0b0000001111110000; // CYD: emulated here EXCEPT A, D (bits 0, 3) = MiniZed FPGA, B, C (bits 1, 2) = relay board #1, ALU (bit 10) = ALU board
-#else
-uint16_t emulate_type = 0b0000001111110000; // bit 0 (em_AReg-1) cleared -> external Reg_A ESP32
-//                             ba987654321  // bit 1 (em_BReg-1) cleared -> external Reg_B ESP32
-//                                          // bit 2 (em_CReg-1) cleared -> external Reg_C ESP32
-//                                          // bit 3 (em_DReg-1) cleared -> external Reg_D ESP32
-//                                          // bit 10 (em_ALU-1) cleared -> external ALU ESP32
+// Set per build with -DEMULATE_TYPE=... in platformio.ini:
+//   0x07FF  env:cyd_full  the whole computer emulated here, no other board needed
+//   0x03F0  default       A, B, C, D (bits 0-3) and ALU (bit 10) are real boards, the rest emulated here
+#ifndef EMULATE_TYPE
+#define EMULATE_TYPE 0x03F0
 #endif
+uint16_t emulate_type = EMULATE_TYPE;
 // remote_type bit = 1 -> ESP32 handles it (when emulate_type bit is 0); 0 -> other hardware
 uint16_t remote_type  = 0b0000010000001111;
 uint8_t HALT = 0;
+uint16_t front_switches = 0;   // front panel switches: LDSW reads the low byte, MOV16 / HALT reload use all 16
 
 // =====================================================================================================
 // GLOBAL STATE
@@ -85,7 +84,7 @@ uint16_t varValues[13] = {
 // =====================================================================================================
 // MEMORY ARRAY
 // =====================================================================================================
-uint8_t memArray[128] = {
+uint8_t memArray[RC_MEM_SIZE] = {
   0x41, 0x08, 0x42, 0x10, 0x8B, 0x43, 0x44, 0x45,
   0x46, 0x47, 0x48, 0x49, 0x4A, 0x08, 0x4B, 0x10,
   0x89, 0x4C, 0x4D, 0x4E, 0x4F, 0x20, 0x29, 0x32, 0x3b, 0xe0, 0x12, 0x34, 0xE6, 0x00, 0x00
@@ -146,19 +145,21 @@ RegisterDescriptor reg8bit[] = {
 const char* inst_category[] = {
   "MOV-8", "SETAB", "ALU", "ALU", "ALU", "ALU", "ALU", "ALU",
   "MOV-16", "MOV-16", "MOV-16", "LOAD", "STORE", "INC-XY",
-  "GOTO", "GOTO", "GOTO", "GOTO", "GOTO"
+  "GOTO", "GOTO", "GOTO", "GOTO", "GOTO",
+  "MOV-16", "ALU", "ALU", "LDSW"
 };
 
 const char* inst_mnemonic[] = {
-  "mov", "ldi", "add", "and", "clr", "eor", "not", "rol",
-  "hlt", "bx", "movd", "ldr", "str", "ixy",
-  "lwi", "b", "bl", "bcc", "blcc", "rts", "inc", "orr"
+  "mov", "ldi", "add", "and", "clr", "eor", "not", "shl",
+  "hlt", "bx", "mov16", "ldr", "str", "ixy",
+  "lwi", "b", "bl", "bcc", "blcc", "rts", "inc", "orr", "ldsw"
 };
 
 const char* inst_pattern[] = {
-  "00dddsss", "01diiiii", "10000001", "10000011", "1000d111", "10000100", "10000101", "10000110",
-  "10101110", "10101010", "1010dss0", "100100dd", "100110ss", "10110000",
-  "11000000", "11100110", "11100111", "111cccc0", "111cccc1"
+  "00dddsss", "01rvvvvv", "1000r001", "1000r011", "1000r000", "1000r101", "1000r110", "1000r111",
+  "1010111r", "10101010", "10100dss", "100100rr", "100110rr", "10110000",
+  "110scznx", "11100110", "11100111", "111cccc0", "111cccc1",
+  "10100101", "1000r010", "1000r100", "1010110d"
 };
 
 const uint8_t inst_count = sizeof(inst_pattern) / sizeof(inst_pattern[0]);

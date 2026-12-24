@@ -54,6 +54,11 @@ extern int state_time;
 extern uint16_t emulate_type;
 extern uint16_t remote_type;
 extern uint8_t HALT;
+extern uint16_t front_switches;
+#ifndef RELAY_UNITS
+#define RELAY_UNITS 0x0006   // units on relay boards, same bits as emulate_type: B and C on relay board #1
+#endif
+#define ALL_EMULATED ((emulate_type & 0x07FF) == 0x07FF)   // no remote board in use
 
 // Helper function for emulation type checking
 bool is_t(int x);
@@ -140,7 +145,8 @@ extern SignalState prevSig;
 
 extern uint16_t varValues[13];
 extern const char* varNames[VarName_Count];
-extern uint8_t memArray[128];
+#define RC_MEM_SIZE 128
+extern uint8_t memArray[RC_MEM_SIZE];
 
 extern RegisterDescriptor reg8bit[4];
 

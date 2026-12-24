@@ -10,6 +10,13 @@ bool panel_tick();          // call first in loop(); false = do not clock a stat
 void panel_after_state();   // call at the end of loop() after a state has run
 bool panel_fast();          // true while free-running at FAST (display throttles its redraw)
 void panel_draw_status(bool force);
-void panel_halt();          // stop the clock (A/D link failure)
+void panel_status_text(char* buf, size_t size);   // run mode, speed, RELAY, self-test result
+uint8_t panel_leds();       // the eight LEDs, LED1 = bit 7
+bool panel_running();       // false = halted or stepping
+bool panel_stepping();
+void panel_halt();          // stop the clock (HALT instruction, or a remote board failed)
+void panel_reset();         // PC = 0, registers cleared
+void panel_step_state();
+void panel_button(int n);   // act as if button n (1..8) was pressed
 
 #endif
