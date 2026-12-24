@@ -227,13 +227,21 @@ static void draw_hands(Adafruit_GFX& g, const struct tm& t, bool erase) {
 #define T_BOT 204         // y of 0 F
 static int temp_y(float f) { return T_BOT - lroundf(constrain(f, 0.0f, 110.0f) * (T_BOT - T_TOP) / 110.0f); }
 
+// Colour of the reading and the liquid, from the whole degrees shown
+static uint16_t temp_colour(float t) {
+  int f = lroundf(t);
+  return f <= 32 ? ILI9341_WHITE : f < 50 ? 0x2C7F /* blue */ : f < 70 ? 0xFD80 /* amber */
+       : f < 90 ? ILI9341_GREEN : ILI9341_RED;
+}
+
 static void draw_thermometer(Adafruit_GFX& g, const Weather& w) {
   g.fillRect(162, 0, 78, 280, BG);
   g.fillRoundRect(TX - 9, T_TOP - 14, 19, T_BOT - T_TOP + 32, 9, ILI9341_WHITE);
   g.fillCircle(TX, 222, 19, ILI9341_WHITE);
   g.fillRoundRect(TX - 7, T_TOP - 12, 15, T_BOT - T_TOP + 30, 7, BG);
-  uint16_t col = !w.valid ? DIM : w.temp < 40 ? 0x3DFF : w.temp < 80 ? ILI9341_GREEN : w.temp < 95 ? ILI9341_ORANGE : ILI9341_RED;
-  g.fillCircle(TX, 222, 17, col);
+  uint16_t col = w.valid ? temp_colour(w.temp) : DIM;
+  g.fillCircle(TX, 222, 17, BG);            // dark ring: white liquid stays apart from the outline
+  g.fillCircle(TX, 222, 15, col);
   int y = w.valid ? temp_y(w.temp) : T_BOT;
   g.fillRect(TX - 5, y, 11, 214 - y, col);
   g.setTextSize(1);
@@ -378,6 +386,7 @@ void tt_shot() {
     if (cfg_active()) cfg_paint(g); else if (dtl_active()) dtl_paint(g); else {
     draw_face(g);
     if (have) { draw_hands(g, t, false); draw_calendar(g, t); }
+    if (front_switches) { w.valid = true; w.temp = front_switches; }   // test: w0020 = 32 F
     draw_thermometer(g, w);
     draw_text(g, have, t, w); }
     Serial.print("SHOT ");
