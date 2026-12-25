@@ -151,7 +151,8 @@ extern SignalState prevSig;
 
 extern uint16_t varValues[13];
 extern const char* varNames[VarName_Count];
-#define RC_MEM_SIZE 128
+#define RC_MEM_SIZE 4096
+#define CONSOLE_ADDR 0xFF00   // no memory here: a STORE prints a character on the PC (pc_link.cpp)
 extern uint8_t memArray[RC_MEM_SIZE];
 
 extern RegisterDescriptor reg8bit[4];

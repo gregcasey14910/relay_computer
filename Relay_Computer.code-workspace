@@ -4,6 +4,7 @@
     { "path": "rc_simple" },
     { "path": "RC_Diag" },
     { "path": "Master" },
+    { "path": "PC_RC_CTRL" },
     { "path": "CYD_MONITOR" },
     { "path": "alu" },
     { "path": "archive" },

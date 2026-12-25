@@ -6,6 +6,7 @@
 #include "sequencer.h"
 #ifdef TARGET_CYD
 #include "cyd_remote.h"
+#include "pc_link.h"
 #endif
 
 // =====================================================================================================
@@ -124,6 +125,8 @@ void alu(int phase) {
 // =====================================================================================================
 // MEMORY
 // =====================================================================================================
+extern bool decode_quiet;   // below: the self-test is running
+
 void MEMORY(int phase) {
   if (!is_t(em_Mem)) return;
 
@@ -138,6 +141,9 @@ void MEMORY(int phase) {
   if (phase == 1) {
     if (is_asserted(MEW)) {
       if (varValues[Ad_B] < RC_MEM_SIZE) memArray[varValues[Ad_B]] = varValues[Da_B] & 0xFF;
+#ifdef TARGET_CYD
+      else if (varValues[Ad_B] == CONSOLE_ADDR && !decode_quiet) pc_link_console(varValues[Da_B] & 0xFF);
+#endif
     }
   }
 }

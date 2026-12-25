@@ -38,8 +38,8 @@
 static bool mcp_found = false;
 static volatile bool running = true;
 static uint8_t speed = 0;                   // index into speed_ms
-static const uint16_t speed_ms[]  = {0, 100, 500, 1000};
-static const char*    speed_txt[] = {"FAST", "10 Hz", "2 Hz", "1 Hz"};
+static const uint16_t speed_ms[]  = {0, 100, 500, 1000, 0};
+static const char*    speed_txt[] = {"FAST", "10 Hz", "2 Hz", "1 Hz", "MAX"};   // MAX: no pause between instructions, set by the PC only
 static bool step_mode = false;              // button 5: stopped, button 6 moves it on
 static bool step_state = false;             // one state pending
 static bool step_instr = false;             // run states until the next instruction starts
@@ -141,7 +141,7 @@ void panel_button(int n) {               // n = 1..8
       break;
     case 6:
       if (running) {
-        speed = (speed + 1) % 4;
+        panel_set_speed((speed + 1) % 4);
         Serial.printf("[panel] speed %s\n", speed_txt[speed]);
       } else {
         step_instr = true;
@@ -264,6 +264,13 @@ void panel_init() {
   show_mode_rgb();
 }
 
+int panel_speed() { return speed; }
+void panel_set_speed(int n) {
+  if (n < 0 || n > 4) return;
+  speed = n;
+  rest_time = n == 4 ? 0 : 2;
+  status_dirty = true;
+}
 bool panel_running() { return running; }
 bool panel_stepping() { return step_instr; }     // a whole-instruction step is under way
 

@@ -16,6 +16,8 @@ bool panel_running();       // false = halted or stepping
 bool panel_stepping();
 void panel_halt();          // stop the clock (HALT instruction, or a remote board failed)
 void panel_reset();         // PC = 0, registers cleared
+int  panel_speed();         // 0 FAST, 1 10 Hz, 2 2 Hz, 3 1 Hz (clock states), 4 MAX (only from the PC)
+void panel_set_speed(int n);
 void panel_step_state();
 void panel_wait();              // call while waiting for a remote board: keeps the buttons quick
 bool panel_take_relay_press();  // RELAY pressed during such a wait

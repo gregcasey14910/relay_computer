@@ -18,6 +18,7 @@
 #include "cyd_remote.h"
 #include "cyd_timetemp.h"
 #include "selftest.h"
+#include "pc_link.h"
 
 void run_state();             // Master.ino
 
@@ -179,7 +180,11 @@ static void random_machine() {
   varValues[J_Rg] = random_addr();
   set_z(random(2)); set_c(random(2)); set_s(random(2));
   front_switches = random_addr();
-  for (int i = 0; i < RC_MEM_SIZE; i++) memArray[i] = random(256);
+  uint32_t x = random(1, 0x7FFFFFFF);                            // xorshift: random() is slow for 4096 bytes
+  for (int i = 0; i < RC_MEM_SIZE; i++) {
+    x ^= x << 13; x ^= x >> 17; x ^= x << 5;
+    memArray[i] = x >> 24;
+  }
   state = -1;
 }
 
@@ -260,7 +265,7 @@ bool selftest_run() {
     uint32_t before = fails;
     for (int t = 0; t < TRIALS; t++) {
       random_machine();
-      uint8_t pc = random(RC_MEM_SIZE - 2);
+      uint16_t pc = random(RC_MEM_SIZE - 2);
       varValues[PC_R] = pc;
       memArray[pc] = op;
       model_from_machine();
@@ -299,7 +304,7 @@ bool selftest_run() {
 
 // ---------------------------------------------------------------- serial commands
 void serial_commands() {
-  static char line[16];
+  static char line[100];
   static uint8_t len = 0;
   while (Serial.available()) {
     char ch = Serial.read();
@@ -310,7 +315,9 @@ void serial_commands() {
     if (len == 0) continue;
     line[len] = 0;
     len = 0;
-    if (line[0] >= '1' && line[0] <= '8') {
+    if (line[0] == '@') {
+      pc_link_command(line);
+    } else if (line[0] >= '1' && line[0] <= '8') {
       panel_button(line[0] - '0');
     } else if (line[0] == 't') {
       selftest_run();

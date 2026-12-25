@@ -1,0 +1,61 @@
+# PC_RC_CTRL
+
+Write BASIC on the PC, compile it to relay computer code, download it to the CYD, run it and
+watch the registers and control signals. Built the same way as the UDT and UYK-7 compilers.
+
+Start: double-click `pc_rc_ctrl.bat` (or `python pc_rc_ctrl.py programs/squares.bas`).
+Needs Python 3.11 or later and `pyserial`. The CYD needs the `Master/` firmware, env `cyd_full`.
+
+1. Choose the port (the CYD is on COM28) and press **Connect**. *Simulator* works without hardware.
+2. Write or open a program and press **Run** (F5): build, download, read back and compare, reset, GO.
+3. `INPUT` stops the computer: type the number under the console and press Enter.
+
+**Disconnect** before uploading firmware or opening a serial monitor.
+
+## BASIC
+
+`LET PRINT INPUT IF..THEN GOTO GOSUB RETURN FOR..TO..STEP NEXT PAUSE STOP END REM`, colons between
+statements. Variables `A`-`Z`, `A0`-`Z9`; whole numbers -32768 to 32767, which wrap round on
+overflow; `/` truncates. `SW` is the value of the 16 front panel switches. `GOSUB` nests 8 deep.
+A `.asm` file is relay computer assembly, with the instruction names of the CYD's DETAIL screen
+(described at the top of `rcctrl/asm.py`).
+
+## Speed
+
+About 180 instructions a second at MAX while the card in slot 1 holds A and D (each use is a radio
+exchange); more without the card. With RELAY on, every load of A or D takes about 0.3 s.
+`A = B * C` is about 230 instructions, `PRINT 7` about 130, `A = A + 1` 9.
+
+## Changes in the Master firmware
+
+- Memory is 4096 bytes (was 128).
+- A STORE to address FF00 prints a character on the PC. No memory is there.
+- `pc_link.cpp`: the serial link below. While a PC is connected, the trace lines are off.
+
+## Serial protocol (115200 baud)
+
+    PC    @seq,command,arguments*cs      cs = exclusive or of the characters between @ and *
+    CYD   @R,seq,OK,...*cs   or   @R,seq,ERR,reason*cs
+
+No answer: the PC sends the same line again; a repeated `seq` is not carried out twice.
+After 5 s without a command the CYD takes the PC as gone.
+
+| | | | |
+|---|---|---|---|
+| H | hello, memory size | R | reset registers |
+| P / Q | still here / goodbye | X,hhhh | set the switches |
+| G / S | GO / STOP | F,n | speed: 0 FAST, 1 10 Hz, 2 2 Hz, 3 1 Hz, 4 MAX |
+| I / T | step instruction / state | W,addr,bytes | write up to 32 bytes (hex) |
+| L,lo,hi,end | run to the next BASIC line | D,addr | read 32 bytes |
+| Z | clear the memory | C | Fletcher-16 of the memory |
+
+On its own the CYD sends `@C,hh` (a printed character) and, at most 20 times a second when something
+changed, `@S,mode,speed,state,A,B,C,D,M,XY,J,PC,INST,Ad_B,Da_B,Flgs,INCR,switches,signals,memory sum,instructions`.
+
+## Files and tests
+
+`rcctrl/`: `basic.py` compiler, `asm.py` assembler, `sim.py` simulator, `link.py` serial link,
+`fakecyd.py` simulated CYD, `gui.py` window.
+
+    python -m pytest tests                   compiler, link and window, no hardware
+    python tests/hardware_check.py COM28     runs programs on the CYD and compares with the simulator

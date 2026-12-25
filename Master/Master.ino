@@ -25,12 +25,16 @@
 #include "cyd_remote.h"
 #include "cyd_timetemp.h"
 #include "selftest.h"
+#include "pc_link.h"
 #endif
 
 // =====================================================================================================
 // SETUP
 // =====================================================================================================
 void setup() {
+#ifdef TARGET_CYD
+  Serial.setRxBufferSize(1024);
+#endif
   Serial.begin(115200);
   delay(3000);  // Wait for USB serial monitor to connect
   Serial.println("=== MASTER BOOTING ===");
@@ -138,6 +142,7 @@ void loop() {
 #ifdef TARGET_CYD
   if (!ALL_EMULATED && !tt_active()) remote_service();   // channel beacon + stats, also while halted
   serial_commands();
+  pc_link_service();
   if (!panel_tick()) return;   // halted, or waiting for the next slow clock
 #else
   if (HALT) { delay(50); return; }   // HALT instruction: stopped until reset
@@ -150,7 +155,8 @@ void loop() {
 
 #ifdef TARGET_CYD
   // One trace line per instruction, at the start of the next fetch
-  if (state == 0) {
+  pc_link_after_state();
+  if (state == 0 && !pc_link_live()) {
     int idx = decode_opcode_index(varValues[INST] & 0xFF);
     Serial.printf("PC=%04X INST=%02X %-5s A=%02X B=%02X C=%02X D=%02X M=%04X XY=%04X J=%04X F=%X\n",
                   varValues[PC_R], varValues[INST] & 0xFF, idx >= 0 ? inst_mnemonic[idx] : "?",
