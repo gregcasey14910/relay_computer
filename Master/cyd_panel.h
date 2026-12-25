@@ -21,6 +21,8 @@ void panel_set_speed(int n);
 void panel_step_state();
 void panel_wait();              // call while waiting for a remote board: keeps the buttons quick
 bool panel_take_relay_press();  // RELAY pressed during such a wait
+uint8_t panel_buttons();    // buttons down now, or since the last call; button 1 = bit 0
+void panel_pc_buttons(uint8_t down);   // the buttons held down on the PC; repeat it while one is held
 void panel_button(int n);   // act as if button n (1..8) was pressed
 
 #endif

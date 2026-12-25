@@ -21,6 +21,7 @@
 #include "cyd_config.h"
 #include "cyd_detail.h"
 #include "selftest.h"
+#include "pc_link.h"
 
 #define MCP_SDA    27
 #define MCP_SCL    22
@@ -201,6 +202,7 @@ static void act_on_buttons() {
   for (int n = 1; n <= ACT_STATE; n++) {
     if (in_wait && n != 1 && n != 2 && n != 4 && n != 5) continue;
     if (!take(n)) continue;
+    pc_link_cancel_step();
     if (n == ACT_RESET) {
       if (!tt_active()) { panel_reset(); status_dirty = true; }
     } else if (n == ACT_STATE) panel_step_state();
@@ -208,12 +210,45 @@ static void act_on_buttons() {
   }
 }
 
+// The PC shows the same panel (PC_RC_CTRL). Its buttons join the real ones in button_task, so they debounce,
+// hold and act the same. A tap counts even if press and release arrive together.
+#define PC_HOLD_MS 2500                      // no word from the PC for so long: its buttons are up
+static uint32_t pc_down = 0, pc_tap = 0, seen_down = 0, now_down = 0;   // atomic
+static volatile unsigned long pc_ms = 0;
+
+void panel_pc_buttons(uint8_t down) {
+  pc_ms = millis();
+  uint32_t before = __atomic_exchange_n(&pc_down, down, __ATOMIC_SEQ_CST);
+  __atomic_fetch_or(&pc_tap, down & ~before, __ATOMIC_SEQ_CST);
+}
+
+uint8_t panel_buttons() {
+  return __atomic_exchange_n(&seen_down, 0, __ATOMIC_SEQ_CST) | __atomic_load_n(&now_down, __ATOMIC_SEQ_CST);
+}
+
+static uint8_t pc_buttons() {                // called every 10 ms
+  static uint8_t tap_left[8] = {0};
+  uint8_t down = __atomic_load_n(&pc_down, __ATOMIC_SEQ_CST);
+  if (down && millis() - pc_ms > PC_HOLD_MS) {
+    __atomic_store_n(&pc_down, 0, __ATOMIC_SEQ_CST);
+    down = 0;
+  }
+  uint8_t taps = __atomic_exchange_n(&pc_tap, 0, __ATOMIC_SEQ_CST);
+  for (int i = 0; i < 8; i++) {
+    if ((taps >> i) & 1) tap_left[i] = 3;
+    if (tap_left[i]) { tap_left[i]--; down |= 1 << i; }
+  }
+  return down;
+}
+
 static void button_task(void*) {
   uint8_t cnt[8] = {0};                      // reads in a row that a button was down
   bool walked = false;                       // button 6 held: this press stepped states
   for (;;) {
     vTaskDelay(pdMS_TO_TICKS(10));
-    uint8_t s = mcpRead(MCP_GPIOB);
+    uint8_t s = mcpRead(MCP_GPIOB) & ~pc_buttons();
+    __atomic_store_n(&now_down, (uint8_t)~s, __ATOMIC_SEQ_CST);
+    __atomic_fetch_or(&seen_down, (uint8_t)~s, __ATOMIC_SEQ_CST);
     for (int i = 0; i < 8; i++) {
       if (!((s >> i) & 1)) {                 // active low, BTN1 = bit 0
         if (cnt[i] < 255) cnt[i]++;
@@ -237,6 +272,8 @@ static void button_task(void*) {
 
 void panel_wait() {
   in_wait = true;
+  serial_commands(true);                     // only the buttons on the PC; the rest waits
+  pc_link_service();
   act_on_buttons();
   if (cfg_active()) cfg_tick(); else if (dtl_active()) dtl_tick();
   in_wait = false;
@@ -257,10 +294,10 @@ void panel_init() {
     mcpWrite(MCP_GPPUB, 0xFF);
     mcpWrite(MCP_OLATA, 0x00);
     Serial.println("[panel] MCP23017 at 0x20: buttons + LEDs OK");
-    xTaskCreatePinnedToCore(button_task, "buttons", 3072, NULL, 3, NULL, 0);
   } else {
     Serial.println("[panel] MCP23017 at 0x20 not found - no buttons/LEDs");
   }
+  xTaskCreatePinnedToCore(button_task, "buttons", 3072, NULL, 3, NULL, 0);   // also for the buttons on the PC
   show_mode_rgb();
 }
 

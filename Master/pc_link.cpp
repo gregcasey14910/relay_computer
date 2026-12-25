@@ -11,6 +11,10 @@
 #include "definitions.h"
 #include "cyd_panel.h"
 #include "cyd_timetemp.h"
+#include "cyd_config.h"
+#include "cyd_detail.h"
+#include "cyd_mirror.h"
+#include "display.h"
 
 #define LIVE_MS 5000        // no command for so long: the PC is gone
 #define SNAP_MS 50
@@ -25,9 +29,28 @@ static char answer[112];
 static bool line_step = false, line_skip;
 static uint16_t line_lo, line_hi, code_end;
 
+#define BAUD_IDLE 115200     // serial monitor, and every PC at first
+static uint32_t baud = BAUD_IDLE, next_baud = 0;
+
+// When the line will have sent everything. The driver's own count of free space is too high, and
+// writing more than fits makes the computer wait.
+static uint32_t line_free_at = 0;
+static uint32_t backlog_us() {
+  int32_t d = line_free_at - micros();
+  return d > 0 ? d : 0;
+}
+
+static void set_baud(uint32_t b) {
+  Serial.flush();
+  Serial.updateBaudRate(b);
+  baud = b;
+}
+
 static void send(const char* body) {
   uint8_t cs = 0;
-  for (const char* p = body; *p; p++) cs ^= *p;
+  const char* q = body;
+  for (; *q; q++) cs ^= *q;
+  line_free_at = micros() + backlog_us() + (uint32_t)((q - body + 5) * 10000000ULL / baud);
   Serial.printf("@%s*%02X\n", body, cs);
 }
 
@@ -38,6 +61,13 @@ void pc_link_console(uint8_t ch) {
   char b[8];
   snprintf(b, sizeof(b), "C,%02X", ch);
   send(b);
+}
+
+void pc_link_cancel_step() { line_step = false; }
+
+bool pc_link_urgent(const char* line) {               // B = buttons, P = still here
+  const char* comma = line[0] == '@' ? strchr(line, ',') : NULL;
+  return comma && (comma[1] == 'B' || comma[1] == 'P');
 }
 
 void pc_link_after_state() {
@@ -64,12 +94,18 @@ static uint16_t mem_sum() {            // Fletcher-16 of the whole memory
 }
 
 void pc_link_service() {
-  static char last[160] = "";
-  if (!live) { last[0] = 0; return; }
-  if (millis() - last_cmd > LIVE_MS) { live = false; return; }
+  static char last[220] = "";
+  if (live && millis() - last_cmd > LIVE_MS) live = false;
+  if (!live) {
+    if (last[0]) mirror_stop();
+    last[0] = 0;
+    if (baud != BAUD_IDLE) set_baud(BAUD_IDLE);
+    return;
+  }
+  if (backlog_us() < 8000) mirror_service(send);
   if (millis() - last_snap < SNAP_MS) return;
   last_snap = millis();
-  char b[160];
+  char b[220];
   int n = snprintf(b, sizeof(b), "S,%c,%d,%d", tt_active() ? 'T' : panel_running() ? 'G' : panel_stepping() ? 'I' : 'H',
                    panel_speed(), state < 24 ? state : -1);
   for (int i = 0; i < VarName_Count; i++) n += snprintf(b + n, sizeof(b) - n, ",%X", varValues[i]);
@@ -79,7 +115,11 @@ void pc_link_service() {
     for (int k = 0; k < 4; k++) v = v << 1 | (is_asserted(i + k) ? 1 : 0);
     b[n++] = "0123456789ABCDEF"[v];
   }
-  snprintf(b + n, sizeof(b) - n, ",%04X,%lu", mem_sum(), (unsigned long)instructions);
+  char status[42];
+  panel_status_text(status, sizeof(status));
+  const char* screen = cfg_active() ? "CONFIG" : dtl_active() ? "DETAIL" : tt_active() ? "TIME AND TEMP" : "RELAY COMPUTER";
+  snprintf(b + n, sizeof(b) - n, ",%04X,%lu,%02X,%02X,%s,%s", mem_sum(), (unsigned long)instructions,
+           panel_leds(), panel_buttons(), screen, status);
   if (strcmp(b, last) == 0) return;
   strcpy(last, b);
   send(b);
@@ -118,6 +158,16 @@ static bool carry_out(char cmd, const char* arg, char* reply, size_t size) {
       return true;
     case 'T': if (panel_running()) panel_halt(); panel_step_state(); return true;   // one clock state
     case 'R': panel_reset(); return true;
+    case 'U':                                       // line speed, from the next command on
+      if (n != 115200 && n != 460800) break;
+      next_baud = n;
+      return true;
+    case 'M':                                       // the picture on the display, all of it, then every change
+      if (!mirror_start()) { strcpy(reply, "NO MEMORY FOR THE PICTURE"); return false; }
+      if (cfg_active()) cfg_repaint(); else if (dtl_active()) dtl_repaint();
+      else if (tt_active()) tt_repaint(); else screen_invalidate();
+      return true;
+    case 'B': panel_pc_buttons(n); return true;     // panel buttons held down on the PC, button 1 = bit 0
     case 'X': front_switches = n; return true;
     case 'F': panel_set_speed(n); return true;
     case 'Z': memset(memArray, 0, RC_MEM_SIZE); return true;
@@ -167,6 +217,7 @@ void pc_link_command(char* line) {
     last_seq = seq;
   }
   send(answer);
+  if (next_baud) { set_baud(next_baud); next_baud = 0; }
 }
 
 #endif // TARGET_CYD

@@ -26,6 +26,8 @@ static bool active = false, repaint = false, dirty = false;
 
 bool dtl_active() { return active; }
 
+void dtl_repaint() { repaint = true; }
+
 void dtl_toggle() {
   active = !active;
   if (active) repaint = true;

@@ -4,11 +4,14 @@ Write BASIC on the PC, compile it to relay computer code, download it to the CYD
 watch the registers and control signals. Built the same way as the UDT and UYK-7 compilers.
 
 Start: double-click `pc_rc_ctrl.bat` (or `python pc_rc_ctrl.py programs/squares.bas`).
-Needs Python 3.11 or later and `pyserial`. The CYD needs the `Master/` firmware, env `cyd_full`.
+Needs Python 3.11 or later with `pyserial` and `pillow`. The CYD needs the `Master/` firmware, env `cyd_full`.
 
 1. Choose the port (the CYD is on COM28) and press **Connect**. *Simulator* works without hardware.
 2. Write or open a program and press **Run** (F5): build, download, read back and compare, reset, GO.
 3. `INPUT` stops the computer: type the number under the console and press Enter.
+
+The CYD at the right shows the picture on the real display, whichever screen it is on, and the same
+lights; its buttons work in both places. Hold RESET for 1 second; hold STEP to go state by state.
 
 **Disconnect** before uploading firmware or opening a serial monitor.
 
@@ -22,8 +25,9 @@ A `.asm` file is relay computer assembly, with the instruction names of the CYD'
 
 ## Speed
 
-About 180 instructions a second at MAX while the card in slot 1 holds A and D (each use is a radio
-exchange); more without the card. With RELAY on, every load of A or D takes about 0.3 s.
+MAX runs about 800 instructions a second: the CYD keeps A and D itself. At FAST and slower the card in
+slot 1 holds them (each use is a radio exchange), about 70 to 135 a second. You can change speed while a
+program runs. With RELAY on, the relays hold A and D at every speed: every load takes about 0.3 s.
 `A = B * C` is about 230 instructions, `PRINT 7` about 130, `A = A + 1` 9.
 
 ## Changes in the Master firmware
@@ -32,7 +36,9 @@ exchange); more without the card. With RELAY on, every load of A or D takes abou
 - A STORE to address FF00 prints a character on the PC. No memory is there.
 - `pc_link.cpp`: the serial link below. While a PC is connected, the trace lines are off.
 
-## Serial protocol (115200 baud)
+## Serial protocol
+
+115200 baud at first; the PC then asks for 460800 (`U`). The CYD goes back to 115200 when the PC is gone.
 
     PC    @seq,command,arguments*cs      cs = exclusive or of the characters between @ and *
     CYD   @R,seq,OK,...*cs   or   @R,seq,ERR,reason*cs
@@ -48,14 +54,19 @@ After 5 s without a command the CYD takes the PC as gone.
 | I / T | step instruction / state | W,addr,bytes | write up to 32 bytes (hex) |
 | L,lo,hi,end | run to the next BASIC line | D,addr | read 32 bytes |
 | Z | clear the memory | C | Fletcher-16 of the memory |
+| B,hh | panel buttons held down on the PC (button 1 = bit 0), repeated while held; released after 2.5 s of silence | M | send the picture on the display, then every change |
+| U,n | line speed (hexadecimal) from the next command on | | |
+
+The picture comes as `@V,base64*cs`: tiles of 16 x 8 pixels, format in `Master/cyd_mirror.cpp`.
 
 On its own the CYD sends `@C,hh` (a printed character) and, at most 20 times a second when something
-changed, `@S,mode,speed,state,A,B,C,D,M,XY,J,PC,INST,Ad_B,Da_B,Flgs,INCR,switches,signals,memory sum,instructions`.
+changed, `@S,mode,speed,state,A,B,C,D,M,XY,J,PC,INST,Ad_B,Da_B,Flgs,INCR,switches,signals,memory sum,instructions,LEDs,buttons,screen,status`
+(LED1 = bit 7, button 1 = bit 0).
 
 ## Files and tests
 
 `rcctrl/`: `basic.py` compiler, `asm.py` assembler, `sim.py` simulator, `link.py` serial link,
-`fakecyd.py` simulated CYD, `gui.py` window.
+`fakecyd.py` simulated CYD, `gui.py` window, `panel.py` the drawn CYD, `screen.py` its picture.
 
     python -m pytest tests                   compiler, link and window, no hardware
     python tests/hardware_check.py COM28     runs programs on the CYD and compares with the simulator

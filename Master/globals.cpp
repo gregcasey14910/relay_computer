@@ -11,7 +11,7 @@ Adafruit_MCP23X17 mcp0;
 #ifdef TARGET_CYD
 // CYD: ILI9341 on HSPI (SCLK 14, MISO 12, MOSI 13, CS 15), DC 2, backlight 21
 SPIClass tftSPI(HSPI);
-Adafruit_ILI9341 display(&tftSPI, 2, 15, -1);
+MirrorDisplay display(&tftSPI, 2, 15, -1);
 #else
 Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
 #endif

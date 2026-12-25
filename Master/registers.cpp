@@ -17,7 +17,7 @@
 void dst_src_equity(int dst, int src) {      
   if(is_asserted(dst) & is_asserted(src)) {
     assignVarValue(Da_B, 0x00); 
-    delay(10);
+    if (rest_time) delay(10);   // no pause at MAX speed
   }
 }
 

@@ -6,6 +6,7 @@
 
 bool cfg_active();     // true = CONFIG is on the screen; whatever was going on continues behind it
 void cfg_toggle();
+void cfg_repaint();     // draw the whole screen again next time
 void cfg_tick();       // call often while active; redraws at most every 100 ms, only what changed
 void cfg_paint(Adafruit_GFX& g);   // the whole screen
 

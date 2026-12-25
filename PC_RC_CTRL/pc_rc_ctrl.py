@@ -5,9 +5,10 @@
 import sys
 
 try:
+    import PIL  # noqa: F401
     import serial  # noqa: F401
-except ImportError:
-    sys.exit("pyserial is missing:  python -m pip install pyserial")
+except ImportError as exc:
+    sys.exit(f"{exc}:  python -m pip install pyserial pillow")
 
 from rcctrl.gui import main
 

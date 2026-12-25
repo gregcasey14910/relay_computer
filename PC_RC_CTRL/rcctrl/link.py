@@ -1,16 +1,19 @@
 """Serial link to the CYD (protocol: README.md). A thread reads the port.
 
-`events` is a queue of ("snap", Snapshot) ("char", text) ("text", line) ("lost", reason).
+`events` is a queue of ("snap", Snapshot) ("char", text) ("text", line) ("lost", reason)
+("tiles", bytes) = parts of the CYD's picture ("torn", None) = some were damaged on the way.
 """
 
 from __future__ import annotations
 
+import base64
 import queue
 import threading
 import time
 from dataclasses import dataclass
 
-BAUD = 115200
+BAUD = 115200                    # the CYD goes back to it when the PC is gone
+FAST_BAUD = 460800
 REGISTERS = ["A", "B", "C", "D", "M", "XY", "J", "PC", "INST", "ADDR", "DATA", "FLAGS", "INCR"]
 WIDE = {"M", "XY", "J", "PC", "ADDR", "INCR"}
 SIGNALS = ("F0 F1 F2 CL NZ EZ CY SN LXY frz Hlt RSTb LIN LIC LPC CLK CLS RSTa Reset I2B SIC SPC "
@@ -55,6 +58,10 @@ class Snapshot:
     signals: set[str]
     memory: int                 # checksum of the memory
     instructions: int
+    leds: int = 0               # LED1 = bit 7
+    buttons: int = 0            # button 1 = bit 0
+    screen: str = ""            # what the CYD shows
+    status: str = ""            # its status line
 
     @classmethod
     def parse(cls, body: str) -> Snapshot:
@@ -62,7 +69,8 @@ class Snapshot:
         regs = {n: int(v, 16) & (0xFFFF if n in WIDE else 0xFF) for n, v in zip(REGISTERS, f[4:17])}
         bits = bin(int("1" + f[18], 16))[3:]
         return cls(f[1], int(f[2]), int(f[3]), regs, int(f[17], 16),
-                   {n for n, b in zip(SIGNALS, bits) if b == "1"}, int(f[19], 16), int(f[20]))
+                   {n for n, b in zip(SIGNALS, bits) if b == "1"}, int(f[19], 16), int(f[20]),
+                   *((int(f[21], 16), int(f[22], 16), f[23], f[24].strip()) if len(f) > 24 else ()))
 
 
 def ports() -> list[tuple[str, str]]:
@@ -119,12 +127,16 @@ class Link:
                 body = unframe(line[at:]) if at >= 0 else None
                 try:
                     if body is None:
-                        if line:
+                        if at >= 0 and "@V" in line:
+                            self.events.put(("torn", None))
+                        elif line:
                             self.events.put(("text", line))
                     elif body[0] == "R":
                         self.answers.put(body.split(",", 3))
                     elif body[0] == "S":
                         self.events.put(("snap", Snapshot.parse(body)))
+                    elif body[0] == "V":
+                        self.events.put(("tiles", base64.b64decode(body[2:], validate=True)))
                     elif body[0] == "C":
                         self.events.put(("char", chr(int(body[2:], 16))))
                 except (ValueError, IndexError):
@@ -158,7 +170,18 @@ class Link:
         answer = self.command("H", timeout=1.0, tries=8).split(",")     # it may still be starting
         if answer[0] != "PCRC1":
             raise LinkError(f"Unknown firmware on {self.port}: {answer[0]}")
+        self._speed_up()
         self.mem_size = int(answer[1], 16)
+
+    def _speed_up(self) -> None:
+        self.command("U", f"{FAST_BAUD:X}")
+        time.sleep(0.03)
+        self.dev.baudrate = FAST_BAUD
+        try:
+            self.command("P", timeout=0.5)
+        except LinkError:                            # this cable or adapter cannot do it
+            self.dev.baudrate = BAUD
+            self.command("H", timeout=1.0, tries=8)
 
     def read(self, address: int, count: int) -> bytes:
         first = address & ~31

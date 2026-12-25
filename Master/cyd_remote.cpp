@@ -237,6 +237,8 @@ static bool relay_request(uint8_t signal, uint8_t value) {
 //   CARD_CLEARING  RELAY_CLEAR sent; the card needs about 0.9 s to release the relays and read back 00
 //   CARD_JOINING   at the start of an instruction (or halted): set the mode, load both registers, checked
 //   CARD_LINKED    the card holds the registers
+// At MAX speed with RELAY off the registers stay here (CARD_JOINING, not carried out): a radio exchange for
+// every use of them is too slow. The beacon goes on, so the card takes them back at once afterwards.
 // Going from one to the other the registers are here, so the program never waits and nothing is lost.
 #define CARD_FIND_MS 12000
 
@@ -246,6 +248,8 @@ static unsigned long find_t0 = 0;
 static uint8_t clear_seq = 0, clear_bad = 0;
 static unsigned long clear_t0 = 0;
 
+static bool max_here() { return panel_speed() == 4 && !selected; }
+
 bool relay_lamp() { return selected; }
 bool card_linked() { return card == CARD_LINKED; }
 
@@ -253,6 +257,7 @@ const char* relay_text() {
   if (relays_bad) return "RlyEr";
   if (!RELAY_CARD) return selected ? "NoBrd" : "EMUL";
   if (card == CARD_LINKED) return selected ? "RELAY" : "CARD";
+  if (card == CARD_JOINING && max_here()) return "CYD";
   return card == CARD_FINDING ? "NoBrd" : "...";
 }
 
@@ -418,6 +423,12 @@ void relay_service() {
   add_peer(RELAY_MAC);
   if (card == CARD_FINDING) find_card();
   else if (card == CARD_CLEARING) clear_card();
+  if (max_here()) {
+    if (card == CARD_LINKED) { hold_here(); card = CARD_JOINING; }
+    static unsigned long last_beacon = 0;
+    if (card == CARD_JOINING && millis() - last_beacon >= 250) { last_beacon = millis(); send_beacon(); }
+    return;
+  }
   if (card != CARD_JOINING || (panel_running() && state != 0)) return;   // let the current instruction finish
   if (relay_write_all()) {
     emulate_type &= ~RELAY_UNITS;

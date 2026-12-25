@@ -303,17 +303,21 @@ bool selftest_run() {
 }
 
 // ---------------------------------------------------------------- serial commands
-void serial_commands() {
+void serial_commands(bool waiting) {
   static char line[100];
   static uint8_t len = 0;
-  while (Serial.available()) {
-    char ch = Serial.read();
+  static bool kept = false;            // a complete line that has to wait until the clock state is finished
+  if (kept && waiting) return;
+  while (kept || Serial.available()) {
+    char ch = kept ? '\n' : Serial.read();
+    kept = false;
     if (ch != '\n' && ch != '\r') {
       if (len < sizeof(line) - 1) line[len++] = ch;
       continue;
     }
     if (len == 0) continue;
     line[len] = 0;
+    if (waiting && !pc_link_urgent(line)) { kept = true; return; }
     len = 0;
     if (line[0] == '@') {
       pc_link_command(line);

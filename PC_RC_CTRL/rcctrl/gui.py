@@ -13,6 +13,7 @@ from .asm import AsmError, disassemble, length
 from .basic import BasicError, Compiled, build
 from .fakecyd import FakeCyd
 from .link import Link, LinkError, Snapshot, ports
+from .panel import Panel
 
 SIMULATOR = "Simulator (no CYD)"
 SPEEDS = ["FAST", "10 Hz", "2 Hz", "1 Hz", "MAX"]
@@ -41,6 +42,8 @@ BASIC:  LET  PRINT  INPUT  IF..THEN  GOTO  GOSUB  RETURN  FOR..TO..STEP  NEXT
 Numbers are whole, -32768 to 32767. Variables: A to Z, A0 to Z9.
 SW is the value of the 16 front panel switches.
 
+The CYD at the right shows what the real one shows. Its buttons work in both places. Hold RESET for 1 second; hold STEP to go state by state.
+
 INPUT stops the computer. Type the number under the console and press Enter.
 
 A .asm file is relay computer assembly, with the names of the CYD's DETAIL screen.
@@ -60,6 +63,7 @@ class App:
         self.path: Path | None = None
         self.saved = ""
         self.snap: Snapshot | None = None
+        self.repaint_at = 0.0                # ask the CYD for its whole picture again at this time
         self.jobs: queue.Queue = queue.Queue()
         self.results: queue.Queue = queue.Queue()
         self.busy = False
@@ -79,8 +83,10 @@ class App:
     # --- window -------------------------------------------------------------------
     def _build_window(self) -> None:
         root = self.root
-        root.geometry("1380x860")
-        root.minsize(1100, 680)
+        big = root.winfo_screenheight() >= 1000 and root.winfo_screenwidth() >= 1700
+        self.scale = 1.5 if big else 1.0
+        root.geometry("1800x900+20+20" if big else "1500x800+0+0")
+        root.minsize(1200, 720)
         root.configure(background=BG)
         style = ttk.Style(root)
         style.theme_use("clam")
@@ -158,6 +164,10 @@ class App:
         side = tk.Frame(body, background=BG)
         body.add(side, width=400, stretch="never")
         self._build_side(side)
+        unit = tk.Frame(body, background=BG)
+        self.panel = Panel(unit, self.panel_buttons, self.status.set, self.scale)
+        self.panel.pack(anchor="n")
+        body.add(unit, width=self.panel.winfo_reqwidth() + 4, stretch="never")
         for pane in (self.editor, self.code):
             for i, tint in enumerate(TINTS):
                 pane.tag_configure(f"tint{i}", background=tint)
@@ -437,9 +447,14 @@ class App:
         def start(link):
             link.hello()
             link.command("F", speed)
+            try:
+                link.command("M", timeout=4)         # the picture on its display
+            except LinkError as exc:
+                return str(exc)
+            return ""
 
-        def ready(_):
-            self.status.set(f"Connected to {self.link.port}: {self.link.mem_size} bytes of memory.")
+        def ready(problem):
+            self.status.set(f"Connected to {self.link.port}: {self.link.mem_size} bytes of memory. {problem}")
         self.do(start, ready)
 
     def disconnect(self, why: str) -> None:
@@ -450,6 +465,7 @@ class App:
         self.connect_btn.configure(text="Connect")
         self.mode.configure(text="Not connected", foreground=FG)
         self.now.configure(text="")
+        self.panel.show(None)
         self.status.set(why)
 
     # --- commands ------------------------------------------------------------------------
@@ -533,6 +549,12 @@ class App:
             link.command("R", timeout=8)
         self.do(both)
 
+    def panel_buttons(self, held: int) -> None:
+        """Buttons pressed on the drawn panel: the CYD treats them as its own."""
+        if self.link:
+            self.line_step = False
+            self.do(lambda link: link.command("B", f"{held:X}"))
+
     def set_switches(self) -> None:
         try:
             value = int(self.switches.get(), 16)
@@ -608,12 +630,24 @@ class App:
                 text += value
             elif kind == "snap":
                 snap = value
+            elif kind == "tiles":
+                try:
+                    self.panel.tiles(value)
+                except (ValueError, IndexError):
+                    kind = "torn"
+            if kind == "torn" and not self.repaint_at:
+                self.repaint_at = time.monotonic() + 1
             elif kind == "text" and "MASTER BOOTING" in value:
                 self.loaded = False
                 self.status.set("The CYD restarted: press Run to download the program again.")
+                self.repaint_at = time.monotonic() + 0.5
             elif kind == "lost":
                 self.disconnect(f"The connection was lost: {value}")
                 return
+        self.panel.draw()
+        if self.repaint_at and time.monotonic() > self.repaint_at:
+            self.repaint_at = 0.0
+            self.do(lambda link: link.command("M", timeout=4))
         if text:
             self.print(text)
         if snap:
@@ -622,6 +656,7 @@ class App:
 
     def _show(self, s: Snapshot) -> None:
         old, self.snap = self.snap, s
+        self.panel.show(s)
         r = s.regs
         for name, lab in self.reg.items():
             value = f"{r[name]:0{4 if name in ('M', 'XY', 'J', 'PC', 'INCR', 'ADDR') else 2}X}"

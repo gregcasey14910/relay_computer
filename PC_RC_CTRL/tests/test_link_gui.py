@@ -11,6 +11,7 @@ sys.path.insert(0, str(ROOT))
 from rcctrl import gui  # noqa: E402
 from rcctrl.basic import compile_basic  # noqa: E402
 from rcctrl.fakecyd import FakeCyd  # noqa: E402
+from rcctrl.screen import Drawing, Screen, rgb  # noqa: E402
 from rcctrl.link import Link, LinkError, frame, mem_sum, unframe  # noqa: E402
 
 
@@ -112,3 +113,67 @@ def test_gui_error_is_marked(app):
     app._set_source("10 A = 1\n20 FOO", None)
     assert not app.build()
     assert "line 20" in app.status.get() and app.editor.tag_ranges("error")
+
+
+def press(app, n, seconds=0.0):
+    app.panel._down(n - 1)
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        app.root.update()
+        time.sleep(0.01)
+    app.panel._up()
+
+
+def test_gui_panel(app):
+    app._set_source("10 A = A + 1\n20 GOTO 10", None)
+    app.run()
+    wait(app, lambda: app.loaded and app.snap.leds & 0x10)
+    cap = lambda n: app.panel.itemcget(app.panel.caps[n - 1], "fill")
+    for n, led in ((1, 0x80), (2, 0x40), (8, 0x01), (5, 0x08)):
+        dark = cap(n)
+        press(app, n)
+        wait(app, lambda: app.snap.leds & led)
+        assert cap(n) != dark
+    assert not app.snap.leds & 0x10                   # step mode: stopped
+    n = app.snap.instructions
+    press(app, 6)
+    wait(app, lambda: app.snap.instructions == n + 1)
+    press(app, 3)                                     # a short press does nothing
+    assert app.snap.regs["PC"] != 0
+    press(app, 3, 1.3)
+    wait(app, lambda: app.snap.regs["PC"] == 0)
+    press(app, 7)
+    wait(app, lambda: app.snap.mode == "T" and not app.snap.leds & 2)
+    press(app, 7)
+    wait(app, lambda: app.snap.leds & 2)
+    press(app, 4)
+    wait(app, lambda: app.snap.mode == "G" and cap(4) == "#00c040")
+
+
+def test_screen_tiles():
+    """Packed and unpacked, a picture is the same; small changes are small messages."""
+    d, s = Drawing(), Screen()
+    d.text(3, 5, "Hello", 0xFFE0, 2)
+    for i in range(16):
+        d.rect(100 + i, 100, 1, 40, i * 4000)
+    d.rect(200, 300, 40, 20, 0xF800)
+    messages = d.changes()
+    assert max(map(len, messages)) <= 114
+    for m in messages:
+        s.tiles(m)
+    want = b"".join(rgb(c) for row in d.px for c in row)
+    assert bytes(s.pixels) == want and d.changes() == []
+    d.rect(0, 0, 1, 1, 0xFFFF)
+    assert len(b"".join(d.changes())) < 60
+    with pytest.raises((ValueError, IndexError)):
+        s.tiles(b"\xff\xff\x00\x01\x00\x00")
+
+
+def test_gui_picture(app):
+    app._set_source("10 REM", None)
+    app.stop()
+    same = lambda: bytes(app.panel.picture.pixels) == b"".join(rgb(c) for r in app.link.dev.picture.px for c in r)
+    wait(app, lambda: any(app.panel.picture.pixels) and same())
+    app.panel.picture.pixels[:] = bytes(len(app.panel.picture.pixels))
+    app.link.events.put(("torn", None))                # a damaged message: asked for again
+    wait(app, lambda: any(app.panel.picture.pixels) and same())

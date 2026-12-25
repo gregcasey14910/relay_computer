@@ -10,6 +10,7 @@
 // CYD build (env:cyd): everything emulated, ILI9341 TFT instead of the SSD1306 OLED
 #include <SPI.h>
 #include <Adafruit_ILI9341.h>
+#include "cyd_mirror.h"
 #define SSD1306_WHITE ILI9341_WHITE
 #else
 #include <Adafruit_SSD1306.h>
@@ -136,7 +137,7 @@ extern Adafruit_MCP23X17 mcp;
 extern Adafruit_MCP23X17 mcp0;
 #ifdef TARGET_CYD
 extern SPIClass tftSPI;
-extern Adafruit_ILI9341 display;
+extern MirrorDisplay display;
 #else
 extern Adafruit_SSD1306 display;
 #endif

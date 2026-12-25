@@ -34,6 +34,7 @@
 void setup() {
 #ifdef TARGET_CYD
   Serial.setRxBufferSize(1024);
+  Serial.setTxBufferSize(1200);            // the picture for the PC waits here, not the computer
 #endif
   Serial.begin(115200);
   delay(3000);  // Wait for USB serial monitor to connect

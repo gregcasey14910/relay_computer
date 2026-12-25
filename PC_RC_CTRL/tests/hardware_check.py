@@ -1,4 +1,4 @@
-"""Run short programs on the real CYD and compare with the simulator.  python tests/hardware_check.py COM28"""
+"""Run programs on the real CYD and compare with the simulator.  python tests/hardware_check.py COM28"""
 import queue
 import sys
 import time
@@ -10,14 +10,14 @@ from rcctrl.basic import compile_basic  # noqa: E402
 from rcctrl.link import Link  # noqa: E402
 from rcctrl.sim import Sim  # noqa: E402
 
-MATH = """10 FOR I = 1 TO 2
+MATH = """10 FOR I = 1 TO 4
 20 INPUT A, B
 30 PRINT A + B; " "; A - B; " "; A * B; " "; A / B
 40 IF A < B THEN PRINT "LESS"
 50 NEXT I"""
-TESTS = [("squares", (ROOT / "programs/squares.bas").read_text().replace("TO 12", "TO 3"), []),
-         ("fibonacci", (ROOT / "programs/fibonacci.bas").read_text().replace("TO 20", "TO 5"), []),
-         ("math", MATH, [20000, 7, -300, 25])]
+TESTS = [("squares", (ROOT / "programs/squares.bas").read_text(), []),
+         ("fibonacci", (ROOT / "programs/fibonacci.bas").read_text(), []),
+         ("math", MATH, [20000, 7, -300, 25, -1, -32768, 123, -11])]
 
 
 def expected(c, inputs):

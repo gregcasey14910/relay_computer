@@ -54,6 +54,8 @@ static char shown_status[42];
 
 bool cfg_active() { return active; }
 
+void cfg_repaint() { repaint = true; }
+
 void cfg_toggle() {
   active = !active;
   if (active) repaint = true;
@@ -179,10 +181,10 @@ static void draw_list(Adafruit_GFX& g) {
     g.setCursor(94, y);
     g.print(boards[i].plan);
     // a card in its slot: working with its relays, emulating in its ESP32, or not answering
-    bool ok = i == CPU || card_linked();
+    bool ok = i == CPU || card_linked() || !strcmp(relay_text(), "CYD");
     g.setTextColor(!real ? ILI9341_LIGHTGREY : ok ? ILI9341_GREEN : ILI9341_RED);
     g.setCursor(180, y);
-    g.print(!real ? "empty" : i == CPU ? "this CYD" : !ok ? "no answer" : relay_lamp() && !strcmp(relay_text(), "RELAY") ? "RELAYS" : "ESP32");
+    g.print(!real ? "empty" : i == CPU ? "this CYD" : !strcmp(relay_text(), "CYD") ? "in CYD" : !ok ? "no answer" : relay_lamp() && !strcmp(relay_text(), "RELAY") ? "RELAYS" : "ESP32");
   }
 }
 
