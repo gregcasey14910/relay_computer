@@ -1,6 +1,7 @@
 """Serial link to the CYD (protocol: README.md). A thread reads the port.
 
 `events` is a queue of ("snap", Snapshot) ("char", text) ("text", line) ("lost", reason)
+("silent", None) = no answer, trying again  ("back", None) = answers again
 ("tiles", bytes) = parts of the CYD's picture ("torn", None) = some were damaged on the way.
 """
 
@@ -34,7 +35,7 @@ def frame(body: str) -> str:
 
 
 def unframe(line: str) -> str | None:
-    if line[:1] != "@" or line[-3:-2] != "*":
+    if line[:1] != "@" or line[-3:-2] != "*" or not line.isascii():
         return None
     body = line[1:-3]
     return body if frame(body).strip() == line else None
@@ -62,6 +63,7 @@ class Snapshot:
     buttons: int = 0            # button 1 = bit 0
     screen: str = ""            # what the CYD shows
     status: str = ""            # its status line
+    alarm: str = ""             # why it gave up its relays, "" = nothing wrong
 
     @classmethod
     def parse(cls, body: str) -> Snapshot:
@@ -70,7 +72,7 @@ class Snapshot:
         bits = bin(int("1" + f[18], 16))[3:]
         return cls(f[1], int(f[2]), int(f[3]), regs, int(f[17], 16),
                    {n for n, b in zip(SIGNALS, bits) if b == "1"}, int(f[19], 16), int(f[20]),
-                   *((int(f[21], 16), int(f[22], 16), f[23], f[24].strip()) if len(f) > 24 else ()))
+                   *((int(f[21], 16), int(f[22], 16), f[23], f[24].strip(), *f[25:26]) if len(f) > 24 else ()))
 
 
 def ports() -> list[tuple[str, str]]:
@@ -82,7 +84,7 @@ class Link:
     def __init__(self, port: str, device=None) -> None:
         self.events: queue.Queue = queue.Queue()
         self.answers: queue.Queue = queue.Queue()
-        self.lock = threading.Lock()
+        self.lock = threading.RLock()
         self.seq = 0
         self.port = port
         self.mem_size = 0
@@ -107,9 +109,31 @@ class Link:
             time.sleep(1.5)
             if self.mem_size and not self.closed:
                 try:
-                    self.command("P", tries=2)
+                    self.command("P")
                 except LinkError:
-                    pass                             # the next real command reports it
+                    self._recover()
+
+    def _recover(self) -> None:
+        """No answer: the CYD was restarted or took the PC as gone, and listens at the first speed again.
+        Or it is only busy: so try both speeds until it answers."""
+        self.events.put(("silent", None))
+        while not self.closed:
+            with self.lock:                          # other commands wait meanwhile
+                now = self.dev.baudrate
+                for baud in (now, BAUD if now == FAST_BAUD else FAST_BAUD):
+                    try:
+                        self.dev.baudrate = baud
+                        self.command("P", timeout=0.4, tries=2)
+                        if baud == BAUD:
+                            self.command("H", timeout=1.0)
+                            self._speed_up()
+                        self.events.put(("back", None))
+                        return
+                    except LinkError:
+                        pass
+                    except Exception:                # the port is gone: _reader reports it
+                        return
+            time.sleep(0.5)
 
     def _reader(self) -> None:
         buf = b""

@@ -13,7 +13,9 @@
 //   (HI<<8 | LO). The Master checks a load reply == the byte it sent, and a read reply == data16's byte;
 //   on a bad reply it retries (new seq), on no reply it repeats the same seq.
 //   Two modes, chosen by the Master's RELAY button; it talks to this card in both:
-//     RELAY_ON    -> relays: every load and select works the relays, as above
+//     RELAY_ON    -> test the relays: set all 16, read them back (1.2 s). Reply value RELAYS_GOOD = every load and
+//                    select works the relays from now on, as above; RELAYS_DEAD = all read 0, so no 5 V;
+//                    RELAYS_BAD = some do not hold, data16 = which. Not good: released, this ESP32 emulates
 //     RELAY_CLEAR -> no relays (also at power-up): all 16 released (no coil power, no wear), read back as 00;
 //                    from then on this ESP32 emulates the two registers and the display shows them at work
 //   Replies carry the mode: REPLY_RELAYS in dst_idx. With no Master for 10 s the relays are released too.
@@ -264,6 +266,19 @@ uint8_t clearRelays() {
   return lo | hi;
 }
 
+// All 16 on through the D bus, read back. Returns the bits that do not hold (FFFF = nothing does).
+// They stay on when good: the Master loads both registers next.
+uint16_t testRelays() {
+  runCycle('L', 0xFF, REL_L);
+  runCycle('H', 0xFF, REL_H);
+  uint8_t lo = runCycle('L', 0, 0), hi = runCycle('H', 0, 0);
+  uint16_t missing = ~((uint16_t)hi << 8 | lo);
+  if (missing) runCycle('A', 0, REL_ALL);
+  Serial.printf("[power] relay test: %s, not holding %04X\n",
+                !missing ? "good" : missing == 0xFFFF ? "NO POWER" : "BAD RELAYS", missing);
+  return missing;
+}
+
 void serveRequest() {
   P2PMessage m = q.m;
   uint8_t mac[6];
@@ -274,6 +289,7 @@ void serveRequest() {
   q_pending = false;
 
   uint8_t got = 0;
+  uint16_t missing = 0;
   const char *name = getSignalName(m.signal);
   unsigned long t0 = millis();
   switch (m.signal) {
@@ -300,15 +316,16 @@ void serveRequest() {
       relays_on = false;
       break;
     case RELAY_ON:
-      relays_on = true;                    // the Master loads both registers next
-      got = 1;
+      missing = testRelays();
+      relays_on = !missing;
+      got = !missing ? RELAYS_GOOD : missing == 0xFFFF ? RELAYS_DEAD : RELAYS_BAD;
       break;
   }
   ops++;
 
   P2PMessage a = {};
   a.msg_type = MSG_RESPONSE; a.seq_num = m.seq_num; a.signal = m.signal; a.value = got;
-  a.data16 = model; a.src_idx = MY_DEVICE_IDX; a.dst_idx = m.src_idx | (relays_on ? REPLY_RELAYS : 0);
+  a.data16 = missing ? missing : model; a.src_idx = MY_DEVICE_IDX; a.dst_idx = m.src_idx | (relays_on ? REPLY_RELAYS : 0);
   esp_now_send(mac, (uint8_t*)&a, sizeof(a));
   memcpy(last.mac, mac, 6);
   last.reply = a;
@@ -322,7 +339,8 @@ void serveRequest() {
                 got == want ? "OK" : "MISMATCH", LO_NAME, model & 0xFF, HI_NAME, model >> 8, millis() - t0);
   char what[24];
   snprintf(what, sizeof what, "%s %02X %s", name, got, got == want ? "ok" : "BAD");
-  if (relays_on) showRegs(what);
+  if (missing) showRegs(got == RELAYS_DEAD ? "RELAYS: NO 5V POWER" : "RELAYS: SOME FAIL");
+  else if (relays_on) showRegs(what);
   else { strcpy(activity, what); show_dirty = true; }   // fast: loop() draws it 10 times a second
 }
 

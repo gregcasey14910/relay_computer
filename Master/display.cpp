@@ -11,6 +11,7 @@
 #include "cyd_panel.h"
 #include "cyd_config.h"
 #include "cyd_detail.h"
+#include "cyd_remote.h"
 // =====================================================================================================
 // CYD TFT (240x320 portrait): one register per line, redrawn in place at most every 100 ms
 // =====================================================================================================
@@ -27,6 +28,32 @@ void drawStateDot(uint8_t st) {
   if (shown_state < 24) display.fillRect(shown_state * w, y, w - 2, 12, ILI9341_DARKGREY);
   if (st < 24)          display.fillRect(st * w, y, w - 2, 12, ILI9341_GREEN);
   shown_state = st;
+}
+
+// A red box beside the registers while the relays have failed (cyd_remote.cpp)
+static void draw_relay_fault() {
+  static RelayFault drawn = RELAY_OK;
+  RelayFault f = relay_fault();
+  if (shown_valid && f == drawn) return;
+  if (f == RELAY_OK) {
+    if (shown_valid) display.fillRect(128, 36, 112, 124, ILI9341_BLACK);
+  } else {
+    static const char* const power[] = {"Turn on the 5 V", "supply of the", "relays and press", "RELAY again."};
+    static const char* const bad[] = {"Some relays do", "not hold. Press", "RELAY to try", "again."};
+    display.fillRect(128, 36, 112, 124, ILI9341_RED);
+    display.setTextColor(ILI9341_WHITE);
+    display.setTextSize(2);
+    display.setCursor(134, 44);
+    display.print("RELAYS:");
+    display.setCursor(134, 66);
+    display.print(f == RELAY_NO_POWER ? "NO POWER" : "FAULT");
+    display.setTextSize(1);
+    for (int i = 0; i < 4; i++) {
+      display.setCursor(134, 96 + i * 14);
+      display.print(f == RELAY_NO_POWER ? power[i] : bad[i]);
+    }
+  }
+  drawn = f;
 }
 
 void show_screen() {
@@ -65,6 +92,7 @@ void show_screen() {
       display.print(buf);
     }
   }
+  draw_relay_fault();
   shown_valid = true;
   drawStateDot(state);
 }

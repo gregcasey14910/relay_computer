@@ -307,7 +307,10 @@ void serial_commands(bool waiting) {
   static char line[100];
   static uint8_t len = 0;
   static bool kept = false;            // a complete line that has to wait until the clock state is finished
-  if (kept && waiting) return;
+  if (kept && waiting) {
+    if (line[0] == '@') pc_link_heard();   // noise, or a PC at another speed, does not count
+    return;
+  }
   while (kept || Serial.available()) {
     char ch = kept ? '\n' : Serial.read();
     kept = false;

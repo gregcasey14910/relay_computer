@@ -17,11 +17,14 @@ from .panel import Panel
 
 SIMULATOR = "Simulator (no CYD)"
 SPEEDS = ["FAST", "10 Hz", "2 Hz", "1 Hz", "MAX"]
+MAX = 4
 PROGRAMS = Path(__file__).resolve().parents[1] / "programs"
 TYPES = [("Relay computer programs", "*.bas *.asm"), ("BASIC", "*.bas"), ("Assembly", "*.asm")]
 MONO = ("Consolas", 11)
 BG, PANEL, FG, DIM = "#1e1f22", "#2b2d31", "#e6e6e6", "#8a8d93"
 LIT, SELECT, LOAD, HERE = "#ffb000", "#3fc7e8", "#ffd84a", "#5a4300"
+BEHIND = 40                                          # so many snapshots waiting: skip to the newest
+HANDS_OFF = 5.0                                      # s without following after a key or click in the editor
 TINTS = ("#26282c", "#2d3540")                       # BASIC lines, alternating, in both panes
 GROUPS = [
     ("Registers", "RLA RSA RLB RSB RLC RSC RLD RSD"),
@@ -64,6 +67,10 @@ class App:
         self.path: Path | None = None
         self.saved = ""
         self.snap: Snapshot | None = None
+        self.waiting: list[Snapshot] = []    # below MAX speed they are shown one by one
+        self.painted: dict[tk.Label, dict] = {}
+        self.at = (-1, 0)                    # instruction count and address of the last fetch seen
+        self.count_before = None             # the instruction count when the CYD stopped answering
         self.repaint_at = 0.0                # ask the CYD for its whole picture again at this time
         self.jobs: queue.Queue = queue.Queue()
         self.results: queue.Queue = queue.Queue()
@@ -75,6 +82,7 @@ class App:
         self.var_at = 0.0
         self.rows: dict[int, int] = {}       # address -> row of the code pane
         self.shown_here = (None, None)
+        self.hands_off = 0.0                 # the user is in the editor: do not scroll it until then
         threading.Thread(target=self._worker, daemon=True).start()
         self._build_window()
         self.open(Path(path) if path else PROGRAMS / "squares.bas")
@@ -141,8 +149,12 @@ class App:
         tk.Label(root, textvariable=self.status, anchor="w", background="#131416", foreground=FG,
                  font=("Segoe UI", 10), padx=8, pady=4).pack(side="bottom", fill="x")
 
+        self.alarm = tk.Label(root, anchor="w", background="#b3261e", foreground="#ffffff",
+                              font=("Segoe UI", 14, "bold"), padx=8, pady=6)      # shown by _set_alarm
+
         body = tk.PanedWindow(root, orient="horizontal", background=BG, sashwidth=6, borderwidth=0)
         body.pack(fill="both", expand=True, padx=6, pady=(0, 6))
+        self.body = body
         left = tk.PanedWindow(body, orient="vertical", background=BG, sashwidth=6, borderwidth=0)
         body.add(left, width=560, stretch="always")
         self.source_title = tk.StringVar()
@@ -182,6 +194,9 @@ class App:
             root.bind(key, lambda e, c=cmd: (c(), "break")[1])
         root.bind("<F8>", lambda e: self.stop() if self.snap and self.snap.mode == "G" else self.go())
         self.editor.bind("<<Modified>>", self._edited)
+        for widget in self.editor.master.winfo_children():        # the text and its scroll bar
+            for event in ("<Key>", "<Button>", "<B1-Motion>", "<MouseWheel>"):
+                widget.bind(event, self._touched, add="+")
 
     def _text(self, parent: tk.PanedWindow, title: tk.StringVar, size: int, undo: bool = False) -> tk.Text:
         frame = tk.Frame(parent, background=BG)
@@ -257,6 +272,10 @@ class App:
         star = " *" if self.source() != self.saved else ""
         self.root.title(f"{name}{star} - PC_RC_CTRL")
         self.source_title.set(f"{'BASIC' if self.is_basic() else 'Assembly'}:  {name}{star}")
+
+    def _touched(self, event) -> None:
+        if event.keysym not in ("F5", "F7", "F8", "F9", "F10"):
+            self.hands_off = time.monotonic() + HANDS_OFF
 
     def _edited(self, _=None) -> None:
         self.editor.edit_modified(False)
@@ -460,6 +479,8 @@ class App:
 
     def disconnect(self, why: str) -> None:
         link, self.link, self.snap = self.link, None, None
+        self.waiting, self.at, self.count_before = [], (-1, 0), None
+        self._set_alarm("")
         if link:
             threading.Thread(target=link.close, daemon=True).start()
         self.busy = self.asking = self.loaded = self.var_reading = False
@@ -486,6 +507,7 @@ class App:
             self.loaded = self.compiled is compiled
             self.var_seen = None
             self._events()                       # the last characters of the previous program
+            del self.waiting[:-1]
             self.clear_console()
             self.status.set(f"Downloaded {len(image)} bytes in {time.monotonic() - t0:.1f} s, "
                             "read back and compared: correct.")
@@ -606,7 +628,7 @@ class App:
             self._results()
             self._events()
         finally:
-            self.root.after(30, self._tick)
+            self.root.after(5 if self.waiting else 30, self._tick)
 
     def _results(self) -> None:
         while not self.results.empty():
@@ -624,13 +646,13 @@ class App:
     def _events(self) -> None:
         if not self.link:
             return
-        text, snap = "", None
+        text = ""
         while self.link and not self.link.events.empty():
             kind, value = self.link.events.get()
             if kind == "char":
                 text += value
             elif kind == "snap":
-                snap = value
+                self.waiting.append(value)
             elif kind == "tiles":
                 try:
                     self.panel.tiles(value)
@@ -642,6 +664,13 @@ class App:
                 self.loaded = False
                 self.status.set("The CYD restarted: press Run to download the program again.")
                 self.repaint_at = time.monotonic() + 0.5
+            elif kind == "silent":
+                self.count_before = self.snap.instructions if self.snap else 0
+                self.mode.configure(text="No answer from the CYD", foreground="#ff7b6b")
+                self.status.set("The CYD does not answer. Trying again until it does...")
+            elif kind == "back":
+                self.status.set("The CYD answers again.")
+                self.repaint_at = time.monotonic() + 0.2
             elif kind == "lost":
                 self.disconnect(f"The connection was lost: {value}")
                 return
@@ -651,26 +680,59 @@ class App:
             self.do(lambda link: link.command("M", timeout=4))
         if text:
             self.print(text)
-        if snap:
-            self._show(snap)
+        t0 = time.monotonic()
+        while self.waiting and time.monotonic() - t0 < 0.03:
+            self._show(self._next_snapshot())
+            if 0 < len(self.waiting) < 5:                 # paint this one before the next, unless they come
+                self.root.update_idletasks()              # faster than a screen can show
         self._read_variables()
 
+    def _next_snapshot(self) -> Snapshot:
+        """At MAX speed the newest. Else the next one: the CYD sends one for every instruction. Those in the
+        middle of an instruction are passed over when more are waiting."""
+        q = self.waiting
+        if q[-1].speed == MAX or len(q) > BEHIND:
+            del q[:-1]
+        while len(q) > 1 and q[0].state > 0 and q[0].mode == "G":
+            del q[0]
+        return q.pop(0)
+
+    def _paint(self, lab: tk.Label, **look) -> None:
+        if self.painted.get(lab) != look:                 # most stay as they are
+            self.painted[lab] = look
+            lab.configure(**look)
+
+    def _set_alarm(self, text: str) -> None:
+        if text == self.alarm["text"]:
+            return
+        self.alarm.configure(text=text)
+        if text:
+            self.alarm.pack(fill="x", padx=6, pady=(0, 6), before=self.body)
+        else:
+            self.alarm.pack_forget()
+
     def _show(self, s: Snapshot) -> None:
+        if self.count_before is not None:                 # the first one after a silence
+            if s.instructions < self.count_before and self.loaded:
+                self.loaded = False
+                self.status.set("The CYD was restarted: press Run to download the program again.")
+            self.count_before = None
+        self._set_alarm(s.alarm)
         old, self.snap = self.snap, s
         self.panel.show(s)
         r = s.regs
         for name, lab in self.reg.items():
             value = f"{r[name]:0{4 if name in ('M', 'XY', 'J', 'PC', 'INCR', 'ADDR') else 2}X}"
             changed = old is not None and old.regs[name] != r[name]
-            lab.configure(text=value, foreground=LIT if changed else FG)
+            self._paint(lab, text=value, foreground=LIT if changed else FG)
         for bit, lab in self.flag.items():
             on = r["FLAGS"] & bit
-            lab.configure(background=LIT if on else PANEL, foreground="#000" if on else DIM)
+            self._paint(lab, background=LIT if on else PANEL, foreground="#000" if on else DIM)
         self.state.configure(text=f"state {s.state if s.state >= 0 else '-'}")
         for name, lab in self.lamp.items():
             on = name in s.signals
             color = LOAD if name[0] == "L" or name[:2] == "RL" or name == "MEW" else SELECT
-            lab.configure(background=color if on else PANEL, foreground="#000" if on else "#6d7076")
+            self._paint(lab, background=color if on else PANEL, foreground="#000" if on else "#6d7076")
         if old and old.speed != s.speed:
             self.speed.set(SPEEDS[s.speed])               # also when changed on the panel
         c, pc = self.compiled, r["PC"]
@@ -687,10 +749,26 @@ class App:
             text = "HALT: press GO to go on"
         self.mode.configure(text=text, foreground=color)
         address = pc if self.rows.get(pc) else pc - 1
-        line = c.line_at(address) if c and self.loaded else None
+        if s.state == 0:
+            self.at = (s.instructions, pc)
+        elif s.state > 0 and self.at[0] == s.instructions:
+            address = self.at[1]                          # PC has moved on, but this one is still being carried out
+        line = self._line(address, r) if c and self.loaded else None
         self.now.configure(text=(f"line {line}" if line is not None else "").ljust(12)
                            + f"{s.instructions} instructions")
-        self._mark(self.rows.get(pc) if self.loaded else None, line)
+        self._mark(self.rows.get(address) if self.loaded else None, line)
+
+    def _line(self, address: int, regs: dict) -> int | None:
+        """The BASIC line at work, also while a run-time routine works for it."""
+        c, symbols = self.compiled, self.compiled.program.symbols
+        line = c.line_at(address)
+        if line is not None or not c.line_addresses:
+            return line
+        if symbols.get("PRSTR", 1 << 16) <= address <= symbols.get("PS1", -1):
+            return c.line_at(regs["XY"] - 1)              # XY walks through the text in that line
+        if address < c.code_end or address in (symbols["FINISH"], symbols["FINISH"] + 1):
+            return None
+        return self.shown_here[1]                         # XY is in use there: keep the last line
 
     def _mark(self, row: int | None, line: int | None) -> None:
         if (row, line) == self.shown_here:
@@ -703,6 +781,8 @@ class App:
             self.code.see(f"{row}.0")
         if line is not None and (erow := self._editor_row(line)):
             self.editor.tag_add("here", f"{erow}.0", f"{erow}.end+1c")
+            if time.monotonic() > self.hands_off:
+                self.editor.see(f"{erow}.0")
 
     def _set_asking(self, on: bool) -> None:
         if on == self.asking:

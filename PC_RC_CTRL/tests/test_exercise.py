@@ -41,13 +41,38 @@ def test_everything_is_exercised():
     assert ops == REAL and len(REAL) == 229
     assert len(inverted) == MEM_SIZE
     run(s, "TOTAL 0")
-    assert "FAIL " not in s.out and s.out.count("PASS\n") == 8 and "0 LOST" in s.out
+    assert "FAIL " not in s.out and s.out.count("PASS\n") == 8
+    assert s.out.count("MESSAGES, 0 LOST") == 8 and "SLOT 1 CARD IN USE" in s.out
+    assert s.dev[0] == 1                            # the card is never given up
+
+
+def test_card_lost_on_the_way():
+    s = Sim(EXERCISE.program.image())
+    s.card = True
+    run(s, "2 SET")
+    s.dev[0] = 0
+    s.card = False
+    run(s, "3 ALU")
+    row = next(x for x in s.out.split("\n") if x.startswith("2 "))
+    assert "CARD GONE" in row and "FAIL 1" in row
+
+
+@pytest.mark.parametrize("bit", [4, 8])
+def test_relays_give_up(bit):
+    s = Sim(EXERCISE.program.image())
+    s.card = True
+    run(s, "2 SET")
+    s.dev[0] |= bit                                 # the card goes on emulating
+    run(s, "4 LOAD")
+    rows = {x[0]: x for x in s.out.split("\n") if x[1:2] == " "}
+    assert "RELAYS OFF" in rows["2"] and "FAIL 1" in rows["2"]
+    assert "RELAYS" not in rows["3"] and rows["3"].endswith("PASS")
 
 
 def test_without_a_card():
     s = Sim(EXERCISE.program.image())
     run(s, "PASS 1: ")
-    assert "NO CARD, SKIPPED" in s.out and "FAIL " not in s.out
+    assert "NO CARD, SKIPPED" in s.out and "SLOT 1 EMPTY" in s.out and "MESSAGES" not in s.out and "FAIL " not in s.out
 
 
 def test_two_testers_in_two_pages():

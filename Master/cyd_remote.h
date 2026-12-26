@@ -19,7 +19,11 @@ void relay_resume();                                // back: radio channel again
 void relay_service();                               // call every loop, between states
 bool relay_lamp();                                  // red LED = the switch
 bool card_linked();                                 // the card holds its registers now
-const char* relay_text();                           // status: CARD, RELAY, NoBrd, RlyEr, EMUL (no card), ...
+const char* relay_text();                           // status: CARD, RELAY, NoBrd, EMUL (no card), ... or NoPwr, RlyEr
+const char* card_text();                            // the same without the relay faults: where the registers are
+enum RelayFault { RELAY_OK, RELAY_NO_POWER, RELAY_FAULTY };
+RelayFault relay_fault();                           // why RELAY went off by itself; until RELAY or RESET is pressed
+const char* relay_message();                        // the same for people, "" = none
 uint8_t card_read(uint8_t reg);                     // a program reads or writes CARD_ADDR + reg (definitions.h)
 void card_write(uint8_t reg, uint8_t value);
 void card_release();                                // RESET: at MAX speed the registers are here again

@@ -141,10 +141,15 @@ void run_state() {
 // =====================================================================================================
 void loop() {
 #ifdef TARGET_CYD
-  if (!ALL_EMULATED && !tt_active()) remote_service();   // channel beacon + stats, also while halted
-  serial_commands();
-  pc_link_service();
-  if (!panel_tick()) return;   // halted, or waiting for the next slow clock
+  // At MAX speed a clock state takes 50 us: the buttons, the PC and the card are looked after once a millisecond
+  static unsigned long serviced = 0;
+  if (!panel_running() || panel_speed() != 4 || millis() != serviced) {
+    serviced = millis();
+    if (!ALL_EMULATED && !tt_active()) remote_service();   // channel beacon + stats, also while halted
+    serial_commands();
+    pc_link_service();
+    if (!panel_tick()) { serviced = 0; return; }   // halted, or waiting for the next slow clock
+  }
 #else
   if (HALT) { delay(50); return; }   // HALT instruction: stopped until reset
 #endif

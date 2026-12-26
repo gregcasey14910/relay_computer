@@ -6,18 +6,30 @@
 60 REM --- ONE MORE FAILURE (STOPS COUNTING AT 255)
 70 ASM "BAD: lwi m,V_F+1", "ldr b", "inc a", "beq BADX"
 80 ASM "str a", "BADX: rts", "START: mov a,a"
-100 PRINT "*** ECHO TRIBUTE COMPUTER 9000: FULL EXERCISE ***"
-110 PRINT "PRESS CONFIG TO SEE THE LEDS PLAY"
-120 REM --- HALT, AND HALT WITH THE SWITCHES INTO PC: ONCE ONLY, THEY NEED YOU
-130 INPUT "HALT TEST: TYPE 64"; S
-140 IF S <> 64 THEN 130
-150 PRINT "HALTED. NOW PRESS GO"
-160 ASM "ldi b,0", "lwi m,HBACK", "mov16 xy,m", "hlt sw"
-170 ASM "bl BAD", "HBACK: ldi a,10", "mov c,a", "eor a", "beq HOK"
-180 ASM "bl BAD", "HOK: mov a,a"
-190 GOSUB 9000
-200 N = N + 1: E1 = E
-210 PRINT: PRINT "===== PASS "; N; " ====="
+90 REM --- A CARD IN SLOT 1 HOLDS A AND D FROM HERE ON ($FF10). WAIT UP TO 15 S FOR IT
+100 ASM "lwi m,0xFF10", "ldi a,1", "str a", "mov16 xy,xy"
+110 ASM "SL1: lwi m,0xFF10", "ldr b", "mov c,b", "orr a", "bne SL2"
+120 ASM "ixy", "mov b,x", "ldi a,4", "mov c,a", "and a", "beq SL1"
+130 ASM "SL2: lwi m,0xFF11", "str a", "lwi m,65298", "ldr a", "lwi m,V_O+0", "str a"
+140 ASM "lwi m,65299", "ldr a", "lwi m,V_O+1", "str a"
+150 ASM "lwi m,65302", "ldr a", "lwi m,V_X+0", "str a"
+160 ASM "lwi m,65303", "ldr a", "lwi m,V_X+1", "str a"
+170 PRINT "ECHO TRIBUTE COMPUTER 9000: EXERCISER"
+180 PRINT "CONFIG SHOWS THE LEDS"
+190 REM --- HALT, AND HALT WITH THE SWITCHES INTO PC: ONCE ONLY, THEY NEED YOU
+200 INPUT "HALT TEST: TYPE 64"; S
+210 IF S <> 64 THEN 200
+220 PRINT "HALTED. NOW PRESS GO"
+230 ASM "ldi b,0", "lwi m,HBACK", "mov16 xy,m", "hlt sw"
+240 ASM "bl BAD", "HBACK: ldi a,10", "mov c,a", "eor a", "beq HOK"
+250 ASM "bl BAD", "HOK: mov a,a"
+260 L = PEEK($FF10): GOSUB 9000
+400 N = N + 1: E1 = E
+410 PRINT: PRINT "===== PASS "; N; " ===== SLOT 1 ";
+420 REM L = 0: SLOT 1 IS EMPTY, THE CYD HOLDS A AND D
+430 L = PEEK($FF10)
+440 IF L = 0 THEN PRINT "EMPTY"
+450 IF L <> 0 THEN PRINT "CARD IN USE"
 1000 REM --- 1: ALL 64 MOVES. REGISTERS HOLD 1 TO 8, EVERY ONE IS CHECKED AFTERWARDS
 1010 PRINT "1 MOVE      64 OPCODES  ";
 1020 ASM "mov a,a", "lwi m,OPC", "str a", "lwi m,DN"
@@ -82,7 +94,7 @@
 3260 ASM "ORG ALHERE", "ALEND: mov a,a"
 3270 GOSUB 9000
 4000 REM --- 4: LOAD, STORE, 16-BIT MOVES, SWITCHES, XY + 1
-4010 PRINT "4 LOAD STORE MOVE16 SWITCHES XY+1   19 OPCODES  ";
+4010 PRINT "4 LOAD STORE MOVE16 19 OPCODES  ";
 4020 ASM "ldi a,4", "mov d,a", "ldi a,3", "mov c,a", "ldi b,2", "ldi a,1"
 4030 ASM "lwi m,TC", "str a", "lwi m,TC+1", "str b", "lwi m,TC+2", "str c", "lwi m,TC+3", "str d"
 4040 ASM "mov a,a", "mov b,b", "mov c,c", "mov d,d"
@@ -136,49 +148,28 @@
 5230 ASM "GTZ: mov a,a"
 5240 GOSUB 9000
 6000 REM --- 6: ALL 4096 BYTES. EACH IS INVERTED, READ, PUT BACK, READ. MT2 TESTS THE PAGE OF MT1
-6010 PRINT "6 MEMORY 0000-0FFF, 256 BYTES EACH: ";
+6010 PRINT "6 MEMORY 0000-0FFF, 256 EACH: ";
 6020 FOR P = 0 TO 15
 6030 ASM "lwi m,V_P+1", "ldr b", "mov x,b", "mov y,y"
 6040 ASM "lwi m,MT1", "mov c,m1", "eor a", "beq MT2"
 6050 ASM "b MT1", "ALIGN 32", "MT1: mov m1,x", "mov m2,y", "ldr b", "not a", "str a", "ldr c"
 6060 ASM "str b", "ldr b", "add d", "mov b,d", "inc d", "bne MTE"
-6070 ASM "ixy", "mov c,d", "mov b,y", "orr a", "bne MT1"
+6070 ASM "ixy", "mov c,c", "mov b,y", "orr a", "bne MT1"
 6080 ASM "b MTX", "MTE: bl BAD", "MTX: mov a,a"
 6090 IF F = 0 THEN PRINT "#";
 6100 IF F <> 0 THEN PRINT "X";
 6110 NEXT P
 6120 PRINT " ";
 6130 GOSUB 9000
-7000 REM --- 7: ESP-NOW. $FF10 PUTS A AND D IN THE CARD IN SLOT 1, $FF11 COPIES ITS COUNTERS
-7010 PRINT "7 ESP-NOW   CARD IN SLOT 1: ";
-7020 POKE $FF10, 1
-7030 FOR I = 1 TO 200
-7040 IF PEEK($FF10) <> 0 THEN 7080
-7050 NEXT I
-7060 POKE $FF10, 0: PRINT "NO CARD, SKIPPED": GOTO 8000
-7080 POKE $FF11, 0
-7090 ASM "lwi m,65298", "ldr a", "lwi m,V_O+0", "str a"
-7100 ASM "lwi m,65299", "ldr a", "lwi m,V_O+1", "str a"
-7110 ASM "lwi m,65302", "ldr a", "lwi m,V_X+0", "str a"
-7120 ASM "lwi m,65303", "ldr a", "lwi m,V_X+1", "str a"
-7130 REM 32 VALUES IN A, THE INVERSE IN D, THROUGH THE RADIO AND BACK
-7140 ASM "mov x,x", "ES1: mov b,x", "not a", "mov d,a", "mov a,x"
-7150 ASM "mov b,b", "mov c,c", "mov b,a", "mov c,d", "eor a"
-7160 ASM "mov b,a", "inc a", "beq ES2", "bl BAD"
-7170 ASM "b ES3", "ES2: lwi m,8", "mov c,m2", "mov b,x", "add a", "mov x,a", "bne ES1"
-7180 ASM "ES3: mov a,a"
-7190 L = PEEK($FF10)
-7200 POKE $FF11, 0: POKE $FF10, 0
-7210 ASM "lwi m,65298", "ldr a", "lwi m,V_O2+0", "str a"
-7220 ASM "lwi m,65299", "ldr a", "lwi m,V_O2+1", "str a"
-7230 ASM "lwi m,65302", "ldr a", "lwi m,V_X2+0", "str a"
-7240 ASM "lwi m,65303", "ldr a", "lwi m,V_X2+1", "str a"
-7250 O = O2 - O: X = X2 - X
-7260 PRINT O; " MESSAGES ANSWERED, "; X; " LOST  ";
-7270 F = F + X
-7280 IF L = 0 THEN F = F + 1
-7290 IF O < 100 THEN F = F + 1
-7300 GOSUB 9000
+7000 REM --- 7: 32 VALUES IN A, THE INVERSE IN D, THROUGH THE RADIO AND BACK
+7010 PRINT "7 ESP-NOW   32 VALUES IN A AND D  ";
+7020 IF L = 0 THEN PRINT "NO CARD, SKIPPED": GOTO 8000
+7030 ASM "mov x,x", "ES1: mov b,x", "not a", "mov d,a", "mov a,x"
+7040 ASM "mov b,b", "mov c,c", "mov b,a", "mov c,d", "eor a"
+7050 ASM "mov b,a", "inc a", "beq ES2", "bl BAD"
+7060 ASM "b ES3", "ES2: lwi m,8", "mov c,m2", "mov b,x", "add a", "mov x,a", "bne ES1"
+7070 ASM "ES3: mov a,a"
+7080 GOSUB 9000
 8000 REM --- 8: THE LEDS. 8 REGISTERS = 8 COLUMNS OF 8 DOTS ON THE CONFIG SCREEN
 8010 PRINT "8 LEDS ON THE CONFIG SCREEN: ETC9000 RELAY"
 8020 FOR Q = 0 TO 96 STEP 8
@@ -208,7 +199,7 @@
 8640 ASM "b SHEND", "HC: DB 0", "SHEND: mov a,a"
 8650 RETURN
 8700 REM --- 9: A SIERPINSKI TRIANGLE: A STAR WHERE (COLUMN AND NOT ROW) IS 0
-8710 PRINT "9 SIERPINSKI, DRAWN WITH AND"
+8710 PRINT "9 SIERPINSKI"
 8720 ASM "mov x,x", "SP1: mov y,x", "SP2: mov b,y", "lwi m,15", "mov c,m2", "eor a", "beq SP3"
 8730 ASM "lwi m,32", "mov a,m2", "lwi m,0xFF00", "str a"
 8740 ASM "mov b,y", "inc a", "mov y,a", "b SP2"
@@ -218,17 +209,28 @@
 8780 ASM "mov b,y", "inc a", "mov y,a", "b SP4"
 8790 ASM "SP6: ldi a,10", "lwi m,0xFF00", "str a", "mov b,x", "inc a", "mov x,a", "mov b,a", "lwi m,16", "mov c,m2", "eor a", "bne SP1"
 8800 REM --- REPORT, THEN AGAIN
-8810 PRINT "PASS "; N; ": 227 OPCODES + 2 HALTS AT THE START. FAILURES: "; E - E1; ", TOTAL "; E
-8820 GOTO 200
-9000 REM --- PASS OR FAIL, AND COUNT
-9010 IF F = 0 THEN PRINT "PASS": RETURN
-9020 PRINT "FAIL "; F
-9030 E = E + F: F = 0
-9040 RETURN
+8810 PRINT "PASS "; N; ": 229 OPCODES. FAILURES: "; E - E1; ", TOTAL "; E
+8820 GOTO 400
+9000 REM --- PASS OR FAIL, AND COUNT. WITH A CARD: ITS MESSAGES SINCE THE LAST REPORT
+9010 IF L = 0 THEN 9250
+9020 O1 = O: X1 = X: POKE $FF11, 0
+9030 ASM "lwi m,65298", "ldr a", "lwi m,V_O+0", "str a"
+9040 ASM "lwi m,65299", "ldr a", "lwi m,V_O+1", "str a"
+9050 ASM "lwi m,65302", "ldr a", "lwi m,V_X+0", "str a"
+9060 ASM "lwi m,65303", "ldr a", "lwi m,V_X+1", "str a"
+9070 X1 = X - X1: F = F + X1
+9080 REM ABOVE 3: THE RELAYS HAVE GIVEN UP, NO POWER OR FAULTY (THE CYD SAYS WHICH). TELL IT ONCE
+9090 IF PEEK($FF10) > 3 THEN F = F + 1: POKE $FF10, 1: PRINT "RELAYS OFF: POWER?  ";
+9100 PRINT O - O1; " MESSAGES, "; X1; " LOST  ";
+9200 IF PEEK($FF10) = 0 THEN F = F + 1: PRINT "CARD GONE  ";
+9250 IF F = 0 THEN PRINT "PASS": RETURN
+9260 PRINT "FAIL "; F
+9270 E = E + F: F = 0
+9280 RETURN
 9500 REM --- THE SECOND MEMORY TESTER, FAR FROM THE FIRST
 9510 ASM "ALIGN 32", "MT2: mov m1,x", "mov m2,y", "ldr b", "not a", "str a", "ldr c"
 9520 ASM "str b", "ldr b", "add d", "mov b,d", "inc d", "bne MTE"
-9530 ASM "ixy", "mov c,d", "mov b,y", "orr a", "bne MT2"
+9530 ASM "ixy", "mov c,c", "mov b,y", "orr a", "bne MT2"
 9540 ASM "b MTX"
 9550 REM --- LED PICTURES, A BYTE PER COLUMN, THEN THE TABLES OF STEPS 5 AND 1
 9560 ASM "LDHERE: ORG 0xF00", "TXT: DB 0,254,146,146,146,130,0,0,0,192,128,254,128,192,0,0"

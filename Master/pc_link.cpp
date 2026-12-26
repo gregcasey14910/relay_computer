@@ -14,6 +14,7 @@
 #include "cyd_config.h"
 #include "cyd_detail.h"
 #include "cyd_mirror.h"
+#include "cyd_remote.h"
 #include "display.h"
 
 #define LIVE_MS 5000        // no command for so long: the PC is gone
@@ -40,6 +41,8 @@ static uint32_t backlog_us() {
   return d > 0 ? d : 0;
 }
 
+static void send_snapshot();
+
 static void set_baud(uint32_t b) {
   Serial.flush();
   Serial.updateBaudRate(b);
@@ -55,6 +58,7 @@ static void send(const char* body) {
 }
 
 bool pc_link_live() { return live; }
+void pc_link_heard() { if (live) last_cmd = millis(); }
 
 void pc_link_console(uint8_t ch) {
   if (!live) return;
@@ -73,6 +77,7 @@ bool pc_link_urgent(const char* line) {               // B = buttons, P = still 
 void pc_link_after_state() {
   if (state != 0) return;
   instructions++;
+  if (live && panel_speed() != 4 && backlog_us() < 15000) send_snapshot();   // not at MAX: that would slow it
   if (!line_step) return;
   if (line_skip) { line_skip = false; return; }   // the first fetch after a reset: nothing has run yet
   uint16_t pc = varValues[PC_R];
@@ -81,6 +86,8 @@ void pc_link_after_state() {
     panel_halt();
   }
 }
+
+static char last_sent[330] = "";
 
 static uint16_t mem_sum() {            // Fletcher-16 of the whole memory
   uint32_t a = 0, b = 0;
@@ -94,18 +101,21 @@ static uint16_t mem_sum() {            // Fletcher-16 of the whole memory
 }
 
 void pc_link_service() {
-  static char last[220] = "";
   if (live && millis() - last_cmd > LIVE_MS) live = false;
   if (!live) {
-    if (last[0]) mirror_stop();
-    last[0] = 0;
+    if (last_sent[0]) mirror_stop();
+    last_sent[0] = 0;
     if (baud != BAUD_IDLE) set_baud(BAUD_IDLE);
     return;
   }
   if (backlog_us() < 8000) mirror_service(send);
-  if (millis() - last_snap < SNAP_MS) return;
+  if (millis() - last_snap >= SNAP_MS) send_snapshot();
+}
+
+// The registers and signals, if they changed.
+static void send_snapshot() {
   last_snap = millis();
-  char b[220];
+  char b[330];
   int n = snprintf(b, sizeof(b), "S,%c,%d,%d", tt_active() ? 'T' : panel_running() ? 'G' : panel_stepping() ? 'I' : 'H',
                    panel_speed(), state < 24 ? state : -1);
   for (int i = 0; i < VarName_Count; i++) n += snprintf(b + n, sizeof(b) - n, ",%X", varValues[i]);
@@ -118,10 +128,10 @@ void pc_link_service() {
   char status[42];
   panel_status_text(status, sizeof(status));
   const char* screen = cfg_active() ? "CONFIG" : dtl_active() ? "DETAIL" : tt_active() ? "TIME AND TEMP" : "RELAY COMPUTER";
-  snprintf(b + n, sizeof(b) - n, ",%04X,%lu,%02X,%02X,%s,%s", mem_sum(), (unsigned long)instructions,
-           panel_leds(), panel_buttons(), screen, status);
-  if (strcmp(b, last) == 0) return;
-  strcpy(last, b);
+  snprintf(b + n, sizeof(b) - n, ",%04X,%lu,%02X,%02X,%s,%s,%s", mem_sum(), (unsigned long)instructions,
+           panel_leds(), panel_buttons(), screen, status, relay_message());
+  if (strcmp(b, last_sent) == 0) return;
+  strcpy(last_sent, b);
   send(b);
 }
 

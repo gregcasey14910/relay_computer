@@ -33,6 +33,11 @@ def asm(source):
         bas("ASM " + ", ".join(row))
 
 
+def copy(address, name):
+    """A 16-bit counter into a BASIC variable."""
+    return "".join(f"lwi m,{address + i} / ldr a / lwi m,{name}+{i} / str a\n" for i in (0, 1))
+
+
 def flip(b):
     return int(f"{b:08b}"[::-1], 2)
 
@@ -81,21 +86,33 @@ asm("""BAD: lwi m,V_F+1 / ldr b / inc a / beq BADX
 str a
 BADX: rts / START: mov a,a""")
 
-bas('PRINT "*** ECHO TRIBUTE COMPUTER 9000: FULL EXERCISE ***"', 100)
-bas('PRINT "PRESS CONFIG TO SEE THE LEDS PLAY"')
+bas("REM --- A CARD IN SLOT 1 HOLDS A AND D FROM HERE ON ($FF10). WAIT UP TO 15 S FOR IT", 90)
+asm("""
+lwi m,0xFF10 / ldi a,1 / str a / mov16 xy,xy
+SL1: lwi m,0xFF10 / ldr b / mov c,b / orr a / bne SL2
+ixy / mov b,x / ldi a,4 / mov c,a / and a / beq SL1
+SL2: lwi m,0xFF11 / str a
+""" + copy(0xFF12, "V_O") + copy(0xFF16, "V_X"))
+bas('PRINT "ECHO TRIBUTE COMPUTER 9000: EXERCISER"')
+bas('PRINT "CONFIG SHOWS THE LEDS"')
 bas("REM --- HALT, AND HALT WITH THE SWITCHES INTO PC: ONCE ONLY, THEY NEED YOU")
 bas('INPUT "HALT TEST: TYPE 64"; S')
-bas("IF S <> 64 THEN 130")
+ask = number
+bas(f"IF S <> 64 THEN {ask}")
 bas('PRINT "HALTED. NOW PRESS GO"')
 asm("""ldi b,0 / lwi m,HBACK / mov16 xy,m / hlt sw
 bl BAD
 HBACK: ldi a,10 / mov c,a / eor a / beq HOK
 bl BAD
 HOK: mov a,a""")
-bas("GOSUB 9000")
+bas("L = PEEK($FF10): GOSUB 9000")
 
-bas("N = N + 1: E1 = E", 200)
-bas('PRINT: PRINT "===== PASS "; N; " ====="')
+bas("N = N + 1: E1 = E", 400)
+bas('PRINT: PRINT "===== PASS "; N; " ===== SLOT 1 ";')
+bas("REM L = 0: SLOT 1 IS EMPTY, THE CYD HOLDS A AND D")
+bas("L = PEEK($FF10)")
+bas('IF L = 0 THEN PRINT "EMPTY"')
+bas('IF L <> 0 THEN PRINT "CARD IN USE"')
 
 bas("REM --- 1: ALL 64 MOVES. REGISTERS HOLD 1 TO 8, EVERY ONE IS CHECKED AFTERWARDS", 1000)
 bas('PRINT "1 MOVE      64 OPCODES  ";')
@@ -194,7 +211,7 @@ asm("ORG ALHERE / ALEND: mov a,a")
 bas("GOSUB 9000")
 
 bas("REM --- 4: LOAD, STORE, 16-BIT MOVES, SWITCHES, XY + 1", 4000)
-bas('PRINT "4 LOAD STORE MOVE16 SWITCHES XY+1   19 OPCODES  ";')
+bas('PRINT "4 LOAD STORE MOVE16 19 OPCODES  ";')
 
 
 def is16(value):
@@ -275,14 +292,14 @@ GTZ: mov a,a
 bas("GOSUB 9000")
 
 bas("REM --- 6: ALL 4096 BYTES. EACH IS INVERTED, READ, PUT BACK, READ. MT2 TESTS THE PAGE OF MT1", 6000)
-bas('PRINT "6 MEMORY 0000-0FFF, 256 BYTES EACH: ";')
+bas('PRINT "6 MEMORY 0000-0FFF, 256 EACH: ";')
 bas("FOR P = 0 TO 15")
 
 
 def tester(name):
     return f"""{name}: mov m1,x / mov m2,y / ldr b / not a / str a / ldr c
 str b / ldr b / add d / mov b,d / inc d / bne MTE
-ixy / mov c,d / mov b,y / orr a / bne {name}
+ixy / mov c,c / mov b,y / orr a / bne {name}
 b MTX
 """
 
@@ -301,22 +318,9 @@ bas("NEXT P")
 bas('PRINT " ";')
 bas("GOSUB 9000")
 
-
-def copy(address, name):
-    """A 16-bit counter into a BASIC variable."""
-    return "".join(f"lwi m,{address + i} / ldr a / lwi m,{name}+{i} / str a\n" for i in (0, 1))
-
-
-bas("REM --- 7: ESP-NOW. $FF10 PUTS A AND D IN THE CARD IN SLOT 1, $FF11 COPIES ITS COUNTERS", 7000)
-bas('PRINT "7 ESP-NOW   CARD IN SLOT 1: ";')
-bas("POKE $FF10, 1")
-bas("FOR I = 1 TO 200")
-bas("IF PEEK($FF10) <> 0 THEN 7080")
-bas("NEXT I")
-bas('POKE $FF10, 0: PRINT "NO CARD, SKIPPED": GOTO 8000')
-bas("POKE $FF11, 0", 7080)
-asm(copy(0xFF12, "V_O") + copy(0xFF16, "V_X"))
-bas("REM 32 VALUES IN A, THE INVERSE IN D, THROUGH THE RADIO AND BACK")
+bas("REM --- 7: 32 VALUES IN A, THE INVERSE IN D, THROUGH THE RADIO AND BACK", 7000)
+bas('PRINT "7 ESP-NOW   32 VALUES IN A AND D  ";')
+bas('IF L = 0 THEN PRINT "NO CARD, SKIPPED": GOTO 8000')
 asm("""
 mov x,x
 ES1: mov b,x / not a / mov d,a / mov a,x
@@ -327,14 +331,6 @@ b ES3
 ES2: lwi m,8 / mov c,m2 / mov b,x / add a / mov x,a / bne ES1
 ES3: mov a,a
 """)
-bas("L = PEEK($FF10)")
-bas("POKE $FF11, 0: POKE $FF10, 0")
-asm(copy(0xFF12, "V_O2") + copy(0xFF16, "V_X2"))
-bas("O = O2 - O: X = X2 - X")
-bas('PRINT O; " MESSAGES ANSWERED, "; X; " LOST  ";')
-bas("F = F + X")
-bas("IF L = 0 THEN F = F + 1")
-bas("IF O < 100 THEN F = F + 1")
 bas("GOSUB 9000")
 
 bas("REM --- 8: THE LEDS. 8 REGISTERS = 8 COLUMNS OF 8 DOTS ON THE CONFIG SCREEN", 8000)
@@ -373,7 +369,7 @@ SHEND: mov a,a""")
 bas("RETURN")
 
 bas("REM --- 9: A SIERPINSKI TRIANGLE: A STAR WHERE (COLUMN AND NOT ROW) IS 0", 8700)
-bas('PRINT "9 SIERPINSKI, DRAWN WITH AND"')
+bas('PRINT "9 SIERPINSKI"')
 asm("""
 mov x,x
 SP1: mov y,x
@@ -390,10 +386,18 @@ SP6: ldi a,10 / lwi m,0xFF00 / str a
 mov b,x / inc a / mov x,a / mov b,a / lwi m,16 / mov c,m2 / eor a / bne SP1
 """)
 bas("REM --- REPORT, THEN AGAIN")
-bas('PRINT "PASS "; N; ": 227 OPCODES + 2 HALTS AT THE START. FAILURES: "; E - E1; ", TOTAL "; E')
-bas("GOTO 200")
-bas("REM --- PASS OR FAIL, AND COUNT", 9000)
-bas('IF F = 0 THEN PRINT "PASS": RETURN')
+bas('PRINT "PASS "; N; ": 229 OPCODES. FAILURES: "; E - E1; ", TOTAL "; E')
+bas("GOTO 400")
+bas("REM --- PASS OR FAIL, AND COUNT. WITH A CARD: ITS MESSAGES SINCE THE LAST REPORT", 9000)
+bas("IF L = 0 THEN 9250")
+bas("O1 = O: X1 = X: POKE $FF11, 0")
+asm(copy(0xFF12, "V_O") + copy(0xFF16, "V_X"))
+bas("X1 = X - X1: F = F + X1")
+bas("REM ABOVE 3: THE RELAYS HAVE GIVEN UP, NO POWER OR FAULTY (THE CYD SAYS WHICH). TELL IT ONCE")
+bas('IF PEEK($FF10) > 3 THEN F = F + 1: POKE $FF10, 1: PRINT "RELAYS OFF: POWER?  ";')
+bas('PRINT O - O1; " MESSAGES, "; X1; " LOST  ";')
+bas('IF PEEK($FF10) = 0 THEN F = F + 1: PRINT "CARD GONE  ";', 9200)
+bas('IF F = 0 THEN PRINT "PASS": RETURN', 9250)
 bas('PRINT "FAIL "; F')
 bas("E = E + F: F = 0")
 bas("RETURN")

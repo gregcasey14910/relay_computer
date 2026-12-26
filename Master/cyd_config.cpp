@@ -181,10 +181,10 @@ static void draw_list(Adafruit_GFX& g) {
     g.setCursor(94, y);
     g.print(boards[i].plan);
     // a card in its slot: working with its relays, emulating in its ESP32, or not answering
-    bool ok = i == CPU || card_linked() || !strcmp(relay_text(), "CYD");
+    bool here = !strcmp(card_text(), "CYD"), ok = i == CPU || (relay_fault() == RELAY_OK && (card_linked() || here));
     g.setTextColor(!real ? ILI9341_LIGHTGREY : ok ? ILI9341_GREEN : ILI9341_RED);
     g.setCursor(180, y);
-    g.print(!real ? "empty" : i == CPU ? "this CYD" : !strcmp(relay_text(), "CYD") ? "in CYD" : !ok ? "no answer" : relay_lamp() && !strcmp(relay_text(), "RELAY") ? "RELAYS" : "ESP32");
+    g.print(!real ? "empty" : i == CPU ? "this CYD" : relay_fault() == RELAY_NO_POWER ? "NO POWER" : relay_fault() ? "BAD RELAY" : here ? "in CYD" : !ok ? "no answer" : relay_lamp() && !strcmp(card_text(), "RELAY") ? "RELAYS" : "ESP32");
   }
 }
 

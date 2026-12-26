@@ -25,12 +25,16 @@ class FakeCyd:
         self.out = bytearray()
         self.lock = threading.Lock()
         self.last_seq, self.answer = "", ""
+        self.step_at = 0.0
+        self.baudrate = 115200
         self.last_snap, self.snap_at = "", 0.0
         self.live = False
         self.down = self.seen = 0            # panel buttons
         self.since = [0.0] * 8
         self.screen, self.tt = "RELAY COMPUTER", False
         self.step_mode = self.relay = False
+        self.power = True                    # 5 V on the relays
+        self.alarm = ""
         self.picture: Drawing | None = None
         self.painted, self.paint_at = None, 0.0
 
@@ -140,7 +144,8 @@ class FakeCyd:
         elif n == 7:
             self.tt, self.screen = not self.tt, ""
         elif n == 8:
-            self.relay = not self.relay
+            self.relay = not self.relay and self.power
+            self.alarm = "" if self.power else "THE RELAYS HAVE NO POWER."
 
     def _step(self) -> None:
         self.sim.out = ""
@@ -182,11 +187,16 @@ class FakeCyd:
             self._send("V," + base64.b64encode(data).decode())
 
     def _work(self) -> None:
-        for _ in range({0: 3, 4: 300}.get(self.speed, 1)):
-            if not self.running or self.tt:
-                break
-            self._step()
         now = time.monotonic()
+        if self.speed == 4:
+            for _ in range(300):
+                if not self.running or self.tt:
+                    break
+                self._step()
+        elif self.running and not self.tt and now - self.step_at > (0.05 if self.speed else 0.012):
+            self.step_at = now
+            self._step()
+            self.snap_at = 0.0                                # one snapshot for each instruction
         self._paint(now)
         if self.down & 4 and now - self.since[2] > 1:         # RESET held 1 s
             self.since[2] = now + 1e9
@@ -204,7 +214,7 @@ class FakeCyd:
         screen = self.screen or ("TIME AND TEMP" if self.tt else "RELAY COMPUTER")
         status = f"{ {'T': 'TT', 'G': 'GO'}.get(mode, 'STEP' if self.step_mode else 'HALT')} simulator"
         body = (f"S,{mode},{self.speed},0," + ",".join(f"{r:X}" for r in regs)
-                + f",{'0' * 17},{mem_sum(s.mem):04X},{s.steps},{leds:02X},{self.seen | self.down:02X},{screen},{status}")
+                + f",{'0' * 17},{mem_sum(s.mem):04X},{s.steps},{leds:02X},{self.seen | self.down:02X},{screen},{status},{self.alarm}")
         self.seen = 0
         if body != self.last_snap:
             self.last_snap = body

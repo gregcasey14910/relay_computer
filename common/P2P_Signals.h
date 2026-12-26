@@ -167,7 +167,10 @@ enum BitField {
 #define PING      201
 #define CHAN_BEACON 202   // broadcast by the Master every 250 ms; value = the Master's radio channel
 #define RELAY_CLEAR 203   // to a relay register board: release every relay, then emulate the registers in its ESP32; reply value = 00
-#define RELAY_ON    204   // to a relay register board: hold the registers in the relays from now on; reply value = 01
+#define RELAY_ON    204   // to a relay register board: test the relays, then hold the registers in them; reply value:
+#define RELAYS_DEAD 0     //   no relay holds: no 5 V. The board goes on emulating
+#define RELAYS_GOOD 1     //   in the relays from now on
+#define RELAYS_BAD  2     //   some do not hold (data16 = which bits). The board goes on emulating
 #define REPLY_RELAYS 0x80 // set in dst_idx of a relay register board's replies while it works with its relays
 
 // =====================================================================================================
