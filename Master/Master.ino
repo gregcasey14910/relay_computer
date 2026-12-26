@@ -123,7 +123,7 @@ void setup() {
 // =====================================================================================================
 // ONE CLOCK STATE: all selects (phase 0), then all loads (phase 1)
 // =====================================================================================================
-void run_state() {
+void HOT run_state() {
   clock_gen();
   sequencer();
 
@@ -139,7 +139,7 @@ void run_state() {
 // =====================================================================================================
 // LOOP
 // =====================================================================================================
-void loop() {
+void HOT loop() {
 #ifdef TARGET_CYD
   // At MAX speed a clock state takes 50 us: the buttons, the PC and the card are looked after once a millisecond
   static unsigned long serviced = 0;

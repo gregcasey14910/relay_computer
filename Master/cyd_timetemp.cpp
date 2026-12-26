@@ -97,12 +97,14 @@ static void net_task(void*) {
     net_busy = true;
     if (active && WiFi.status() != WL_CONNECTED) {
       joined = false;
+#ifndef WIFI_LINK                      // there net_link.cpp joins the Wi-Fi, for good
       if (joined_try == 0 || millis() - joined_try > 15000) {
         joined_try = millis();
         WiFi.persistent(false);
         WiFi.mode(WIFI_STA);
         WiFi.begin(WIFI_SSID, WIFI_PASS);
       }
+#endif
     } else if (active) {
       if (!joined) {
         joined = true;
@@ -135,7 +137,9 @@ void tt_enter() {
 void tt_exit() {
   if (!active) return;
   active = false;
+#ifndef WIFI_LINK
   WiFi.disconnect(!espnowReady());      // radio off, unless the boards need it
+#endif
   unsigned long t0 = millis();
   while (net_busy && millis() - t0 < 7000) delay(5);
   relay_resume();

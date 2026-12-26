@@ -18,6 +18,7 @@
 #include "cyd_remote.h"
 #include "cyd_timetemp.h"
 #include "selftest.h"
+#include "net_link.h"
 #include "pc_link.h"
 
 void run_state();             // Master.ino
@@ -328,6 +329,10 @@ void serial_commands(bool waiting) {
       panel_button(line[0] - '0');
     } else if (line[0] == 't') {
       selftest_run();
+#ifdef WIFI_LINK
+    } else if (line[0] == 'n') {
+      net_command(line + 1);
+#endif
     } else if (line[0] == 's') {
       panel_step_state();
     } else if (line[0] == 'r' && !tt_active()) {

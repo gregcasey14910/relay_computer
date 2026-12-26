@@ -236,7 +236,7 @@ bool sendRequest(uint8_t* peer_mac, uint8_t signal, uint8_t value, uint16_t time
 // =====================================================================================================
 // BROADCAST FOR MONITORING (8-bit values)
 // =====================================================================================================
-void broadcastForMonitoring(uint8_t signal, uint8_t value) {
+void HOT broadcastForMonitoring(uint8_t signal, uint8_t value) {
   if (!espnow_ready || !espnow_monitoring) return;
   P2PMessage msg;
   msg.msg_type = MSG_BROADCAST;
@@ -253,7 +253,7 @@ void broadcastForMonitoring(uint8_t signal, uint8_t value) {
 // =====================================================================================================
 // BROADCAST FOR MONITORING (16-bit values) - NEW
 // =====================================================================================================
-void broadcastForMonitoring(uint8_t signal, uint16_t value16) {
+void HOT broadcastForMonitoring(uint8_t signal, uint16_t value16) {
   if (!espnow_ready || !espnow_monitoring) return;
   P2PMessage msg;
   msg.msg_type = MSG_BROADCAST;
@@ -270,21 +270,21 @@ void broadcastForMonitoring(uint8_t signal, uint16_t value16) {
 // =====================================================================================================
 // LEGACY sendBroadcast - 8-bit version
 // =====================================================================================================
-void sendBroadcast(uint8_t signal, uint8_t value) {
+void HOT sendBroadcast(uint8_t signal, uint8_t value) {
   broadcastForMonitoring(signal, value);
 }
 
 // =====================================================================================================
 // LEGACY sendBroadcast - 16-bit version (NEW)
 // =====================================================================================================
-void sendBroadcast(uint8_t signal, uint16_t value16) {
+void HOT sendBroadcast(uint8_t signal, uint16_t value16) {
   broadcastForMonitoring(signal, value16);
 }
 
 // =====================================================================================================
 // Helper: Only broadcast when signal state changes (for REMOTE devices only)
 // =====================================================================================================
-void broadcastOnChange(uint8_t signal, uint8_t currentState, uint8_t* prevState) {
+void HOT broadcastOnChange(uint8_t signal, uint8_t currentState, uint8_t* prevState) {
   if (currentState != *prevState) {
     sendBroadcast(signal, currentState);
     *prevState = currentState;    

@@ -16,6 +16,7 @@
 #include "cyd_mirror.h"
 #include "cyd_remote.h"
 #include "display.h"
+#include "net_link.h"
 
 #define LIVE_MS 5000        // no command for so long: the PC is gone
 #define SNAP_MS 50
@@ -180,7 +181,10 @@ static bool carry_out(char cmd, const char* arg, char* reply, size_t size) {
     case 'B': panel_pc_buttons(n); return true;     // panel buttons held down on the PC, button 1 = bit 0
     case 'X': front_switches = n; return true;
     case 'F': panel_set_speed(n); return true;
-    case 'Z': memset(memArray, 0, RC_MEM_SIZE); return true;
+    case 'Z':
+      memset(memArray, 0, RC_MEM_SIZE);
+      net_load(0, nullptr, RC_MEM_SIZE);
+      return true;
     case 'C': snprintf(reply, size, "%04X", mem_sum()); return true;
     case 'W': {                                     // address,bytes
       if (*end != ',') break;
@@ -193,6 +197,7 @@ static bool carry_out(char cmd, const char* arg, char* reply, size_t size) {
       }
       if (n + count > RC_MEM_SIZE) { strcpy(reply, "NO MEMORY THERE"); return false; }
       memcpy(memArray + n, bytes, count);
+      net_load(n, bytes, count);
       return true;
     }
     case 'D': {                                     // 32 bytes from an address

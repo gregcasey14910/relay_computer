@@ -7,12 +7,13 @@
 #ifdef TARGET_CYD
 #include "cyd_remote.h"
 #include "pc_link.h"
+#include "net_link.h"
 #endif
 
 // =====================================================================================================
 // INCREMENTER
 // =====================================================================================================
-void incr_inc(int phase) {
+void HOT incr_inc(int phase) {
   if(is_t(em_Incr) && (HALT == 0)) {
     if (phase == 0) {
       uint8_t sic_state = is_asserted(SIC);
@@ -36,7 +37,7 @@ void incr_inc(int phase) {
 // =====================================================================================================
 // ALU
 // =====================================================================================================
-void alu(int phase) {
+void HOT alu(int phase) {
 #ifdef TARGET_CYD
   if (!is_t(em_ALU)) {   // ALU board: one checked FCT/B/C exchange at state 5; result -> Da_B, flags
     if (phase == 0 && state == 5 && is_asserted(IALU))
@@ -127,14 +128,33 @@ void alu(int phase) {
 // =====================================================================================================
 extern bool decode_quiet;   // below: the self-test is running
 
-void MEMORY(int phase) {
+// The CYD always keeps a copy (memArray). With the memory board in use (em_Mem bit 0) every bus cycle is also a real
+// one on the board, once per cycle: MER and MEW stay up for several clock states. See net_link.cpp.
+void HOT MEMORY(int phase) {
+#ifndef TARGET_CYD
   if (!is_t(em_Mem)) return;
+#endif
 
   if (phase == 0) {
+#ifdef TARGET_CYD
+    static bool reading = false;
+    static uint16_t read_addr;
+    static uint8_t read_value;
+    if (!is_asserted(MER)) reading = false;
+#endif
     if (is_asserted(MER)) {
       uint16_t addr = varValues[Ad_B];
       varValues[Da_B] = (addr < RC_MEM_SIZE) ? memArray[addr] : 0;   // no memory there: bus stays 0
 #ifdef TARGET_CYD
+      if (addr < RC_MEM_SIZE && !is_t(em_Mem)) {
+        if (!reading || addr != read_addr) {
+          read_value = memArray[addr];                               // stays if the board does not answer
+          net_mem_read(addr, read_value);
+          read_addr = addr;
+          reading = true;
+        }
+        varValues[Da_B] = read_value;
+      }
       if (addr >= CARD_ADDR && addr < CARD_ADDR + 8 && !decode_quiet) varValues[Da_B] = card_read(addr - CARD_ADDR);
 #endif
     }
@@ -142,9 +162,25 @@ void MEMORY(int phase) {
   }
 
   if (phase == 1) {
+#ifdef TARGET_CYD
+    static bool writing = false;
+    static uint16_t write_addr;
+    static uint8_t write_value;
+    if (!is_asserted(MEW)) writing = false;
+#endif
     if (is_asserted(MEW)) {
       if (varValues[Ad_B] < RC_MEM_SIZE) memArray[varValues[Ad_B]] = varValues[Da_B] & 0xFF;
 #ifdef TARGET_CYD
+      if (varValues[Ad_B] < RC_MEM_SIZE) {
+        uint16_t addr = varValues[Ad_B];
+        uint8_t value = varValues[Da_B] & 0xFF;
+        if (!decode_quiet && (!writing || addr != write_addr || value != write_value)) {
+          if (is_t(em_Mem) || !net_mem_write(addr, value)) net_mem_changed(addr);
+          write_addr = addr;
+          write_value = value;
+          writing = true;
+        }
+      }
       else if (varValues[Ad_B] == CONSOLE_ADDR && !decode_quiet) pc_link_console(varValues[Da_B] & 0xFF);
       else if (varValues[Ad_B] >= CARD_ADDR && varValues[Ad_B] < CARD_ADDR + 2 && !decode_quiet)
         card_write(varValues[Ad_B] - CARD_ADDR, varValues[Da_B] & 0xFF);
@@ -239,7 +275,7 @@ static void decode_instruction(uint8_t inst) {
 // =====================================================================================================
 // PC AND IR CONTROL
 // =====================================================================================================
-void ctrl_pc_ir(int phase) {
+void HOT ctrl_pc_ir(int phase) {
   if(is_t(em_CPCIR)) {
     if (phase == 0) {
       uint8_t spc_state = is_asserted(SPC);

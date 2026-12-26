@@ -28,6 +28,7 @@
 #include "definitions.h"
 #include "cyd_remote.h"
 #include "cyd_panel.h"
+#include "net_link.h"
 
 #define FPGA_MAC        device_MACs[IDX_FPGA_AD]
 #define ALU_MAC         device_MACs[IDX_ALU]
@@ -267,6 +268,7 @@ static bool card_wanted = false;     // a program asked for the card at MAX spee
 static bool max_here() { return panel_speed() == 4 && !selected && !card_wanted; }
 
 bool relay_lamp() { return selected; }
+bool boards_rest() { return max_here(); }
 bool card_linked() { return card == CARD_LINKED; }
 
 static RelayFault fault = RELAY_OK;
@@ -367,6 +369,7 @@ void relay_toggle() {
 
 // For the self-test: registers here at once, relays released. relay_service() links the card again.
 void relay_off() {
+  net_mem_off();
   if (selected) relay_toggle();
   if (card == CARD_LINKED) { hold_here(); card = CARD_JOINING; }
 }
@@ -513,7 +516,18 @@ void relay_service() {
     if (!espnowReady()) return;
     set_channel(1);
     find_t0 = millis();
+#ifdef WIFI_LINK
+    net_begin();
+#endif
   }
+#ifdef WIFI_LINK
+  if (net_channel() && net_channel() != radio_channel) {   // the radio is on the router's channel: take the card there
+    radio_channel = net_channel();
+    Serial.printf("[relay] Wi-Fi joined: ESP-NOW goes to channel %u\n", radio_channel);
+    start_find();
+  }
+  net_service();
+#endif
   add_peer(RELAY_MAC);
   if (card == CARD_FINDING) find_card();
   else if (card == CARD_CLEARING) clear_card();

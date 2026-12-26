@@ -14,7 +14,7 @@
 // =====================================================================================================
 // HELPER: Detect SRC==DST equity
 // =====================================================================================================
-void dst_src_equity(int dst, int src) {      
+void HOT dst_src_equity(int dst, int src) {      
   if(is_asserted(dst) & is_asserted(src)) {
     assignVarValue(Da_B, 0x00); 
     if (rest_time) delay(10);   // no pause at MAX speed
@@ -25,7 +25,7 @@ void dst_src_equity(int dst, int src) {
 // GENERIC REGISTER HANDLER
 // Handles SELECT and LOAD operations for any 8-bit register (A, B, C, D)
 // =====================================================================================================
-void handle_register(uint8_t phase, RegisterDescriptor* desc) {
+void HOT handle_register(uint8_t phase, RegisterDescriptor* desc) {
   if (phase == 0) {
     // ========== PHASE 0: SELECT OPERATION ==========
     uint8_t sel_state = is_asserted(desc->select_signal);
@@ -85,7 +85,7 @@ void handle_register(uint8_t phase, RegisterDescriptor* desc) {
 // =====================================================================================================
 // MAIN REGISTER HANDLER
 // =====================================================================================================
-void reg_INST(uint8_t phase, uint8_t type) {
+void HOT reg_INST(uint8_t phase, uint8_t type) {
   if (phase != 0 && phase != 1) return;
 
   if (phase == 0) {  // PHASE 0: SELECT operations

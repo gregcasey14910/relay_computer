@@ -11,6 +11,7 @@
 #include "cyd_panel.h"
 #include "cyd_remote.h"
 #include "cyd_timetemp.h"
+#include "net_link.h"
 #include "definitions.h"
 #include "display.h"
 #include "sequencer.h"
@@ -36,7 +37,7 @@ static const Board boards[9] = {
   {"J",   "J",         "FPGA",          C_FPGA,  em_JReg},
   {"",    "PC, INST",  "CYD",           C_CYD,   em_CPCIR},
   {"+1",  "+1",        "ALU board",     C_ALU,   em_Incr},
-  {"Mem", "Mem",       "ESP32",         C_ESP,   em_Mem},
+  {"Mem", "Mem",       "UNO Q",         C_ESP,   em_Mem},
   {"ALU", "ALU",       "ALU board",     C_ALU,   em_ALU},
 };
 #define CPU 5                                   // index of the CYD
@@ -50,6 +51,7 @@ static uint16_t shown_pc, shown_inst;
 static uint16_t shown_real;
 static uint8_t shown_leds;
 static const char* shown_card;
+static const char* shown_mem;
 static char shown_status[42];
 
 bool cfg_active() { return active; }
@@ -184,6 +186,11 @@ static void draw_list(Adafruit_GFX& g) {
     bool here = !strcmp(card_text(), "CYD"), ok = i == CPU || (relay_fault() == RELAY_OK && (card_linked() || here));
     g.setTextColor(!real ? ILI9341_LIGHTGREY : ok ? ILI9341_GREEN : ILI9341_RED);
     g.setCursor(180, y);
+    if (real && i == 7) {                                              // the memory board has its own link
+      g.setTextColor(net_mem_good() ? ILI9341_GREEN : ILI9341_RED);
+      g.print(net_mem_text());
+      continue;
+    }
     g.print(!real ? "empty" : i == CPU ? "this CYD" : relay_fault() == RELAY_NO_POWER ? "NO POWER" : relay_fault() ? "BAD RELAY" : here ? "in CYD" : !ok ? "no answer" : relay_lamp() && !strcmp(card_text(), "RELAY") ? "RELAYS" : "ESP32");
   }
 }
@@ -245,7 +252,7 @@ void cfg_tick() {
         draw_bits(display, i, shown_bits[i], 0xFFFF);
       }
       draw_list(display);
-    } else if (relay_text() != shown_card) draw_list(display);
+    } else if (relay_text() != shown_card || net_mem_text() != shown_mem) draw_list(display);
     for (int i = 0; i < 9; i++) {
       uint16_t v = board_bits(i);
       if (i != CPU && v != shown_bits[i]) draw_bits(display, i, v, v ^ shown_bits[i]);
@@ -258,6 +265,7 @@ void cfg_tick() {
   shown_real = real;
   shown_leds = leds;
   shown_card = relay_text();
+  shown_mem = net_mem_text();
   shown_pc = varValues[PC_R];
   shown_inst = varValues[INST];
   strcpy(shown_status, status);

@@ -7,7 +7,7 @@
 // =====================================================================================================
 // CLOCK GENERATOR
 // =====================================================================================================
-void clock_gen() {
+void HOT clock_gen() {
   if(is_t(em_CPCIR)) {
     state++;
     if ((is_asserted(AT08)) && (state == 8)) {
@@ -41,7 +41,7 @@ void clock_gen() {
 // =====================================================================================================
 // SEQUENCER
 // =====================================================================================================
-void sequencer() {
+void HOT sequencer() {
   if(is_t(em_CPCIR)) {
     show_leds(state);
     switch (state) {
@@ -87,7 +87,7 @@ void sequencer() {
 // =====================================================================================================
 // TIMING BIT MANIPULATION
 // =====================================================================================================
-void clear_bits() {
+void HOT clear_bits() {
   for (uint8_t i = 0; i < 68; ++i) {
     tbits[i][0] = 0b00000000;   
     tbits[i][1] = 0b00000000; 
@@ -95,7 +95,7 @@ void clear_bits() {
   }
 }
 
-void set_bits(uint8_t name, uint8_t start, uint8_t count) {
+void HOT set_bits(uint8_t name, uint8_t start, uint8_t count) {
   for (uint8_t j = start; j < (uint8_t)(start + count); j++) {
     if (j < 8)        tbits[name][0] |= (1 << (7 - j));
     else if (j < 16)  tbits[name][1] |= (1 << (7 - (j - 8)));
@@ -112,7 +112,7 @@ void set_fetch_tbits() {
   set_bits(LPC, 5, 1);  
 }
 
-void apply_bits() {
+void HOT apply_bits() {
   for (uint8_t i = 0; i < 67; ++i) {
     const char* name = BitFieldNames[i];
     uint8_t loc = conn_loc[i];

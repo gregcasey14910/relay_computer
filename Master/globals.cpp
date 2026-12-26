@@ -196,7 +196,7 @@ uint8_t tbits[68][3] = {
 // =====================================================================================================
 // UTILITY FUNCTIONS
 // =====================================================================================================
-bool is_t(int x) {
+bool HOT is_t(int x) {
   int y = emulate_type;
   if(((y >> (x-1)) & 0x0001) == 1) {
     return(true);
@@ -214,18 +214,18 @@ int sigNameToIndex(const char* name) {
   return -1;
 }
 
-void assignVarValue(uint8_t name, uint16_t value) {
+void HOT assignVarValue(uint8_t name, uint16_t value) {
   if (name < VarName_Count) {
     varValues[name] = value;
   }
 }
 
-bool is_asserted(uint8_t signal_name) {
+bool HOT is_asserted(uint8_t signal_name) {
   if (state < 0 || state >= 24) return false;
   return get_Tbits(signal_name, (uint8_t)state) == 1;
 }
 
-int get_Tbits(uint8_t op_code_index, uint8_t state) {
+int HOT get_Tbits(uint8_t op_code_index, uint8_t state) {
   if (op_code_index >= 68 || state >= 24) return -1;
 
   uint8_t column = state / 8;

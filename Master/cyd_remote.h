@@ -18,6 +18,7 @@ void relay_suspend();                               // TT screen: Wi-Fi takes th
 void relay_resume();                                // back: radio channel again, then look for the card
 void relay_service();                               // call every loop, between states
 bool relay_lamp();                                  // red LED = the switch
+bool boards_rest();                                 // MAX speed and no program asked for the boards: all in the CYD
 bool card_linked();                                 // the card holds its registers now
 const char* relay_text();                           // status: CARD, RELAY, NoBrd, EMUL (no card), ... or NoPwr, RlyEr
 const char* card_text();                            // the same without the relay faults: where the registers are

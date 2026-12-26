@@ -1,0 +1,6 @@
+name: RC Memory
+description: "Relay computer memory (Type 8): 64K less the top page, over the network. Source: Relay_Computer/Memory/rc-memory"
+icon: 🧠
+ports:
+  - 5017
+bricks: []

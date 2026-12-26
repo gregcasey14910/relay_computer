@@ -7,6 +7,15 @@
 
 #include <Arduino.h>
 
+// Code that runs every clock state. On the CYD it lives in the RAM: from the flash its speed depends on where the linker
+// happens to put it (cache), and MAX fell from 1480 to 800 instructions a second after unrelated changes (Dec 26, 2026).
+#ifdef TARGET_CYD
+#define HOT IRAM_ATTR
+#else
+#define HOT
+#endif
+
+
 // =====================================================================================================
 // DEVICE INDICES
 // =====================================================================================================
@@ -18,6 +27,7 @@
 #define IDX_REG_C    5   // Register C (when remote)
 #define IDX_REG_D    6   // Register D (when remote)
 #define IDX_FPGA_AD  7   // MiniZed FPGA A/D register, via the ESP32-C3 bridge (rev 5 board)
+#define IDX_MEMORY   8   // Memory, Type 8: Arduino UNO Q, over Wi-Fi (TCP), not ESP-NOW
 
 #define MAX_DEVICES  12
 
@@ -171,6 +181,12 @@ enum BitField {
 #define RELAYS_DEAD 0     //   no relay holds: no 5 V. The board goes on emulating
 #define RELAYS_GOOD 1     //   in the relays from now on
 #define RELAYS_BAD  2     //   some do not hold (data16 = which bits). The board goes on emulating
+#define MEM_LOAD    205   // to the memory board, around the MEW messages of a program load; data16 = size in bytes, value:
+#define LOAD_BEGIN  1     //   a load starts
+#define LOAD_SUM    2     //   all sent; reply data16 = Fletcher-16 of the first <size> bytes there
+#define LOAD_GOOD   3     //   the sums agree
+#define LOAD_BAD    4     //   they do not
+#define LOAD_WHO    5     //   no load: reply data16 = a number that changes when the board restarts (it is empty then)
 #define REPLY_RELAYS 0x80 // set in dst_idx of a relay register board's replies while it works with its relays
 
 // =====================================================================================================
