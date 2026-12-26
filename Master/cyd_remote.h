@@ -20,6 +20,9 @@ void relay_service();                               // call every loop, between 
 bool relay_lamp();                                  // red LED = the switch
 bool card_linked();                                 // the card holds its registers now
 const char* relay_text();                           // status: CARD, RELAY, NoBrd, RlyEr, EMUL (no card), ...
+uint8_t card_read(uint8_t reg);                     // a program reads or writes CARD_ADDR + reg (definitions.h)
+void card_write(uint8_t reg, uint8_t value);
+void card_release();                                // RESET: at MAX speed the registers are here again
 void remote_service();                              // call every loop: channel beacon, stats
 
 #endif

@@ -20,6 +20,9 @@ lights; its buttons work in both places. Hold RESET for 1 second; hold STEP to g
 `LET PRINT INPUT IF..THEN GOTO GOSUB RETURN FOR..TO..STEP NEXT PAUSE STOP END REM`, colons between
 statements. Variables `A`-`Z`, `A0`-`Z9`; whole numbers -32768 to 32767, which wrap round on
 overflow; `/` truncates. `SW` is the value of the 16 front panel switches. `GOSUB` nests 8 deep.
+`$FF10` is hexadecimal; `PEEK(address)` reads and `POKE address, value` writes one byte. `ASM "lwi m,V_A+1", "ldr a"`
+puts relay computer instructions in the program: all registers are free to use, and variable `A` is at `V_A` (high
+byte) and `V_A+1`.
 A `.asm` file is relay computer assembly, with the instruction names of the CYD's DETAIL screen
 (described at the top of `rcctrl/asm.py`).
 
@@ -30,10 +33,20 @@ slot 1 holds them (each use is a radio exchange), about 70 to 135 a second. You 
 program runs. With RELAY on, the relays hold A and D at every speed: every load takes about 0.3 s.
 `A = B * C` is about 230 instructions, `PRINT 7` about 130, `A = A + 1` 9.
 
+## The exerciser
+
+`programs/exercise.bas` runs for ever: every instruction with its result checked, all 4096 bytes of memory, the card in
+slot 1 over ESP-NOW, pictures on the LEDs of the CONFIG screen, a Sierpinski triangle, and a report of each step.
+It starts with the two HALTs, which need you: type 64, then press GO. Use speed MAX. It never switches the
+relays: the ESP-NOW step uses the card's ESP32, unless RELAY is on. Without a card that step says SKIPPED.
+`tests/make_exercise.py` writes the program; change it there.
+
 ## Changes in the Master firmware
 
 - Memory is 4096 bytes (was 128).
 - A STORE to address FF00 prints a character on the PC. No memory is there.
+- FF10: write 1 = the card in slot 1 holds A and D at MAX speed too, until 0 or RESET; read bit 0 = it holds them now,
+  bit 1 = in its relays. FF11: a write copies the counters to FF12 (requests), FF14 (retried), FF16 (failed), 16 bits each.
 - `pc_link.cpp`: the serial link below. While a PC is connected, the trace lines are off.
 
 ## Serial protocol

@@ -41,6 +41,7 @@ BASIC:  LET  PRINT  INPUT  IF..THEN  GOTO  GOSUB  RETURN  FOR..TO..STEP  NEXT
         PAUSE (press GO)  STOP  END  REM        several statements: a colon
 Numbers are whole, -32768 to 32767. Variables: A to Z, A0 to Z9.
 SW is the value of the 16 front panel switches.
+PEEK(address)   POKE address, value   $FF10 = hexadecimal   ASM "ldi a,5", "str a"
 
 The CYD at the right shows what the real one shows. Its buttons work in both places. Hold RESET for 1 second; hold STEP to go state by state.
 

@@ -11,7 +11,10 @@ run-time routines the program uses, then variables and temporaries.
     GOTO line   GOSUB line (8 deep)   RETURN
     FOR v = expr TO expr [STEP constant] ... NEXT [v]
     PAUSE (GO continues)   STOP   END   REM ...
-Expressions: numbers, variables, SW (the 16 front panel switches), ( ) - + * /.
+    POKE address, value                     one byte
+    ASM "instruction" [, "instruction" ...] relay computer assembly, as in asm.py; every register is
+                                            free to use, variable A is at V_A (high byte) and V_A+1
+Expressions: numbers, $hex, variables, SW (the 16 front panel switches), PEEK(address), ( ) - + * /.
 Numbers are 16 bits, -32768..32767; / truncates toward zero; + - * wrap round.
 
 Use of the machine: a 16-bit result is in D (high) and A (low). B and C feed the
@@ -32,7 +35,7 @@ from .sim import CONSOLE, MEM_SIZE
 
 RELOPS = ("<>", "<=", ">=", "=", "<", ">")
 OPPOSITE = {"=": "<>", "<>": "=", "<": ">=", ">=": "<", ">": "<=", "<=": ">"}
-TOKEN = re.compile(r'\s*(?:(\d+)|("(?:[^"]|"")*")|([A-Za-z][A-Za-z0-9]*)|(<>|<=|>=|\S))')
+TOKEN = re.compile(r'\s*(?:(\d+|\$[0-9A-Fa-f]+)|("(?:[^"]|"")*")|([A-Za-z][A-Za-z0-9]*)|(<>|<=|>=|\S))')
 VAR = re.compile(r"[A-Z][0-9]?")
 
 
@@ -572,8 +575,17 @@ class Parser:
             if int(token) > 32767:
                 raise BasicError(self.line, f"{token} is too large (largest is 32767)")
             return ("num", int(token))
+        if token[0] == "$" and len(token) > 1:
+            if int(token[1:], 16) > 0xFFFF:
+                raise BasicError(self.line, f"{token} is too large (largest is $FFFF)")
+            return ("num", wrap(int(token[1:], 16)))
         if token == "SW":
             return ("sw",)
+        if token == "PEEK":
+            self.expect("(")
+            node = self.expr()
+            self.expect(")")
+            return ("peek", node)
         if VAR.fullmatch(token):
             return ("var", token)
         raise BasicError(self.line, f"unexpected {token}")
@@ -581,6 +593,11 @@ class Parser:
 
 # --- compiler ----------------------------------------------------------------------
 # A place is ("num", n) or ("mem", label): 16 bits, high byte first in memory.
+
+def source_line(assembly: list[str]) -> str:
+    """The last BASIC line quoted in the generated assembly."""
+    return next((x for x in reversed(assembly) if re.match(r"; \d+ ", x)), "").upper()
+
 
 class Compiler:
     def __init__(self) -> None:
@@ -675,6 +692,13 @@ class Compiler:
         if node[0] == "sw":
             self.emit("mov16 xy,sw", "mov d,x", "mov a,y")
             return
+        if node[0] == "peek":
+            keep = self.depth
+            place = self.place(node[1])
+            self.depth = keep
+            self.point(place)
+            self.emit("ldr a", "mov d,d")
+            return
         if node[0] == "neg":
             node = ("-", ("num", 0), node[1])
         op = node[0]
@@ -706,6 +730,14 @@ class Compiler:
                 self.fetch(src)
                 self.store(cell)
             self.call("MULT" if op == "*" else "DIVD")
+
+    def point(self, place) -> None:                 # M = the value of place; A and D stay
+        if place[0] == "num":
+            self.emit(f"lwi m,{place[1] & 0xFFFF}")
+            return
+        self.load("b", place, True)
+        self.load("c", place, False)
+        self.emit("mov m1,b", "mov m2,c")
 
     def add_high(self) -> None:                     # D = B + C + carry
         one, end = self.label(), self.label()
@@ -788,6 +820,29 @@ class Compiler:
         p.expect("=")
         self.gen(p.expr())
         self.store(self.var(name))
+
+    def st_POKE(self, p: Parser) -> None:
+        address = p.expr()
+        p.expect(",")
+        value = p.expr()
+        keep = self.depth
+        address, value = self.place(address), self.place(value)
+        self.depth = keep
+        self.load("a", value, False)
+        self.point(address)
+        self.emit("str a")
+
+    def st_ASM(self, p: Parser) -> None:
+        while True:
+            token = p.next()
+            if token[:1] != '"' or len(token) < 2:
+                raise BasicError(self.line, 'ASM needs "instruction"')
+            code = token[1:-1].replace('""', '"')
+            for name in re.findall(r"\bV_([A-Z][0-9]?)\b", code.upper()):
+                self.var(name)
+            self.emit(code)
+            if not p.accept(","):
+                break
 
     def text(self, token: str) -> None:
         if token[:1] != '"' or len(token) < 2:
@@ -976,6 +1031,10 @@ class Compiler:
         try:
             program = assemble(text)
         except AsmError as exc:
+            before = text.splitlines()[:exc.line_no]
+            line = next((m.group(1) for m in (re.match(r"; (\d+) ", x) for x in reversed(before)) if m), "")
+            if re.search(r'\bASM\s*"', source_line(before)):
+                raise BasicError(line, f"ASM: {exc.message}") from exc
             raise BasicError("", f"compiler error, please report it: {exc}") from exc
         if program.end > MEM_SIZE:
             raise BasicError("", f"the program needs {program.end} bytes; the memory has {MEM_SIZE}")

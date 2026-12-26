@@ -248,7 +248,8 @@ static unsigned long find_t0 = 0;
 static uint8_t clear_seq = 0, clear_bad = 0;
 static unsigned long clear_t0 = 0;
 
-static bool max_here() { return panel_speed() == 4 && !selected; }
+static bool card_wanted = false;     // a program asked for the card at MAX speed too
+static bool max_here() { return panel_speed() == 4 && !selected && !card_wanted; }
 
 bool relay_lamp() { return selected; }
 bool card_linked() { return card == CARD_LINKED; }
@@ -260,6 +261,23 @@ const char* relay_text() {
   if (card == CARD_JOINING && max_here()) return "CYD";
   return card == CARD_FINDING ? "NoBrd" : "...";
 }
+
+// ---------------------------------------------------------------- the card seen from a program (CARD_ADDR)
+static uint16_t counters[3];         // requests, retried, failed: copied by a write to register 1
+
+uint8_t card_read(uint8_t reg) {
+  if (reg == 0) return card == CARD_LINKED ? (use_relays() ? 3 : 1) : 0;
+  if (reg == 1) return 0;
+  uint16_t v = counters[(reg - 2) / 2];
+  return reg & 1 ? v & 0xFF : v >> 8;
+}
+
+void card_write(uint8_t reg, uint8_t value) {
+  if (reg == 0) card_wanted = value & 1;
+  if (reg == 1) { counters[0] = st_rly.ops; counters[1] = st_rly.retried; counters[2] = st_rly.failed; }
+}
+
+void card_release() { card_wanted = false; }
 
 static void send_beacon() {
   P2PMessage m;

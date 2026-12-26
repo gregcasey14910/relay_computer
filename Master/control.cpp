@@ -134,6 +134,9 @@ void MEMORY(int phase) {
     if (is_asserted(MER)) {
       uint16_t addr = varValues[Ad_B];
       varValues[Da_B] = (addr < RC_MEM_SIZE) ? memArray[addr] : 0;   // no memory there: bus stays 0
+#ifdef TARGET_CYD
+      if (addr >= CARD_ADDR && addr < CARD_ADDR + 8 && !decode_quiet) varValues[Da_B] = card_read(addr - CARD_ADDR);
+#endif
     }
     return;
   }
@@ -143,6 +146,8 @@ void MEMORY(int phase) {
       if (varValues[Ad_B] < RC_MEM_SIZE) memArray[varValues[Ad_B]] = varValues[Da_B] & 0xFF;
 #ifdef TARGET_CYD
       else if (varValues[Ad_B] == CONSOLE_ADDR && !decode_quiet) pc_link_console(varValues[Da_B] & 0xFF);
+      else if (varValues[Ad_B] >= CARD_ADDR && varValues[Ad_B] < CARD_ADDR + 2 && !decode_quiet)
+        card_write(varValues[Ad_B] - CARD_ADDR, varValues[Da_B] & 0xFF);
 #endif
     }
   }

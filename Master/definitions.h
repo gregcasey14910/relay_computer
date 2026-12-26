@@ -154,6 +154,12 @@ extern uint16_t varValues[13];
 extern const char* varNames[VarName_Count];
 #define RC_MEM_SIZE 4096
 #define CONSOLE_ADDR 0xFF00   // no memory here: a STORE prints a character on the PC (pc_link.cpp)
+// The card in slot 1, for programs (cyd_remote.cpp):
+//   FF10  write 1: the card holds its registers at MAX speed too, 0: as usual (also after RESET)
+//         read bit 0: the card holds them now, bit 1: in its relays
+//   FF11  write: copy the three counters below, so that they belong together
+//   FF12, FF14, FF16  read: requests, retried, failed (16 bits, high byte first)
+#define CARD_ADDR 0xFF10
 extern uint8_t memArray[RC_MEM_SIZE];
 
 extern RegisterDescriptor reg8bit[4];

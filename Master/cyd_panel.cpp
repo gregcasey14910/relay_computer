@@ -109,6 +109,7 @@ void panel_reset() {
   step_state = step_instr = false;
   dtl_forget();
   Serial.println("[panel] RESET");
+  card_release();
   relay_reload();                            // the card holds its values: clear them too
 }
 

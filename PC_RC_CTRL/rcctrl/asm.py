@@ -34,7 +34,7 @@ JUMPS = {f"b{link}{c}": 0xE0 | bits | (1 if link else 0)
 class AsmError(ValueError):
     def __init__(self, line_no: int, message: str) -> None:
         super().__init__(f"line {line_no}: {message}")
-        self.line_no = line_no
+        self.line_no, self.message = line_no, message
 
 
 @dataclass

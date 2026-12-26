@@ -8,6 +8,7 @@ from __future__ import annotations
 
 MEM_SIZE = 4096          # RC_MEM_SIZE in Master/definitions.h
 CONSOLE = 0xFF00         # CONSOLE_ADDR in Master/definitions.h
+CARD = 0xFF10            # CARD_ADDR: status and counters of the card in slot 1, 8 bytes
 
 
 class Sim:
@@ -17,6 +18,8 @@ class Sim:
         self.switches = 0
         self.out = ""
         self.steps = self.states = 0
+        self.card = False                           # True: pretend a card is in slot 1
+        self.dev = bytearray(8)
         self.reset()
 
     def reset(self) -> None:
@@ -26,7 +29,17 @@ class Sim:
         self.z = self.c = self.s = self.halted = False
 
     def read(self, a: int) -> int:
-        return self.mem[a] if a < MEM_SIZE else 0
+        return self.mem[a] if a < MEM_SIZE else self.dev[a - CARD] if CARD <= a < CARD + 8 else 0
+
+    def write(self, a: int, v: int) -> None:
+        if a < MEM_SIZE:
+            self.mem[a] = v
+        elif a == CONSOLE:
+            self.out += chr(v)
+        elif a == CARD and self.card:
+            self.dev[0] = v & 1                     # linked at once
+        elif a == CARD + 1 and self.card:
+            self.dev[2:4] = (self.steps & 0xFFFF).to_bytes(2, "big")
 
     def get8(self, n: int) -> int:
         if n < 4:
@@ -68,10 +81,7 @@ class Sim:
             self.r[rr] = self.read(self.m)
             states = 12
         elif 0x98 <= op <= 0x9B:
-            if self.m < MEM_SIZE:
-                self.mem[self.m] = self.r[rr]
-            elif self.m == CONSOLE:
-                self.out += chr(self.r[rr])
+            self.write(self.m, self.r[rr])
             states = 12
         elif 0xA0 <= op <= 0xA7:
             v = (self.m, 0 if op == 0xA1 else self.xy, self.j, self.switches)[rr]
