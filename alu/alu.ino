@@ -407,7 +407,7 @@ uint8_t F2MS(uint8_t fcode) {
       break;
     case 7:  // SHL (111)
       m_bit = 0;
-      s_code = 0b1001;  // Arithmetic: B + B (shift left via addition)
+      s_code = 0b1100;  // Arithmetic: A plus A = B + B (plain shift, Cn=1: bit 0 = 0; C is not used)
       break;
     default:
       m_bit = 0;
