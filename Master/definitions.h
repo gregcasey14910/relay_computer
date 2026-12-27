@@ -57,13 +57,17 @@ extern uint16_t remote_type;
 extern uint8_t HALT;
 extern uint16_t front_switches;
 #ifndef RELAY_UNITS
-#define RELAY_UNITS 0x0009   // units on relay board #1, same bits as emulate_type: 0x0009 = A and D, 0x0006 = B and C
+#define RELAY_UNITS 0x0009   // units on relay boards, same bits as emulate_type: 0x0009 = A and D, 0x0006 = B and C, 0x000F = both
 #endif
+// Which registers are in which slot. Change it here (and boards[] in cyd_config.cpp, SLOTS in tools/wifi_load.py).
+#define SLOT_M  1
+#define SLOT_AD 2
+#define SLOT_BC 3
+#define SLOT_XY 4
 #ifndef SLOTS_POPULATED
-#define SLOTS_POPULATED 0x0001   // cards known to be in their slot, bit = board type - 1: slot 1 (A and D)
+#define SLOTS_POPULATED 0x0002   // cards known to be in their slot, bit = slot - 1: slot 2 (A and D)
 #endif
-#define SLOT_CARD(type) ((SLOTS_POPULATED >> ((type) - 1)) & 1)
-#define RELAY_CARD SLOT_CARD((RELAY_UNITS & 0x0009) ? 1 : 2)   // the relay board of RELAY_UNITS is in its slot
+#define SLOT_CARD(slot) ((SLOTS_POPULATED >> ((slot) - 1)) & 1)
 #define FPGA_AD (!is_t(em_AReg) && !(RELAY_UNITS & 0x0009))   // A and D live in the FPGA
 #define ALL_EMULATED ((emulate_type & 0x07FF) == 0x07FF)   // no remote board in use
 
@@ -154,7 +158,7 @@ extern uint16_t varValues[13];
 extern const char* varNames[VarName_Count];
 #define RC_MEM_SIZE 4096
 #define CONSOLE_ADDR 0xFF00   // no memory here: a STORE prints a character on the PC (pc_link.cpp)
-// The card in slot 1, for programs (cyd_remote.cpp):
+// The first relay card (A and D), for programs (cyd_remote.cpp):
 //   FF10  write 1: the card holds its registers at MAX speed too, 0: as usual (also after RESET)
 //         read bit 0: the card holds them now, bit 1: in its relays
 //   FF11  write: copy the three counters below, so that they belong together

@@ -1,8 +1,8 @@
 // cyd_remote.cpp - CYD build: the remote modules, over ESP-NOW
 //
-//   Relay board #1:    registers A and D (slot 1; RELAY_UNITS 0x0009) or B and C (0x0006). LO = R0..R7,
-//                      HI = R8..RF. RELAY switch (button 8): in its relays, or emulated in its ESP32
-//   Relay board #2:    X = R8..RF and Y = R0..R7 (slot 4), the same way, and all 16 bits over the address bus
+//   Relay boards:      two registers each, LO = R0..R7, HI = R8..RF; which boards and slots: cards[], definitions.h.
+//                      RELAY switch (button 8): in their relays, or emulated in their ESP32.
+//                      M and X/Y also move all 16 bits over the address bus
 //   env cyd, A and D:  the MiniZed FPGA, through the ESP32-C3 bridge (IDX_FPGA_AD, COM22)
 //                      A = R[7:0], D = R[15:8].  RLA/RLD load a byte, RSA/RSD read one onto the data bus.
 //   ALU:               the ALU board (ESP32-S3, IDX_ALU, COM24), 74HCT181 emulation
@@ -30,36 +30,11 @@
 #include "cyd_remote.h"
 #include "cyd_panel.h"
 #include "net_link.h"
+#include "cyd_update.h"
 #include "j_link.h"
 
 #define FPGA_MAC        device_MACs[IDX_FPGA_AD]
 #define ALU_MAC         device_MACs[IDX_ALU]
-#if RELAY_UNITS == 0x0009          // slot 1, Type 1: A and D
-#define LO_NAME 'A'
-#define HI_NAME 'D'
-#define LO_VAR  A_Rg
-#define HI_VAR  D_Rg
-#define LOAD_LO RLA
-#define LOAD_HI RLD
-#define SEL_LO  RSA
-#define SEL_HI  RSD
-#define LO_IDX  IDX_REG_A
-#define HI_IDX  IDX_REG_D
-#elif RELAY_UNITS == 0x0006
-#define LO_NAME 'B'
-#define HI_NAME 'C'
-#define LO_VAR  B_Rg
-#define HI_VAR  C_Rg
-#define LOAD_LO RLB
-#define LOAD_HI RLC
-#define SEL_LO  RSB
-#define SEL_HI  RSC
-#define LO_IDX  IDX_REG_B
-#define HI_IDX  IDX_REG_C
-#else
-#error "RELAY_UNITS: 0x0009 (A and D) or 0x0006 (B and C)"
-#endif
-#define RELAY_MAC       device_MACs[LO_IDX]      // relay board #1: LO = R0..R7, HI = R8..RF
 #define TRIES           10
 #define TIMEOUT_MS      300
 #define RELAY_TIMEOUT_MS 1500                    // a relay load = write + read back, about 600 ms
@@ -117,7 +92,7 @@ static bool tx(const uint8_t* mac, uint8_t dst, uint8_t seq, uint8_t signal, uin
   unsigned long t0 = millis();
   while (!response_received && millis() - t0 < timeout_ms) {
     panel_wait();
-    if (dst == LO_IDX || dst == HI_IDX || dst == IDX_REG_XY) {        // RELAY pressed: do not wait for the relays any longer
+    if (dst != IDX_ALU && dst != IDX_FPGA_AD) {        // RELAY pressed: do not wait for the relays any longer
       if (panel_take_relay_press()) { relay_dropped = true; return false; }
     }
     delay(1);
@@ -166,7 +141,6 @@ static bool request(const char* who, Stats& st, const uint8_t* mac, uint8_t dst,
 bool fpga_link() {
   add_peer(FPGA_MAC);
   add_peer(ALU_MAC);
-  add_peer(RELAY_MAC);
   fpga_ok = false;
   for (int round = 0; round < 3; round++) {
     for (uint8_t ch = 1; ch <= 13; ch++) {
@@ -208,9 +182,9 @@ bool fpga_request(uint8_t signal, uint8_t value) {
   return ok;
 }
 
-// ---------------------------------------------------------------- relay boards, slot 1 and slot 4
+// ---------------------------------------------------------------- relay boards; which slot: definitions.h
 // reply value = the byte read back from the relays, data16 = the board's R (HI<<8 | LO)
-// X/Y: also all 16 bits over the address bus (LXY, SXY); then data16 = what was read, value = 1 if the board agrees
+// X/Y and M: also all 16 bits over the address bus (LXY, SXY, SEM); then data16 = what was read, value = 1 if the board agrees
 //
 // A card known to be in its slot (SLOTS_POPULATED) is always used for its registers, whatever RELAY (button 8) says:
 //   RELAY on:   the card keeps them in its relays (300 ms a cycle, every load read back)
@@ -229,14 +203,17 @@ bool fpga_request(uint8_t signal, uint8_t value) {
 
 enum CardStep { CARD_FINDING, CARD_CLEARING, CARD_JOINING, CARD_LINKED };
 
+#define NONE 0xFF
+
 struct Card {
   uint8_t slot;
   const char* who;                   // on the serial monitor
   uint16_t units;                    // its bits in emulate_type
-  char lo_name, hi_name;
+  const char *lo_name, *hi_name;
   uint8_t lo_idx, hi_idx;
   uint8_t load_lo, load_hi, sel_lo, sel_hi;
-  int8_t lo_var, hi_var;             // where the CYD keeps them; -1: both in XY_R
+  int8_t lo_var, hi_var;             // where the CYD keeps them; hi_var -1: both in lo_var, 16 bits
+  uint8_t load_16, sel_16;           // over the address bus; NONE: it has none
   Stats st;
   CardStep step;
   unsigned long find_t0, last_ping, clear_t0, last_clear;
@@ -251,8 +228,10 @@ struct Card {
 };
 
 static Card cards[] = {
-  {(RELAY_UNITS & 0x0009) ? 1 : 2, "card 1", RELAY_UNITS, LO_NAME, HI_NAME, LO_IDX, HI_IDX, LOAD_LO, LOAD_HI, SEL_LO, SEL_HI, LO_VAR, HI_VAR},
-  {4, "card 4", 1 << (em_XYReg - 1), 'Y', 'X', IDX_REG_XY, IDX_REG_XY, LDY, LDX, SEY, SEX, -1, -1},
+  {SLOT_AD, "A/D card", 0x0009, "A", "D", IDX_REG_A, IDX_REG_D, RLA, RLD, RSA, RSD, A_Rg, D_Rg, NONE, NONE},
+  {SLOT_BC, "B/C card", 0x0006, "B", "C", IDX_REG_B, IDX_REG_C, RLB, RLC, RSB, RSC, B_Rg, C_Rg, NONE, NONE},
+  {SLOT_M, "M card", 1 << (em_MReg - 1), "M2", "M1", IDX_REG_M, IDX_REG_M, LM2, LM1, SM2, SM1, M_Rg, -1, NONE, SEM},
+  {SLOT_XY, "X/Y card", 1 << (em_XYReg - 1), "Y", "X", IDX_REG_XY, IDX_REG_XY, LDY, LDX, SEY, SEX, XY_R, -1, LXY, SXY},
 };
 #define EACH_CARD(c) for (Card& c : cards) if (SLOT_CARD(c.slot))
 
@@ -266,7 +245,7 @@ static bool use_relays(const Card& c) { return selected && !c.relays_off; }
 static bool max_here() { return panel_speed() == 4 && !selected && !card_wanted; }
 
 static uint16_t held(const Card& c) { // what the card must hold: HI<<8 | LO
-  return c.lo_var < 0 ? varValues[XY_R] : (varValues[c.hi_var] & 0xFF) << 8 | (varValues[c.lo_var] & 0xFF);
+  return c.hi_var < 0 ? varValues[c.lo_var] : (varValues[c.hi_var] & 0xFF) << 8 | (varValues[c.lo_var] & 0xFF);
 }
 
 static bool relay_ok(uint8_t signal, uint8_t value) {
@@ -275,7 +254,7 @@ static bool relay_ok(uint8_t signal, uint8_t value) {
   bool in_relays = r.dst_idx & REPLY_RELAYS;
   if (signal == RELAY_ON) return in_relays == (r.value == RELAYS_GOOD);     // any result of the test is an answer
   if (in_relays != use_relays(*asked)) return false;                       // the card is in the other mode
-  if (signal == LXY || signal == SXY) return r.value == 1 && r.data16 == held(*asked);
+  if (signal == asked->load_16 || signal == asked->sel_16) return r.value == 1 && r.data16 == held(*asked);
   uint8_t lo = r.data16 & 0xFF, hi = r.data16 >> 8;
   if (signal == asked->load_lo || signal == asked->sel_lo) return r.value == value && lo == value;
   if (signal == asked->load_hi || signal == asked->sel_hi) return r.value == value && hi == value;
@@ -291,13 +270,18 @@ static bool relay_request(Card& c, uint8_t signal, uint8_t value) {
   bad_tries = relays ? RELAY_BAD_TRIES : 4;
   halt_on_fail = false;                            // card_fail() finds another place for the registers
   asked = &c;
-  out16 = signal == LXY ? held(c) : 0;
+  out16 = signal == c.load_16 ? held(c) : 0;
   bool ok = request(c.who, c.st, device_MACs[c.lo_idx], dst, signal, value, relay_ok,
                     signal == RELAY_ON ? TEST_TIMEOUT_MS : relays ? RELAY_TIMEOUT_MS : 100);
   out16 = 0;
   tries = bad_tries = TRIES;
   halt_on_fail = true;
   return ok;
+}
+
+static Card& first_card() {          // the one the status line and the programs are told about
+  EACH_CARD(c) return c;
+  return cards[0];
 }
 
 static Card* card_in(int slot) {
@@ -330,8 +314,8 @@ const char* relay_message() {        // no commas: it is a field of the snapshot
   return "";
 }
 
-const char* card_text() {            // slot 1
-  Card& c = cards[0];
+const char* card_text() {            // the first card there is, in the order of cards[]
+  Card& c = first_card();
   if (!SLOT_CARD(c.slot)) return selected ? "NoBrd" : "EMUL";
   if (c.step == CARD_LINKED) return use_relays(c) ? "RELAY" : "CARD";
   if (c.step == CARD_JOINING && max_here()) return "CYD";
@@ -360,9 +344,9 @@ bool slot_good(int slot) {
 // ---------------------------------------------------------------- the cards seen from a program (CARD_ADDR)
 static uint16_t counters[3];         // requests, retried, failed of all cards: copied by a write to register 1
 
-uint8_t card_read(uint8_t reg) {     // register 0: slot 1, and a relay fault of any card
+uint8_t card_read(uint8_t reg) {     // register 0: the first card, and a relay fault of any card
   RelayFault f = relay_fault();
-  if (reg == 0) return (cards[0].step == CARD_LINKED ? (use_relays(cards[0]) ? 3 : 1) : 0) | (fault_seen ? 0 : f == RELAY_NO_POWER ? 4 : 8);
+  if (reg == 0) return (first_card().step == CARD_LINKED ? (use_relays(first_card()) ? 3 : 1) : 0) | (fault_seen ? 0 : f == RELAY_NO_POWER ? 4 : 8);
   if (reg == 1) return 0;
   uint16_t v = counters[(reg - 2) / 2];
   return reg & 1 ? v & 0xFF : v >> 8;
@@ -503,17 +487,19 @@ static void card_fail(Card& c) {
         if (relay_was_dropped()) return;
     }
   }
-  Serial.printf("[relay] %s lost: %c and %c emulated in the CYD, looking for it\n", c.who, c.lo_name, c.hi_name);
+  Serial.printf("[relay] %s lost: %s and %s emulated in the CYD, looking for it\n", c.who, c.lo_name, c.hi_name);
   start_find(c);
 }
 
 // Load its registers into the card, checked by request().
 static bool relay_write_all(Card& c) {
-  if (c.lo_var < 0) return relay_request(c, LXY, 0);
-  uint16_t lo = varValues[c.lo_var], hi = varValues[c.hi_var], bus = varValues[Da_B];
-  bool ok = relay_request(c, c.load_lo, lo & 0xFF) && relay_request(c, c.load_hi, hi & 0xFF);
-  varValues[c.lo_var] = lo;
-  varValues[c.hi_var] = hi;
+  if (c.load_16 != NONE) return relay_request(c, c.load_16, 0);
+  uint16_t all = held(c), bus = varValues[Da_B];
+  bool ok = relay_request(c, c.load_lo, all & 0xFF) && relay_request(c, c.load_hi, all >> 8);
+  if (c.hi_var >= 0) {
+    varValues[c.lo_var] = all & 0xFF;
+    varValues[c.hi_var] = all >> 8;
+  }
   varValues[Da_B] = bus;
   return ok;
 }
@@ -547,7 +533,7 @@ static void find_card(Card& c) {
   bool slow = millis() - c.find_t0 > CARD_FIND_MS;
   if (slow != c.said) {
     c.said = slow;
-    if (slow) Serial.printf("[relay] %s does not answer: %c and %c emulated in the CYD\n", c.who, c.lo_name, c.hi_name);
+    if (slow) Serial.printf("[relay] %s does not answer: %s and %s emulated in the CYD\n", c.who, c.lo_name, c.hi_name);
   }
   if (millis() - last_beacon >= (slow ? 500 : 100)) { last_beacon = millis(); send_beacon(); }
   if (millis() - c.last_ping < (slow ? max_here() ? 8000 : 2000 : 100)) return;    // a PING without answer takes 40 ms
@@ -606,13 +592,13 @@ static void service_card(Card& c) {
   if (relay_write_all(c)) {
     emulate_type &= ~c.units;
     c.step = CARD_LINKED;
-    Serial.printf("[relay] %s holds %c=%02X %c=%02X, relays %s\n", c.who, c.lo_name, held(c) & 0xFF,
+    Serial.printf("[relay] %s holds %s=%02X %s=%02X, relays %s\n", c.who, c.lo_name, held(c) & 0xFF,
                   c.hi_name, held(c) >> 8, use_relays(c) ? "ON" : "off (its ESP32 emulates)");
   } else if (!relay_was_dropped()) card_fail(c);
 }
 
 void relay_service() {
-  if (!SLOT_CARD(cards[0].slot) && !SLOT_CARD(4)) return;
+  if (!SLOT_CARD(first_card().slot)) return;
   if (!espnowReady()) {
     static bool tried = false;
     if (tried) return;
@@ -633,31 +619,49 @@ void relay_service() {
     EACH_CARD(c) start_find(c);
   }
   net_service();
+  update_service();
 #endif
   EACH_CARD(c) service_card(c);
 }
 
 bool reg_request(uint8_t signal, uint8_t value) {
-  switch (signal) {
-    case LOAD_LO: case LOAD_HI: case SEL_LO: case SEL_HI:
-    {
-      bool ok = relay_request(cards[0], signal, value);
-      if (!ok && !relay_was_dropped()) card_fail(cards[0]);
-      return ok;                       // false: the registers are emulated here again, nothing is lost
-    }
-#if RELAY_UNITS != 0x0009
-    case RLA: case RSA: case RLD: case RSD:
-      return fpga_request(signal, value);
-#endif
+  EACH_CARD(c) {
+    if (!(c.units & RELAY_UNITS) || (signal != c.load_lo && signal != c.load_hi && signal != c.sel_lo && signal != c.sel_hi)) continue;
+    bool ok = relay_request(c, signal, value);
+    if (!ok && !relay_was_dropped()) card_fail(c);
+    return ok;                         // false: the registers are emulated here again, nothing is lost
   }
+#if !(RELAY_UNITS & 0x0009)
+  if (signal == RLA || signal == RSA || signal == RLD || signal == RSD) return fpga_request(signal, value);
+#endif
   return false;
 }
 
-// One use of X, Y or XY on the card in slot 4. XY_R already is what they must hold, and the reply must agree with it.
-void xy_request(uint8_t signal) {
-  Card& c = cards[1];
-  uint8_t value = signal == LDX ? held(c) >> 8 : held(c) & 0xFF;
+// One use of M or XY on its card (slot = SLOT_M or SLOT_XY). M_Rg or XY_R already is what it must hold; the reply must agree.
+void slot_request(int slot, uint8_t signal) {
+  Card& c = *card_in(slot);
+  uint8_t value = signal == c.load_hi ? held(c) >> 8 : held(c) & 0xFF;
   if (!relay_request(c, signal, value) && !relay_was_dropped()) card_fail(c);
+}
+
+// go: the card lets go of its registers and joins the Wi-Fi for a new program. The registers come here first, so that no
+// request is lost; find_card() takes the card back after its restart.
+bool card_update(int slot, bool go, char* text, int size) {
+  Card* c = card_in(slot);
+  if (!c) { snprintf(text, size, "no relay board in slot %d", slot); return false; }
+  const uint8_t* mac = device_MACs[c->lo_idx];
+  add_peer(mac);
+  if (go) start_find(*c);
+  uint8_t seq = next_seq_num++;
+  bool heard = false;
+  for (int i = 0; i < 8 && !heard; i++)
+    heard = tx(mac, c->lo_idx, seq, CARD_UPDATE, go, 150) && pending_response.signal == CARD_UPDATE;
+  relay_was_dropped();
+  if (!heard) { snprintf(text, size, "slot %d does not answer; its program may be too old for Wi-Fi updates", slot); return false; }
+  if (!pending_response.value) { snprintf(text, size, "slot %d: its program was built without Wi-Fi updates", slot); return false; }
+  snprintf(text, size, "rc-%02x%02x%02x %04x %s", mac[3], mac[4], mac[5], pending_response.data16, slot_text(slot));
+  if (go) Serial.printf("[relay] %s goes away for a new program\n", c->who);
+  return true;
 }
 
 // ---------------------------------------------------------------- ALU board

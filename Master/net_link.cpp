@@ -31,6 +31,7 @@
 #include "j_link.h"
 #include "cyd_remote.h"
 #include "cyd_panel.h"
+#include "cyd_update.h"
 #include "secrets.h"
 
 #ifndef NET_MEMORY
@@ -315,6 +316,7 @@ static void net_task(void*) {
       continue;
     }
     if (!was) { was = true; WiFi.setSleep(false); esp_wifi_set_ps(WIFI_PS_NONE); channel = WiFi.channel(); }
+    if (!box.what) update_poll();
     if (!linked) {
       if (!named) named = MDNS.begin("etc9000");
       if (mem_ip == IPAddress()) mem_ip = MDNS.queryHost(NET_MEMORY, 2000);
@@ -377,7 +379,7 @@ static void net_task(void*) {
 void net_begin() {
   static bool started = false;
   if (!image) image = (uint8_t*)calloc(RC_MEM_SIZE, 1);
-  if (!started) started = xTaskCreatePinnedToCore(net_task, "net", 6144, NULL, 1, &task, 0) == pdPASS;
+  if (!started) started = xTaskCreatePinnedToCore(net_task, "net", 8192, NULL, 1, &task, 0) == pdPASS;
 }
 
 void net_command(const char* args) {

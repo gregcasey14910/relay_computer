@@ -27,6 +27,7 @@
 #define IDX_REG_C    5   // Register C (when remote)
 #define IDX_REG_D    6   // Register D (when remote)
 #define IDX_FPGA_AD  7   // MiniZed FPGA A/D register, via the ESP32-C3 bridge (rev 5 board)
+#define IDX_REG_M    10  // Relay board #1 as M, slot 3: M1 = high byte, M2 = low byte
 #define IDX_REG_XY   9   // Relay board #2, slot 4: X = high byte, Y = low byte
 #define IDX_MEMORY   8   // Memory, Type 8: Arduino UNO Q, over Wi-Fi (TCP), not ESP-NOW
 
@@ -188,6 +189,8 @@ enum BitField {
 #define LOAD_GOOD   3     //   the sums agree
 #define LOAD_BAD    4     //   they do not
 #define LOAD_WHO    5     //   no load: reply data16 = a number that changes when the board restarts (it is empty then)
+#define CARD_UPDATE 206   // to a relay register board, only from the CYD: value 1 = let go of the registers, join the Wi-Fi and wait for a
+                          //   new program (wifi_update.h); 0 = only answer. Reply value = 1, data16 = first 2 bytes of its program id
 #define REPLY_RELAYS 0x80 // set in dst_idx of a relay register board's replies while it works with its relays
 
 // =====================================================================================================
@@ -321,6 +324,7 @@ inline const char* getSignalName(uint8_t signal) {
     case CHAN_BEACON: return "CHAN_BEACON";
     case RELAY_CLEAR: return "RELAY_CLEAR";
     case RELAY_ON:  return "RELAY_ON";
+    case CARD_UPDATE: return "CARD_UPDATE";
     default:        return "UNKNOWN";
   }
 }

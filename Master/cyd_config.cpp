@@ -1,6 +1,6 @@
 // cyd_config.cpp - CONFIG screen (button 1)
 //
-// The machine as it stands, left to right in PHYSICAL order (see place[]); the number is the board type. A bracket is 1.5 x 7 in, the CYD panel
+// The machine as it stands, left to right in PHYSICAL order (see place[]); the number is the slot. A bracket is 1.5 x 7 in, the CYD panel
 // (board 6) is 3 x 7 in: 8 x 1.5 + 3 = 15 in = 240 pixels, so 16 pixels = 1 inch, both ways.
 // Header band solid = a card is in the slot (SLOTS_POPULATED), outlined = empty, emulated here. The dots are the live bits,
 // MSB at the top. Colors = the board type colors of the SOT deck.
@@ -31,9 +31,9 @@
 struct Board { const char* label; const char* name;   // label: two letters = one per column, else centered
                const char* plan; uint16_t color; uint8_t em; };
 static const Board boards[9] = {
+  {"M",   "M",         "Transistor/LS", C_TRANS, em_MReg},          // slot 1, see SLOT_M ... in definitions.h
   {"A D", "A, D",      "Relay",         C_RELAY, em_AReg},
   {"B C", "B, C",      "Transistor",    C_TRANS, em_BReg},
-  {"M",   "M",         "Transistor/LS", C_TRANS, em_MReg},
   {"X Y", "X, Y",      "Relay",         C_RELAY, em_XYReg},
   {"J",   "J",         "FPGA",          C_FPGA,  em_JReg},
   {"",    "PC, INST",  "CYD",           C_CYD,   em_CPCIR},
@@ -52,7 +52,7 @@ static uint16_t shown_pc, shown_inst;
 static uint16_t shown_real;
 static uint8_t shown_leds;
 static const char* shown_card;
-static const char* shown_xy;
+static const char* shown_slot[5];              // [1..4], the register boards
 static const char* shown_mem;
 static const char* shown_j;
 static char shown_status[42];
@@ -69,10 +69,10 @@ void cfg_toggle() {
   Serial.println(active ? "[cfg] CONFIG on the screen" : "[cfg] CONFIG closed");
 }
 
-// Physical order, left to right, by board type. Change it here when boards move.
+// Physical order, left to right, by slot. Change it here when boards move.
 static const uint8_t place[9] = {1, 2, 3, 4, 5, 7, 8, 9, 6};
 
-static int board_x(int i) {                     // i = board type - 1
+static int board_x(int i) {                     // i = slot - 1
   int x = 0;
   for (int p = 0; p < 9 && place[p] != i + 1; p++) x += place[p] == CPU + 1 ? 2 * BW : BW;
   return x;
@@ -84,9 +84,9 @@ static bool is_real(int i) {
 
 static uint16_t board_bits(int i) {
   switch (i) {
-    case 0: return (varValues[A_Rg] << 8) | (varValues[D_Rg] & 0xFF);
-    case 1: return (varValues[B_Rg] << 8) | (varValues[C_Rg] & 0xFF);
-    case 2: return varValues[M_Rg];
+    case SLOT_M - 1:  return varValues[M_Rg];
+    case SLOT_AD - 1: return (varValues[A_Rg] << 8) | (varValues[D_Rg] & 0xFF);
+    case SLOT_BC - 1: return (varValues[B_Rg] << 8) | (varValues[C_Rg] & 0xFF);
     case 3: return varValues[XY_R];
     case 4: return varValues[J_Rg];
     case 6: return varValues[INCR];
@@ -249,6 +249,8 @@ void cfg_tick() {
   uint8_t leds = panel_leds();
   char status[42];
   panel_status_text(status, sizeof(status));
+  bool slots_changed = false;
+  for (int s = 1; s <= 4; s++) slots_changed |= slot_text(s) != shown_slot[s];
   if (repaint) {
     cfg_paint(display);
     for (int i = 0; i < 9; i++) shown_bits[i] = board_bits(i);
@@ -260,7 +262,7 @@ void cfg_tick() {
         draw_bits(display, i, shown_bits[i], 0xFFFF);
       }
       draw_list(display);
-    } else if (relay_text() != shown_card || slot_text(4) != shown_xy || net_mem_text() != shown_mem || j_text() != shown_j) draw_list(display);
+    } else if (relay_text() != shown_card || slots_changed || net_mem_text() != shown_mem || j_text() != shown_j) draw_list(display);
     for (int i = 0; i < 9; i++) {
       uint16_t v = board_bits(i);
       if (i != CPU && v != shown_bits[i]) draw_bits(display, i, v, v ^ shown_bits[i]);
@@ -273,7 +275,7 @@ void cfg_tick() {
   shown_real = real;
   shown_leds = leds;
   shown_card = relay_text();
-  shown_xy = slot_text(4);
+  for (int s = 1; s <= 4; s++) shown_slot[s] = slot_text(s);
   shown_mem = net_mem_text();
   shown_j = j_text();
   shown_pc = varValues[PC_R];

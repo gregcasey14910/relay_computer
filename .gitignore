@@ -21,5 +21,8 @@ build/
 .claude/
 __pycache__/
 
+# Key for loading programs over Wi-Fi (common/wifi_update.h)
+common/update_key.h
+
 # TT screen location (Master/cyd_timetemp.cpp)
 Master/tt_config.h

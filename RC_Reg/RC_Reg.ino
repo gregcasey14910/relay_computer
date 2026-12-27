@@ -2,9 +2,9 @@
 //
 //   LO = R0..R7 (low byte),  HI = R8..RF (high byte).  Driven over ESP-NOW by the Master (CYD build).
 //   Which two is a build flag (one env each in platformio.ini):
-//     env rc_reg_ad  -DREG_PAIR_AD   LO = A, HI = D   (Type 1, slot 1)
+//     env rc_reg_ad  -DREG_PAIR_AD   LO = A, HI = D   (slot 2)
 //     env rc_reg_bc  -DREG_PAIR_BC   LO = B, HI = C
-//     env rc_reg_xy  -DREG_PAIR_XY   LO = Y, HI = X   (Type 4, slot 4)
+//     env rc_reg_xy  -DREG_PAIR_XY   LO = Y, HI = X   (slot 4)
 //
 //   load LO value -> D bus -> R0..R7 (HOLDL release, D_2_RL), then READ BACK R0..R7 over the D bus
 //   load HI value -> D bus -> R8..RF (HOLDH release, D_2_RH), then READ BACK R8..RF
@@ -53,6 +53,7 @@ void onDataRecv(const uint8_t *mac_addr, const uint8_t *data, int len);
 #endif
 
 #include "reg_pair.h"
+#include "card_update.h"
 #define MY_DEVICE_IDX LO_IDX
 
 #define SCREEN_WIDTH  128
@@ -149,6 +150,8 @@ uint8_t home_channel = 1;                  // where the Master was last heard (i
 volatile unsigned long last_beacon = 0;
 volatile bool locked = false;
 volatile uint32_t dropped = 0, resent = 0;
+volatile bool update_wanted = false;       // the CYD sent CARD_UPDATE
+volatile bool heard_master = false;        // a request from the CYD came in
 
 uint32_t ops = 0, readMismatch = 0;
 
@@ -181,9 +184,12 @@ void onDataRecv(const uint8_t *mac, const uint8_t *data, int len) {
   if (m.dst_idx != LO_IDX && m.dst_idx != HI_IDX && m.dst_idx != 0xFF) return;
   if (m.signal != LOAD_LO && m.signal != LOAD_HI && m.signal != SEL_LO && m.signal != SEL_HI && m.signal != RELAY_CLEAR && m.signal != RELAY_ON &&
 #ifdef LOAD_16
-      m.signal != LOAD_16 && m.signal != SEL_16 &&
+      m.signal != LOAD_16 &&
 #endif
-      m.signal != PING) return;
+#ifdef SEL_16
+      m.signal != SEL_16 &&
+#endif
+      m.signal != CARD_UPDATE && m.signal != PING) return;
 
   addPeer(mac);
   if (m.signal == PING) {                  // answered at once: value = radio channel
@@ -193,6 +199,17 @@ void onDataRecv(const uint8_t *mac, const uint8_t *data, int len) {
     esp_now_send(mac, (uint8_t*)&a, sizeof(a));
     return;
   }
+  if (m.signal == CARD_UPDATE) {           // answered at once; loop() then goes into the update mode
+    if (memcmp(mac, device_MACs[IDX_CYD_MON], 6) != 0) return;
+    P2PMessage a = {};
+    a.msg_type = MSG_RESPONSE; a.seq_num = m.seq_num; a.signal = CARD_UPDATE; a.value = card_update_possible();
+    a.data16 = card_update_id(); a.src_idx = MY_DEVICE_IDX; a.dst_idx = m.src_idx | (relays_on ? REPLY_RELAYS : 0);
+    esp_now_send(mac, (uint8_t*)&a, sizeof(a));
+    if (m.value == 1 && card_update_possible()) update_wanted = true;
+    if (m.value == 0) heard_master = true;                          // the CYD reaches us: the next update would work
+    return;
+  }
+  heard_master = true;
   // repeat of the finished request: send its reply again
   if (last.valid && last.reply.seq_num == m.seq_num && last.reply.signal == m.signal &&
       memcmp(last.mac, mac, 6) == 0) {
@@ -225,12 +242,20 @@ void showRegs(const char *what) {
   display.clearDisplay();
   display.setTextSize(2);
   display.setCursor(0, 0);
-  display.printf("%c %02X", LO_NAME, model & 0xFF);
+#ifdef HI_LEFT
+  uint8_t left = model >> 8, right = model & 0xFF;
+  display.printf("%s %02X", HI_NAME, left);
   display.setCursor(68, 0);
-  display.printf("%c %02X", HI_NAME, model >> 8);
+  display.printf("%s %02X", LO_NAME, right);
+#else
+  uint8_t left = model & 0xFF, right = model >> 8;
+  display.printf("%s %02X", LO_NAME, left);
+  display.setCursor(68, 0);
+  display.printf("%s %02X", HI_NAME, right);
+#endif
   for (int b = 0; b < 16; b++) {           // the bits, most significant left, under their register
     int x = (b < 8 ? 0 : 68) + (b % 8) * 7;
-    if ((b < 8 ? model & 0xFF : model >> 8) & (0x80 >> (b % 8))) display.fillRect(x, 19, 6, 8, SSD1306_WHITE);
+    if ((b < 8 ? left : right) & (0x80 >> (b % 8))) display.fillRect(x, 19, 6, 8, SSD1306_WHITE);
     else display.drawRect(x, 19, 6, 8, SSD1306_WHITE);
   }
   display.setTextSize(1);
@@ -250,7 +275,7 @@ void setup() {
   Serial.setTxBufferSize(1024);
   Serial.begin(115200);
   delay(2000);
-  say("\n=== RC_Reg: relay board = registers %c (R0..R7) and %c (R8..RF) ===\n", LO_NAME, HI_NAME);
+  say("\n=== RC_Reg: relay board = registers %s (R0..R7) and %s (R8..RF) ===\n", LO_NAME, HI_NAME);
 
   Wire.begin(0, 1);
   U2.begin_I2C(0x20);
@@ -351,6 +376,8 @@ void serveRequest() {
       if (relays_on) runCycle('A', m.data16, REL_ALL);
       model = m.data16;
       // fall through: read back
+#endif
+#ifdef SEL_16
     case SEL_16:
       wide = true;
       got16 = relays_on ? runCycle('A', 0, 0) : model;
@@ -389,7 +416,7 @@ void serveRequest() {
 
   bool load = m.signal == LOAD_LO || m.signal == LOAD_HI;
   uint8_t want = m.signal == RELAY_CLEAR ? 0 : m.signal == RELAY_ON ? 1 : load ? m.value : (m.signal == SEL_LO ? (model & 0xFF) : (model >> 8));
-  if (relays_on || m.signal == RELAY_CLEAR) say("#%u %s %s%02X -> relays %02X  %s  (%c %02X %c %02X)  %lu ms\n", m.seq_num, name,
+  if (relays_on || m.signal == RELAY_CLEAR) say("#%u %s %s%02X -> relays %02X  %s  (%s %02X %s %02X)  %lu ms\n", m.seq_num, name,
                 load ? "load " : m.signal >= RELAY_CLEAR ? "" : "read ", load ? m.value : want, got,
                 got == want ? "OK" : "MISMATCH", LO_NAME, model & 0xFF, HI_NAME, model >> 8, millis() - t0);
   char what[24];
@@ -399,7 +426,26 @@ void serveRequest() {
   else { strcpy(activity, what); show_dirty = true; }   // fast: loop() draws it 10 times a second
 }
 
+void showUpdate(const char *a, const char *b) {
+  say("[update] %s: %s\n", a, b);
+  if (!oled_ok) return;
+  display.clearDisplay();
+  display.setTextSize(1);
+  display.setCursor(0, 8);
+  display.print(a);
+  display.setCursor(0, 32);
+  display.print(b);
+  display.display();
+}
+
 void loop() {
+  if (update_wanted) {
+    if (relays_on) clearRelays();          // no coil power while loading
+    relays_on = false;
+    delay(300);                            // repeats of the message are still answered
+    card_update_run(showUpdate);           // ends with a restart
+  }
+  if (heard_master && millis() > 10000) card_update_good();
   static unsigned long last_hop = 0;
   if (wanted_channel) {
     uint8_t ch = wanted_channel;
@@ -440,10 +486,10 @@ void loop() {
   static unsigned long last_stat = 0;
   if (millis() - last_stat > 10000) {
     last_stat = millis();
-    say("[%c%c] ch %u %s, %lu ops, %lu read mismatches, %lu repeats re-answered, %lu dropped while busy, relays %s, display %s (%lu ms)\n",
+    say("[%s%s] ch %u %s, %lu ops, %lu read mismatches, %lu repeats re-answered, %lu dropped while busy, relays %s, display %s (%lu ms), program %04x in %s\n",
                   LO_NAME, HI_NAME, radio_channel, locked ? "locked" : "scanning", (unsigned long)ops,
                   (unsigned long)readMismatch, (unsigned long)resent, (unsigned long)dropped, relays_on ? "ON" : "off",
-                  oled_ok ? "OK" : "NO ANSWER", (unsigned long)show_ms);
+                  oled_ok ? "OK" : "NO ANSWER", (unsigned long)show_ms, card_update_id(), card_update_area());
   }
   delay(1);
 }
