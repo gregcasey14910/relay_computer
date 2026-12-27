@@ -56,10 +56,7 @@ static void draw_relay_fault() {
   drawn = f;
 }
 
-void show_screen() {
-  if (cfg_active()) { cfg_tick(); return; }     // CONFIG is on top, the computer runs on behind it
-  if (dtl_active()) { dtl_tick(); return; }
-  if (shown_valid && panel_fast() && millis() - last_draw < 100) return;
+static void draw_screen() {
   last_draw = millis();
 
   if (!shown_valid) {
@@ -97,7 +94,14 @@ void show_screen() {
   drawStateDot(state);
 }
 
-void show_leds(uint8_t state) {
+void HOT show_screen() {
+  if (cfg_active()) { cfg_tick(); return; }     // CONFIG is on top, the computer runs on behind it
+  if (dtl_active()) { dtl_tick(); return; }
+  if (shown_valid && panel_fast() && millis() - last_draw < 100) return;
+  draw_screen();
+}
+
+void HOT show_leds(uint8_t state) {
   // no MCP23017 LED driver on the CYD
 }
 #else

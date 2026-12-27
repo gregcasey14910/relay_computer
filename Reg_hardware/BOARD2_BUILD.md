@@ -209,3 +209,9 @@ Decided 2026-12-09: board #2 runs on split power, the same as board #1.
 | | | K22 | | MK5 | | MK14 | |
 | | | K23 | | MK6 | | MK15 | |
 | | | | | MK7 | | MK16 | |
+
+## 2026-12-26: X and Y, slot 4
+
+- rc_simple T test, relays on 5 V: 50/50, all 16 bits, all 9 write/read paths.
+- Machine firmware: `RC_Reg` env `rc_reg_xy` (Y = R0..R7, X = R8..RF, 16-bit moves over the A bus). In the machine with the
+  relays off: steps 1 to 5 of the exerciser passed, 0 messages lost. Not yet run in the machine with the relays on.

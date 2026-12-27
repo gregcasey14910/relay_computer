@@ -84,12 +84,12 @@ static void show_mode_rgb() {
   else         rgb(true, false, false);
 }
 
-uint8_t panel_leds() {
+uint8_t HOT panel_leds() {
   bool rc = !tt_active();
   return (cfg_active() ? 0x80 : 0) | (rc && running ? 0x10 : 0) | (step_mode ? 0x08 : 0) | (dtl_active() ? 0x40 : 0) | (rc ? 0x02 : 0) | (relay_lamp() ? 0x01 : 0);
 }
 
-static void update_leds() {
+static void HOT update_leds() {
   uint8_t v = panel_leds();
   if (v != last_leds) {
     last_leds = v;
@@ -302,14 +302,14 @@ void panel_init() {
   show_mode_rgb();
 }
 
-int panel_speed() { return speed; }
+int HOT panel_speed() { return speed; }
 void panel_set_speed(int n) {
   if (n < 0 || n > 4) return;
   speed = n;
   rest_time = n == 4 ? 0 : 2;
   status_dirty = true;
 }
-bool panel_running() { return running; }
+bool HOT panel_running() { return running; }
 bool panel_stepping() { return step_instr; }     // a whole-instruction step is under way
 
 bool panel_tick() {
@@ -340,7 +340,7 @@ bool panel_tick() {
   return false;
 }
 
-void panel_after_state() {
+void HOT panel_after_state() {
   dtl_after_state();
   if (HALT) {                                // HALT instruction: stop the clock; Run continues after it
     HALT = 0;
@@ -364,7 +364,7 @@ void panel_after_state() {
   update_leds();
 }
 
-bool panel_fast() {
+bool HOT panel_fast() {
   return running && speed_ms[speed] == 0;
 }
 

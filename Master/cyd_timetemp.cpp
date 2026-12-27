@@ -46,7 +46,7 @@ struct Weather { bool valid; float temp, hi, lo; int code; unsigned long at; };
 static Weather wx = {false, 0, 0, 0, 0, 0};
 static portMUX_TYPE wx_mux = portMUX_INITIALIZER_UNLOCKED;
 
-bool tt_active() { return active; }
+bool HOT tt_active() { return active; }
 
 // ---------------------------------------------------------------- network task (core 0)
 static bool json_number(const String& s, int from, const char* key, float& out) {

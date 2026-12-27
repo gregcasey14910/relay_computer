@@ -28,6 +28,7 @@
 #include <ESPmDNS.h>
 #include "definitions.h"
 #include "net_link.h"
+#include "j_link.h"
 #include "cyd_remote.h"
 #include "cyd_panel.h"
 #include "secrets.h"
@@ -228,6 +229,7 @@ const char* net_mem_text() {
 }
 
 void net_service() {
+  j_service();
   if (restarted) {
     restarted = false;
     Serial.println("[mem] the memory board was restarted and is EMPTY: load the program again to use it");
@@ -398,6 +400,7 @@ void net_command(const char* args) {
   Serial.printf("[mem] board %s; bus cycles: reads %u, writes %u, again %u, wrong %u, lost %u; average %.2f ms, worst %.1f ms\n",
                 net_mem_text(), us.reads, us.writes, us.again, us.wrong, us.lost, n ? us.us_sum / 1000.0 / n : 0.0,
                 us.us_max / 1000.0);
+  j_print(*args == 'r');
 }
 
 #endif

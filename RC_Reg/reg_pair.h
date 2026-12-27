@@ -19,6 +19,17 @@
 #define SEL_HI  RSC
 #define LO_IDX  IDX_REG_B
 #define HI_IDX  IDX_REG_C
+#elif defined(REG_PAIR_XY)
+#define LO_NAME 'Y'
+#define HI_NAME 'X'
+#define LOAD_LO LDY
+#define LOAD_HI LDX
+#define SEL_LO  SEY
+#define SEL_HI  SEX
+#define LO_IDX  IDX_REG_XY
+#define HI_IDX  IDX_REG_XY
+#define LOAD_16 LXY        // all 16 bits, from and to the address bus
+#define SEL_16  SXY
 #else
-#error "Choose the register pair: -DREG_PAIR_AD or -DREG_PAIR_BC (see platformio.ini)"
+#error "Choose the register pair: -DREG_PAIR_AD, -DREG_PAIR_BC or -DREG_PAIR_XY (see platformio.ini)"
 #endif

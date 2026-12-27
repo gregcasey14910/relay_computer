@@ -12,6 +12,7 @@
 #include "cyd_remote.h"
 #include "cyd_timetemp.h"
 #include "net_link.h"
+#include "j_link.h"
 #include "definitions.h"
 #include "display.h"
 #include "sequencer.h"
@@ -51,10 +52,12 @@ static uint16_t shown_pc, shown_inst;
 static uint16_t shown_real;
 static uint8_t shown_leds;
 static const char* shown_card;
+static const char* shown_xy;
 static const char* shown_mem;
+static const char* shown_j;
 static char shown_status[42];
 
-bool cfg_active() { return active; }
+bool HOT cfg_active() { return active; }
 
 void cfg_repaint() { repaint = true; }
 
@@ -183,7 +186,7 @@ static void draw_list(Adafruit_GFX& g) {
     g.setCursor(94, y);
     g.print(boards[i].plan);
     // a card in its slot: working with its relays, emulating in its ESP32, or not answering
-    bool here = !strcmp(card_text(), "CYD"), ok = i == CPU || (relay_fault() == RELAY_OK && (card_linked() || here));
+    bool ok = i == CPU || slot_good(i + 1);
     g.setTextColor(!real ? ILI9341_LIGHTGREY : ok ? ILI9341_GREEN : ILI9341_RED);
     g.setCursor(180, y);
     if (real && i == 7) {                                              // the memory board has its own link
@@ -191,7 +194,12 @@ static void draw_list(Adafruit_GFX& g) {
       g.print(net_mem_text());
       continue;
     }
-    g.print(!real ? "empty" : i == CPU ? "this CYD" : relay_fault() == RELAY_NO_POWER ? "NO POWER" : relay_fault() ? "BAD RELAY" : here ? "in CYD" : !ok ? "no answer" : relay_lamp() && !strcmp(card_text(), "RELAY") ? "RELAYS" : "ESP32");
+    if (real && i == 4) {                                              // and so has the FPGA
+      g.setTextColor(j_good() ? ILI9341_GREEN : ILI9341_RED);
+      g.print(j_text());
+      continue;
+    }
+    g.print(!real ? "empty" : i == CPU ? "this CYD" : slot_text(i + 1));
   }
 }
 
@@ -252,7 +260,7 @@ void cfg_tick() {
         draw_bits(display, i, shown_bits[i], 0xFFFF);
       }
       draw_list(display);
-    } else if (relay_text() != shown_card || net_mem_text() != shown_mem) draw_list(display);
+    } else if (relay_text() != shown_card || slot_text(4) != shown_xy || net_mem_text() != shown_mem || j_text() != shown_j) draw_list(display);
     for (int i = 0; i < 9; i++) {
       uint16_t v = board_bits(i);
       if (i != CPU && v != shown_bits[i]) draw_bits(display, i, v, v ^ shown_bits[i]);
@@ -265,7 +273,9 @@ void cfg_tick() {
   shown_real = real;
   shown_leds = leds;
   shown_card = relay_text();
+  shown_xy = slot_text(4);
   shown_mem = net_mem_text();
+  shown_j = j_text();
   shown_pc = varValues[PC_R];
   shown_inst = varValues[INST];
   strcpy(shown_status, status);

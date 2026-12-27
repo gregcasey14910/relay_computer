@@ -27,6 +27,7 @@
 #define IDX_REG_C    5   // Register C (when remote)
 #define IDX_REG_D    6   // Register D (when remote)
 #define IDX_FPGA_AD  7   // MiniZed FPGA A/D register, via the ESP32-C3 bridge (rev 5 board)
+#define IDX_REG_XY   9   // Relay board #2, slot 4: X = high byte, Y = low byte
 #define IDX_MEMORY   8   // Memory, Type 8: Arduino UNO Q, over Wi-Fi (TCP), not ESP-NOW
 
 #define MAX_DEVICES  12

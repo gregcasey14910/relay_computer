@@ -24,7 +24,7 @@ struct Snap {
 static Snap live, finished;
 static bool active = false, repaint = false, dirty = false;
 
-bool dtl_active() { return active; }
+bool HOT dtl_active() { return active; }
 
 void dtl_repaint() { repaint = true; }
 
@@ -36,11 +36,11 @@ void dtl_toggle() {
   Serial.println(active ? "[detail] DETAIL on the screen" : "[detail] DETAIL closed");
 }
 
-static uint8_t mem_at(uint16_t a) { return a < RC_MEM_SIZE ? memArray[a] : 0; }
+static uint8_t HOT mem_at(uint16_t a) { return a < RC_MEM_SIZE ? memArray[a] : 0; }
 
 void dtl_forget() { live.valid = finished.valid = false; dirty = true; }
 
-void dtl_after_state() {
+void HOT dtl_after_state() {
   if (state == 4) {
     live.valid = true;
     live.done = false;

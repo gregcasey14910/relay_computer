@@ -24,7 +24,7 @@ def console(port, command):
     time.sleep(1)
     text = s.read(9000).decode("utf8", "replace")
     s.close()
-    return [l for l in text.splitlines() if l.startswith(("[mem]", "[net]", "[test]"))]
+    return [l for l in text.splitlines() if l.startswith(("[mem]", "[net]", "[test]", "[J]"))]
 
 
 def run(link, m, name, speed, seconds):

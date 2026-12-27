@@ -103,7 +103,7 @@ void HOT set_bits(uint8_t name, uint8_t start, uint8_t count) {
   }
 }
 
-void set_fetch_tbits() {
+void HOT set_fetch_tbits() {
   set_bits(SPC, 1, 3);  
   set_bits(MER, 1, 3); 
   set_bits(LIN, 2, 1);
@@ -165,7 +165,7 @@ void print_inst(uint8_t opcode) {
   }
 }
 
-uint8_t get_Load_line(uint8_t ddd) {
+uint8_t HOT get_Load_line(uint8_t ddd) {
   const uint8_t load_lines[] = {
     RLA, RLB, RLC, RLD, LM1, LM2, LDX, LDY
   };
@@ -175,7 +175,7 @@ uint8_t get_Load_line(uint8_t ddd) {
   return 0xFF;
 }
 
-uint8_t get_Select_line(uint8_t sss) {
+uint8_t HOT get_Select_line(uint8_t sss) {
   const uint8_t select_lines[] = {
     RSA, RSB, RSC, RSD, SM1, SM2, SEX, SEY
   };

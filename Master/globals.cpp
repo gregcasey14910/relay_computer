@@ -249,36 +249,36 @@ uint8_t chk_reg_type(int type) {
 }
 
 // Flag manipulation
-void set_z(bool z) {
+void HOT set_z(bool z) {
   if (z)
     varValues[Flgs] |= (1 << 2);
   else
     varValues[Flgs] &= ~(1 << 2);
 }
 
-bool if_z(void) {
+bool HOT if_z(void) {
   return (varValues[Flgs] & (1 << 2)) != 0;
 }
 
-void set_c(bool c) {
+void HOT set_c(bool c) {
   if (c)
     varValues[Flgs] |= (1 << 1);
   else
     varValues[Flgs] &= ~(1 << 1);
 }
 
-bool if_c(void) {
+bool HOT if_c(void) {
   return (varValues[Flgs] & (1 << 1)) != 0;
 }
 
-void set_s(bool s) {
+void HOT set_s(bool s) {
   if (s)
     varValues[Flgs] |= (1 << 0);
   else
     varValues[Flgs] &= ~(1 << 0);
 }
 
-bool if_s(void) {
+bool HOT if_s(void) {
   return (varValues[Flgs] & (1 << 0)) != 0;
 }
 

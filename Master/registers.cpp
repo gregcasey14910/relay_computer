@@ -5,9 +5,12 @@
 #include "../common/espnow_comms.h"
 #ifdef TARGET_CYD
 #include "cyd_remote.h"
+#include "j_link.h"
 // CYD: RELAY_UNITS on relay board #1; in env cyd, A and D in the MiniZed FPGA (send/echo/check, 10 tries)
 #define REMOTE_REQ(d, sig, v) reg_request((sig), (v))
+#define XY_CARD(sig) if (!is_t(em_XYReg)) xy_request(sig)   // X and Y on relay board #2, slot 4
 #else
+#define XY_CARD(sig)
 #define REMOTE_REQ(d, sig, v) sendRequest((d)->mac_addr, (sig), (v), REQUEST_TIMEOUT_MS)
 #endif
 
@@ -122,24 +125,36 @@ void HOT reg_INST(uint8_t phase, uint8_t type) {
     // Type 4: XY Registers - ALL LOCAL, NO broadcasts
     if (type == 4) {
       uint8_t sex_state = is_asserted(SEX);
-      if(sex_state && is_t(em_XYReg)) {
+      if(sex_state && (is_t(em_XYReg) || SLOT_CARD(4))) {   // the CYD always keeps a copy
         assignVarValue(Da_B, (varValues[XY_R] >> 8) & 0xff);
       }
       
       uint8_t sey_state = is_asserted(SEY);
-      if(sey_state && is_t(em_XYReg)) {
+      if(sey_state && (is_t(em_XYReg) || SLOT_CARD(4))) {
         assignVarValue(Da_B, varValues[XY_R] & 0xff);
       }
       
       uint8_t sxy_state = is_asserted(SXY);
-      if(sxy_state && is_t(em_XYReg)) {
+      if(sxy_state && (is_t(em_XYReg) || SLOT_CARD(4))) {
         varValues[Ad_B] = varValues[XY_R];
       }
+#ifdef TARGET_CYD
+      static uint8_t selected = 0;        // a select stays up for 2 or 3 clock states: one read of the card
+      uint8_t now = sex_state ? SEX : sey_state ? SEY : sxy_state ? SXY : 0;
+      if (now && now != selected && !is_t(em_XYReg)) xy_request(now);
+      selected = now;
+#endif
     }
     
     // Type 5: J Registers - ALL LOCAL, NO broadcasts
     if (type == 5) {
       uint8_t sej_state = is_asserted(SEJ);
+#ifdef WIFI_LINK
+      static bool selected = false;       // SEJ stays up for two clock states: one bus cycle on the FPGA
+      if (!sej_state) selected = false;
+      else if (!is_t(em_JReg)) { assignVarValue(Ad_B, j_select(!selected)); selected = true; }
+      else
+#endif
       if(sej_state && is_t(em_JReg)) {
         assignVarValue(Ad_B, varValues[J_Rg]);
       }
@@ -191,10 +206,11 @@ void HOT reg_INST(uint8_t phase, uint8_t type) {
       uint8_t ldx_state = is_asserted(LDX);
       if(ldx_state) {
         dst_src_equity(LDX, SEX);
-        if(is_t(em_XYReg)) {
+        if(is_t(em_XYReg) || SLOT_CARD(4)) {
           uint16_t mrg = varValues[XY_R];
           uint16_t bus = varValues[Da_B] & 0xFF;
           assignVarValue(XY_R, (bus << 8) | (mrg & 0x00FF));
+          XY_CARD(LDX);
           // Broadcast XY register update to monitor
           broadcastForMonitoring(REG_XY, varValues[XY_R]);
         }
@@ -203,19 +219,21 @@ void HOT reg_INST(uint8_t phase, uint8_t type) {
       uint8_t ldy_state = is_asserted(LDY);
       if(ldy_state) {
         dst_src_equity(LDY, SEY);
-        if(is_t(em_XYReg)) {
+        if(is_t(em_XYReg) || SLOT_CARD(4)) {
           uint16_t mrg = varValues[XY_R];
           uint16_t bus = varValues[Da_B];
           assignVarValue(XY_R, (mrg & 0xff00) | (bus & 0x00ff));
+          XY_CARD(LDY);
           // Broadcast XY register update to monitor
           broadcastForMonitoring(REG_XY, varValues[XY_R]);
         }
       }
       
       uint8_t lxy_state = is_asserted(LXY);
-      if(lxy_state && is_t(em_XYReg)) {
+      if(lxy_state && (is_t(em_XYReg) || SLOT_CARD(4))) {
         if (is_asserted(SXY)) varValues[Ad_B] = 0;   // XY onto itself clears it, like the 8-bit registers
         varValues[XY_R] = varValues[Ad_B];
+        XY_CARD(LXY);
         // Broadcast XY register update to monitor
         broadcastForMonitoring(REG_XY, varValues[XY_R]);
       }
@@ -224,19 +242,25 @@ void HOT reg_INST(uint8_t phase, uint8_t type) {
     // Type 5: J Registers - ALL LOCAL, NO broadcasts
     if (type == 5) {
       uint8_t lj1_state = is_asserted(LJ1);
-      if(lj1_state && is_t(em_JReg)) {
+      if(lj1_state && (is_t(em_JReg) || SLOT_CARD(5))) {   // the CYD always keeps a copy
         uint16_t mrg = varValues[J_Rg];
         uint16_t bus = varValues[Da_B] & 0xFF;
         assignVarValue(J_Rg, (bus << 8) | (mrg & 0x00FF));
+#ifdef WIFI_LINK
+        if (!is_t(em_JReg)) j_load(LJ1, bus);
+#endif
         // Broadcast J register update to monitor
         broadcastForMonitoring(REG_J, varValues[J_Rg]);
       }
       
       uint8_t lj2_state = is_asserted(LJ2);
-      if(lj2_state && is_t(em_JReg)) {
+      if(lj2_state && (is_t(em_JReg) || SLOT_CARD(5))) {
         uint16_t mrg = varValues[J_Rg];
         uint16_t bus = varValues[Da_B];
         assignVarValue(J_Rg, (mrg & 0xff00) | (bus & 0x00ff));
+#ifdef WIFI_LINK
+        if (!is_t(em_JReg)) j_load(LJ2, bus & 0xFF);
+#endif
         // Broadcast J register update to monitor
         broadcastForMonitoring(REG_J, varValues[J_Rg]);
       }

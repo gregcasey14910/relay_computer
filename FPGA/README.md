@@ -93,6 +93,23 @@ Node index `IDX_FPGA_AD` = 7 (common/P2P_Signals.h, mac_globals.cpp). Because th
 router, every ESP-NOW node talking to it must be on the router's channel. The CYD Monitor (COM15) boots
 into screen 5, a random read/write test: 331 of 333 OK, 0 wrong, 2 timeouts, about 16 ms average.
 
+**In the relay computer: register J, slot 5 (2026-12-26).** The same bitstream and `mzreg serve`, no new logic:
+
+| J signal | select | effect |
+|---|---|---|
+| LJ1 | D_2_RH | J high byte from the data bus |
+| LJ2 | D_2_RL | J low byte from the data bus |
+| SEJ | R_2_A  | J onto the address bus |
+
+The CYD (env `cyd_wifi`, `Master/j_link.cpp`) talks to it directly over Wi-Fi, without the ESP32 bridge.
+- Simulation: `sim/tb_j_reg.v`, 9089 checks passed.
+- From the PC: `python test_j.py`: 1000 GOTOs, 3001 bus cycles, 0 wrong, 1 sent again, 2.7 ms average.
+- In the relay computer: squares and fibonacci print as the simulator; 315 bus cycles, 0 wrong, 0 sent again, 12.8 ms average.
+  MAX speed unchanged. `mzreg` stopped in the middle of a program: it went on with the CYD's copy, and J went back by itself.
+- **The MiniZed's Wi-Fi power saving must be off** (`wl PM 0`, now in `wifi.sh` on the eMMC): asleep it answered up to 300 ms
+  late, and about 1 message in 3 had to be sent again.
+- After every power-up, on the serial console: `sh /mnt/emmc/load_reg16.sh` (it also starts the Wi-Fi).
+
 **Lesson:** never infer tristates (`? 1'bz :`) in a block-design module. Vivado synthesizes it out of
 context and converts them to logic (Synth 8-5799), so the pin is silently not bidirectional. Use explicit
 `IOBUF`. Both build scripts now stop on that warning.

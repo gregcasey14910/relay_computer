@@ -58,7 +58,7 @@ static void send(const char* body) {
   Serial.printf("@%s*%02X\n", body, cs);
 }
 
-bool pc_link_live() { return live; }
+bool HOT pc_link_live() { return live; }
 void pc_link_heard() { if (live) last_cmd = millis(); }
 
 void pc_link_console(uint8_t ch) {
@@ -75,7 +75,7 @@ bool pc_link_urgent(const char* line) {               // B = buttons, P = still 
   return comma && (comma[1] == 'B' || comma[1] == 'P');
 }
 
-void pc_link_after_state() {
+void HOT pc_link_after_state() {
   if (state != 0) return;
   instructions++;
   if (live && panel_speed() != 4 && backlog_us() < 15000) send_snapshot();   // not at MAX: that would slow it

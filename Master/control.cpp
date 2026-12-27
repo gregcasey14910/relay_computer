@@ -196,7 +196,7 @@ void HOT MEMORY(int phase) {
 // =====================================================================================================
 bool decode_quiet = false;   // set by the self-test, which runs unknown opcodes on purpose
 
-static void decode_instruction(uint8_t inst) {
+static void HOT decode_instruction(uint8_t inst) {
   static const uint8_t load_abcd[]   = {RLA, RLB, RLC, RLD};
   static const uint8_t select_abcd[] = {RSA, RSB, RSC, RSD};
   static const uint8_t alu_fct[]     = {CL, ADD, INC, AND, ORR, XOR, NOT, SHL};
