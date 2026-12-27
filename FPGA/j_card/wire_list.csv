@@ -1,0 +1,37 @@
+Wire,From hole,To hole,AWG,From,To,MiniZed
+SEJ,"28I, 12","13T, 1",23 (0.023 in),R19,LED SEJ anode,JX3-3
+LJ1,"28I, 10","13T, 2",23 (0.023 in),R17,LED LJ1 anode,JX3-1
+LINUX,"28I, 14","13T, 3",23 (0.023 in),R21,LED LINUX anode,JX3-5
+RADIO,"28I, 13","16W, 1",23 (0.023 in),R20,LED RADIO anode,JX3-4
+LJ2,"28I, 11","16W, 2",23 (0.023 in),R18,LED LJ2 anode,JX3-2
+ERROR,"28I, 15","16W, 3",23 (0.023 in),R22,LED ERROR anode,JX3-6
+J7,"28I, 16","19Z, 1",23 (0.023 in),R9,LED J7 anode,PMOD2-1
+J15,"28I, 23","19Z, 2",23 (0.023 in),R1,LED J15 anode,PMOD1-1
+J6,"28I, 17","21B, 1",23 (0.023 in),R10,LED J6 anode,PMOD2-2
+J14,"28I, 24","21B, 2",23 (0.023 in),R2,LED J14 anode,PMOD1-2
+J5,"28I, 18","24E, 1",23 (0.023 in),R11,LED J5 anode,PMOD2-3
+J13,"28I, 25","24E, 2",23 (0.023 in),R3,LED J13 anode,PMOD1-3
+J4,"28I, 19","26G, 1",23 (0.023 in),R12,LED J4 anode,PMOD2-4
+J12,"28I, 26","26G, 2",23 (0.023 in),R4,LED J12 anode,PMOD1-4
+J0,"39T, 19","35P, 1",23 (0.023 in),R16,LED J0 anode,PMOD2-10
+J8,"39T, 26","35P, 2",23 (0.023 in),R8,LED J8 anode,PMOD1-10
+J1,"39T, 18","33N, 1",23 (0.023 in),R15,LED J1 anode,PMOD2-9
+J9,"39T, 25","33N, 2",23 (0.023 in),R7,LED J9 anode,PMOD1-9
+J2,"39T, 17","31L, 1",23 (0.023 in),R14,LED J2 anode,PMOD2-8
+J10,"39T, 24","31L, 2",23 (0.023 in),R6,LED J10 anode,PMOD1-8
+J3,"39T, 16","29J, 1",23 (0.023 in),R13,LED J3 anode,PMOD2-7
+J11,"39T, 23","29J, 2",23 (0.023 in),R5,LED J11 anode,PMOD1-7
+"P4 to P5, +5 V","47B, 30","39T, 30",23 (0.023 in),,,
+"P4 to P5, +5 V","46A, 31","38S, 31",23 (0.023 in),,,
+"P4 to P5, GND","45Z, 28","37R, 28",23 (0.023 in),,,
+"P4 to P5, GND","44Y, 27","36Q, 27",23 (0.023 in),,,
+"P4 to P5, GND","43X, 29","35P, 29",23 (0.023 in),,,
++5 V to C1,"47B, 29","47B, 24",23 (0.023 in),,,
+GND to C1,"45Z, 27","45Z, 24",23 (0.023 in),,,
++5 V to H4,"47B, 18","38S, 13",23 (0.023 in),,,JX1-4
+GND to H4,"45Z, 18","38S, 14",23 (0.023 in),,,"JX1-2,3"
+GND H5,"38S, 15","46A, 12",23 (0.023 in),,,
+GND LEDs,"36Q, 14","32M, 5",23 (0.023 in),,,
+3.3 V,"38S, 12","45Z, 12",23 (0.023 in),,,JX1-5
+SDA,"38S, 10","43X, 10",23 (0.023 in),,,JX3-9
+SCL,"38S, 11","44Y, 12",23 (0.023 in),,,JX3-10
