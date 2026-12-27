@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1140" width="1400" height="1140" font-family="Arial, sans-serif" role="img" aria-label="Block diagram of the 2910 sequencer"><rect width="1400" height="1140" fill="white"/><defs><marker id="kB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a1a1a"/></marker></defs>
+<defs><marker id="kL" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a1a1a"/></marker></defs>
+<defs><marker id="bB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f5fa8"/></marker></defs>
+<defs><marker id="bL" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f5fa8"/></marker></defs>
+<defs><marker id="rB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/></marker></defs>
+<defs><marker id="rL" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/></marker></defs>
+<text x="40" y="42" font-size="25" text-anchor="start" fill="#1a1a1a" font-weight="bold">2910 sequencer: ESP32, SRAM and Am2910</text>
+<rect x="40" y="330" width="200" height="330" rx="6" fill="#eef4fb" stroke="#1a1a1a" stroke-width="2"/>
+<text x="140.0" y="302" font-size="19" text-anchor="middle" fill="#1a1a1a" font-weight="bold">ESP32</text>
+<text x="140.0" y="321" font-size="14" text-anchor="middle" fill="#666" font-weight="normal">3.3 V</text>
+<rect x="420" y="130" width="220" height="230" rx="6" fill="#eef7ee" stroke="#1a1a1a" stroke-width="2"/>
+<text x="530.0" y="102" font-size="19" text-anchor="middle" fill="#1a1a1a" font-weight="bold">MCP23017 no. 1</text>
+<text x="530.0" y="121" font-size="14" text-anchor="middle" fill="#666" font-weight="normal">I2C address 0x20, 3.3 V</text>
+<rect x="420" y="600" width="220" height="370" rx="6" fill="#eef7ee" stroke="#1a1a1a" stroke-width="2"/>
+<text x="530.0" y="572" font-size="19" text-anchor="middle" fill="#1a1a1a" font-weight="bold">MCP23017 no. 2</text>
+<text x="530.0" y="591" font-size="14" text-anchor="middle" fill="#666" font-weight="normal">I2C address 0x21, 3.3 V</text>
+<rect x="1110" y="130" width="250" height="430" rx="6" fill="#fdf6e3" stroke="#1a1a1a" stroke-width="2"/>
+<text x="1235.0" y="102" font-size="19" text-anchor="middle" fill="#1a1a1a" font-weight="bold">SRAM 32K x 8</text>
+<text x="1235.0" y="121" font-size="14" text-anchor="middle" fill="#666" font-weight="normal">AS6C62256, 3.3 V</text>
+<rect x="1110" y="740" width="250" height="230" rx="6" fill="#fbeeee" stroke="#1a1a1a" stroke-width="2"/>
+<text x="1235.0" y="712" font-size="19" text-anchor="middle" fill="#1a1a1a" font-weight="bold">Am2910</text>
+<text x="1235.0" y="731" font-size="14" text-anchor="middle" fill="#666" font-weight="normal">5 V</text>
+<text x="230" y="445" font-size="15" text-anchor="end" fill="#1a1a1a" font-weight="normal">GPIO0  SDA</text>
+<text x="230" y="495" font-size="15" text-anchor="end" fill="#1a1a1a" font-weight="normal">GPIO1  SCL</text>
+<text x="55" y="600" font-size="15" text-anchor="start" fill="#1a1a1a" font-weight="normal">ESP-NOW radio:</text>
+<text x="55" y="620" font-size="15" text-anchor="start" fill="#1a1a1a" font-weight="normal">messages to the cards</text>
+<polyline points="240,440 300,440 300,210 420,210" fill="none" stroke="#1a1a1a" stroke-width="2" marker-end="url(#kL)" marker-start="url(#kL)"/>
+<text x="345" y="203" font-size="14" text-anchor="start" fill="#1a1a1a" font-weight="bold">SDA</text>
+<polyline points="300,440 300,680 420,680" fill="none" stroke="#1a1a1a" stroke-width="2" marker-end="url(#kL)"/>
+<text x="345" y="673" font-size="14" text-anchor="start" fill="#1a1a1a" font-weight="bold">SDA</text>
+<polyline points="240,490 330,490 330,260 420,260" fill="none" stroke="#1a1a1a" stroke-width="2" marker-end="url(#kL)"/>
+<text x="345" y="253" font-size="14" text-anchor="start" fill="#1a1a1a" font-weight="bold">SCL</text>
+<polyline points="330,490 330,730 420,730" fill="none" stroke="#1a1a1a" stroke-width="2" marker-end="url(#kL)"/>
+<text x="345" y="723" font-size="14" text-anchor="start" fill="#1a1a1a" font-weight="bold">SCL</text>
+<circle cx="300" cy="440" r="5" fill="#1a1a1a"/>
+<circle cx="330" cy="490" r="5" fill="#1a1a1a"/>
+<text x="429" y="215" font-size="15" text-anchor="start" fill="#1a1a1a" font-weight="normal">SDA</text>
+<text x="429" y="265" font-size="15" text-anchor="start" fill="#1a1a1a" font-weight="normal">SCL</text>
+<text x="429" y="685" font-size="15" text-anchor="start" fill="#1a1a1a" font-weight="normal">SDA</text>
+<text x="429" y="735" font-size="15" text-anchor="start" fill="#1a1a1a" font-weight="normal">SCL</text>
+<text x="631" y="195" font-size="15" text-anchor="end" fill="#1a1a1a" font-weight="normal">GPA0-7</text>
+<text x="631" y="295" font-size="15" text-anchor="end" fill="#1a1a1a" font-weight="normal">GPB0-7</text>
+<text x="631" y="645" font-size="15" text-anchor="end" fill="#1a1a1a" font-weight="normal">GPA5-6</text>
+<text x="631" y="690" font-size="15" text-anchor="end" fill="#1a1a1a" font-weight="normal">GPB6</text>
+<text x="631" y="735" font-size="15" text-anchor="end" fill="#1a1a1a" font-weight="normal">GPB7</text>
+<text x="631" y="790" font-size="15" text-anchor="end" fill="#1a1a1a" font-weight="normal">GPA0-4</text>
+<text x="631" y="835" font-size="15" text-anchor="end" fill="#1a1a1a" font-weight="normal">GPB0-3</text>
+<text x="631" y="875" font-size="15" text-anchor="end" fill="#1a1a1a" font-weight="normal">GPB4</text>
+<text x="631" y="915" font-size="15" text-anchor="end" fill="#1a1a1a" font-weight="normal">GPB5</text>
+<text x="631" y="955" font-size="15" text-anchor="end" fill="#1a1a1a" font-weight="normal">GPA7</text>
+<text x="1121" y="195" font-size="15" text-anchor="start" fill="#1a1a1a" font-weight="normal">D0-D7</text>
+<text x="1121" y="295" font-size="15" text-anchor="start" fill="#1a1a1a" font-weight="normal">A5-A12</text>
+<text x="1121" y="355" font-size="15" text-anchor="start" fill="#1a1a1a" font-weight="normal">A13-A14</text>
+<text x="1121" y="410" font-size="15" text-anchor="start" fill="#1a1a1a" font-weight="normal">/OE</text>
+<text x="1121" y="465" font-size="15" text-anchor="start" fill="#1a1a1a" font-weight="normal">/WE</text>
+<text x="1121" y="525" font-size="15" text-anchor="start" fill="#1a1a1a" font-weight="normal">A0-A4</text>
+<text x="1121" y="790" font-size="15" text-anchor="start" fill="#1a1a1a" font-weight="normal">Y0-Y4</text>
+<text x="1121" y="835" font-size="15" text-anchor="start" fill="#1a1a1a" font-weight="normal">I0-I3</text>
+<text x="1121" y="875" font-size="15" text-anchor="start" fill="#1a1a1a" font-weight="normal">/CC</text>
+<text x="1121" y="915" font-size="15" text-anchor="start" fill="#1a1a1a" font-weight="normal">/OE</text>
+<text x="1121" y="955" font-size="15" text-anchor="start" fill="#1a1a1a" font-weight="normal">CP</text>
+<polyline points="640,190 1110,190" fill="none" stroke="#1a1a1a" stroke-width="5" marker-end="url(#kB)" marker-start="url(#kB)"/>
+<text x="850" y="179" font-size="14" text-anchor="start" fill="#1a1a1a" font-weight="bold">microcode byte, 8 bits</text>
+<polyline points="640,290 1110,290" fill="none" stroke="#1a1a1a" stroke-width="5" marker-end="url(#kB)"/>
+<text x="850" y="279" font-size="14" text-anchor="start" fill="#1a1a1a" font-weight="bold">opcode, 8 bits</text>
+<polyline points="640,640 690,640 690,350 1110,350" fill="none" stroke="#1a1a1a" stroke-width="5" marker-end="url(#kB)"/>
+<text x="850" y="339" font-size="14" text-anchor="start" fill="#1a1a1a" font-weight="bold">byte number 0-2, 2 bits</text>
+<polyline points="640,685 730,685 730,405 1110,405" fill="none" stroke="#1a1a1a" stroke-width="2" marker-end="url(#kL)"/>
+<text x="850" y="396" font-size="14" text-anchor="start" fill="#1a1a1a" font-weight="bold">SRAM output on</text>
+<polyline points="640,730 770,730 770,460 1110,460" fill="none" stroke="#1a1a1a" stroke-width="2" marker-end="url(#kL)"/>
+<text x="850" y="451" font-size="14" text-anchor="start" fill="#1a1a1a" font-weight="bold">SRAM write (loading)</text>
+<polyline points="640,785 1110,785" fill="none" stroke="#1f5fa8" stroke-width="5"/>
+<polyline points="810,785 810,520 1110,520" fill="none" stroke="#1f5fa8" stroke-width="5" marker-end="url(#bB)"/>
+<text x="850" y="509" font-size="14" text-anchor="start" fill="#1f5fa8" font-weight="bold">STATE, 5 bits</text>
+<circle cx="810" cy="785" r="8" fill="#1f5fa8"/>
+<text x="850" y="757" font-size="14" text-anchor="start" fill="#1f5fa8" font-weight="normal">The 2910 drives it when running,</text>
+<text x="850" y="774" font-size="14" text-anchor="start" fill="#1f5fa8" font-weight="normal">the MCP while loading the SRAM</text>
+<polyline points="640,830 1110,830" fill="none" stroke="#1a1a1a" stroke-width="5" marker-end="url(#kB)"/>
+<text x="850" y="820" font-size="14" text-anchor="start" fill="#1a1a1a" font-weight="bold">instruction: JZ, CJP or CONT</text>
+<polyline points="640,870 1110,870" fill="none" stroke="#1a1a1a" stroke-width="2" marker-end="url(#kL)"/>
+<text x="850" y="863" font-size="14" text-anchor="start" fill="#1a1a1a" font-weight="bold">condition (flags, for GOTO)</text>
+<polyline points="640,910 1110,910" fill="none" stroke="#1a1a1a" stroke-width="2" marker-end="url(#kL)"/>
+<text x="850" y="903" font-size="14" text-anchor="start" fill="#1a1a1a" font-weight="bold">2910 outputs on</text>
+<polyline points="640,950 1110,950" fill="none" stroke="#c0392b" stroke-width="2" marker-end="url(#rL)"/>
+<text x="850" y="943" font-size="14" text-anchor="start" fill="#c0392b" font-weight="bold">clock: next state</text>
+<text x="1350" y="200" font-size="13" text-anchor="end" fill="#666" font-weight="normal">A0-A14 used: all</text>
+<text x="1350" y="222" font-size="13" text-anchor="end" fill="#666" font-weight="normal">/CE = GND</text>
+<text x="1350" y="795" font-size="13" text-anchor="end" fill="#666" font-weight="normal">Fixed wiring:</text>
+<text x="1350" y="819" font-size="13" text-anchor="end" fill="#666" font-weight="normal">D0-D11 = 24</text>
+<text x="1350" y="843" font-size="13" text-anchor="end" fill="#666" font-weight="normal">CI = +5 V</text>
+<text x="1350" y="867" font-size="13" text-anchor="end" fill="#666" font-weight="normal">/CCEN = GND</text>
+<text x="1350" y="891" font-size="13" text-anchor="end" fill="#666" font-weight="normal">/RLD = +5 V</text>
+<text x="1350" y="915" font-size="13" text-anchor="end" fill="#666" font-weight="normal">Y5-Y11 not used</text>
+<text x="40" y="1030" font-size="17" text-anchor="start" fill="#1a1a1a" font-weight="bold">Each state:</text>
+<rect x="40" y="1048" width="315" height="62" rx="6" fill="#f5f5f5" stroke="#666"/>
+<text x="54" y="1073" font-size="16" text-anchor="start" fill="#1a1a1a" font-weight="bold">1  Read the word</text>
+<text x="54" y="1096" font-size="14" text-anchor="start" fill="#666" font-weight="normal">3 bytes, 24 bits, from the SRAM</text>
+<rect x="375" y="1048" width="315" height="62" rx="6" fill="#f5f5f5" stroke="#666"/>
+<text x="389" y="1073" font-size="16" text-anchor="start" fill="#1a1a1a" font-weight="bold">2  Do it</text>
+<text x="389" y="1096" font-size="14" text-anchor="start" fill="#666" font-weight="normal">ESP32 sends the ESP-NOW messages</text>
+<rect x="710" y="1048" width="315" height="62" rx="6" fill="#f5f5f5" stroke="#666"/>
+<text x="724" y="1073" font-size="16" text-anchor="start" fill="#1a1a1a" font-weight="bold">3  Clock the 2910</text>
+<text x="724" y="1096" font-size="14" text-anchor="start" fill="#666" font-weight="normal">it takes up the next address</text>
+<rect x="1045" y="1048" width="315" height="62" rx="6" fill="#f5f5f5" stroke="#666"/>
+<text x="1059" y="1073" font-size="16" text-anchor="start" fill="#1a1a1a" font-weight="bold">4  Set I0-I3 and /CC</text>
+<text x="1059" y="1096" font-size="14" text-anchor="start" fill="#666" font-weight="normal">the next state appears on Y0-Y4</text></svg>

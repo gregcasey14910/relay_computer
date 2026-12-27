@@ -1,0 +1,3950 @@
+opcode 00
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D1  asrc=SIC LPC=1 dsrc=RSA dst=RLA  -> CONT
+  state  6  080051  asrc=SIC dsrc=RSA  -> CONT
+  state  7  000000    -> JZ
+opcode 01
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D2  asrc=SIC LPC=1 dsrc=RSB dst=RLA  -> CONT
+  state  6  080052  asrc=SIC dsrc=RSB  -> CONT
+  state  7  000000    -> JZ
+opcode 02
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D3  asrc=SIC LPC=1 dsrc=RSC dst=RLA  -> CONT
+  state  6  080053  asrc=SIC dsrc=RSC  -> CONT
+  state  7  000000    -> JZ
+opcode 03
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D4  asrc=SIC LPC=1 dsrc=RSD dst=RLA  -> CONT
+  state  6  080054  asrc=SIC dsrc=RSD  -> CONT
+  state  7  000000    -> JZ
+opcode 04
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D5  asrc=SIC LPC=1 dsrc=SM1 dst=RLA  -> CONT
+  state  6  080055  asrc=SIC dsrc=SM1  -> CONT
+  state  7  000000    -> JZ
+opcode 05
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D6  asrc=SIC LPC=1 dsrc=SM2 dst=RLA  -> CONT
+  state  6  080056  asrc=SIC dsrc=SM2  -> CONT
+  state  7  000000    -> JZ
+opcode 06
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D7  asrc=SIC LPC=1 dsrc=SEX dst=RLA  -> CONT
+  state  6  080057  asrc=SIC dsrc=SEX  -> CONT
+  state  7  000000    -> JZ
+opcode 07
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D8  asrc=SIC LPC=1 dsrc=SEY dst=RLA  -> CONT
+  state  6  080058  asrc=SIC dsrc=SEY  -> CONT
+  state  7  000000    -> JZ
+opcode 08
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081151  asrc=SIC LPC=1 dsrc=RSA dst=RLB  -> CONT
+  state  6  080051  asrc=SIC dsrc=RSA  -> CONT
+  state  7  000000    -> JZ
+opcode 09
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081152  asrc=SIC LPC=1 dsrc=RSB dst=RLB  -> CONT
+  state  6  080052  asrc=SIC dsrc=RSB  -> CONT
+  state  7  000000    -> JZ
+opcode 0A
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081153  asrc=SIC LPC=1 dsrc=RSC dst=RLB  -> CONT
+  state  6  080053  asrc=SIC dsrc=RSC  -> CONT
+  state  7  000000    -> JZ
+opcode 0B
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081154  asrc=SIC LPC=1 dsrc=RSD dst=RLB  -> CONT
+  state  6  080054  asrc=SIC dsrc=RSD  -> CONT
+  state  7  000000    -> JZ
+opcode 0C
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081155  asrc=SIC LPC=1 dsrc=SM1 dst=RLB  -> CONT
+  state  6  080055  asrc=SIC dsrc=SM1  -> CONT
+  state  7  000000    -> JZ
+opcode 0D
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081156  asrc=SIC LPC=1 dsrc=SM2 dst=RLB  -> CONT
+  state  6  080056  asrc=SIC dsrc=SM2  -> CONT
+  state  7  000000    -> JZ
+opcode 0E
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081157  asrc=SIC LPC=1 dsrc=SEX dst=RLB  -> CONT
+  state  6  080057  asrc=SIC dsrc=SEX  -> CONT
+  state  7  000000    -> JZ
+opcode 0F
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081158  asrc=SIC LPC=1 dsrc=SEY dst=RLB  -> CONT
+  state  6  080058  asrc=SIC dsrc=SEY  -> CONT
+  state  7  000000    -> JZ
+opcode 10
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0811D1  asrc=SIC LPC=1 dsrc=RSA dst=RLC  -> CONT
+  state  6  080051  asrc=SIC dsrc=RSA  -> CONT
+  state  7  000000    -> JZ
+opcode 11
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0811D2  asrc=SIC LPC=1 dsrc=RSB dst=RLC  -> CONT
+  state  6  080052  asrc=SIC dsrc=RSB  -> CONT
+  state  7  000000    -> JZ
+opcode 12
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0811D3  asrc=SIC LPC=1 dsrc=RSC dst=RLC  -> CONT
+  state  6  080053  asrc=SIC dsrc=RSC  -> CONT
+  state  7  000000    -> JZ
+opcode 13
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0811D4  asrc=SIC LPC=1 dsrc=RSD dst=RLC  -> CONT
+  state  6  080054  asrc=SIC dsrc=RSD  -> CONT
+  state  7  000000    -> JZ
+opcode 14
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0811D5  asrc=SIC LPC=1 dsrc=SM1 dst=RLC  -> CONT
+  state  6  080055  asrc=SIC dsrc=SM1  -> CONT
+  state  7  000000    -> JZ
+opcode 15
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0811D6  asrc=SIC LPC=1 dsrc=SM2 dst=RLC  -> CONT
+  state  6  080056  asrc=SIC dsrc=SM2  -> CONT
+  state  7  000000    -> JZ
+opcode 16
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0811D7  asrc=SIC LPC=1 dsrc=SEX dst=RLC  -> CONT
+  state  6  080057  asrc=SIC dsrc=SEX  -> CONT
+  state  7  000000    -> JZ
+opcode 17
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0811D8  asrc=SIC LPC=1 dsrc=SEY dst=RLC  -> CONT
+  state  6  080058  asrc=SIC dsrc=SEY  -> CONT
+  state  7  000000    -> JZ
+opcode 18
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081251  asrc=SIC LPC=1 dsrc=RSA dst=RLD  -> CONT
+  state  6  080051  asrc=SIC dsrc=RSA  -> CONT
+  state  7  000000    -> JZ
+opcode 19
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081252  asrc=SIC LPC=1 dsrc=RSB dst=RLD  -> CONT
+  state  6  080052  asrc=SIC dsrc=RSB  -> CONT
+  state  7  000000    -> JZ
+opcode 1A
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081253  asrc=SIC LPC=1 dsrc=RSC dst=RLD  -> CONT
+  state  6  080053  asrc=SIC dsrc=RSC  -> CONT
+  state  7  000000    -> JZ
+opcode 1B
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081254  asrc=SIC LPC=1 dsrc=RSD dst=RLD  -> CONT
+  state  6  080054  asrc=SIC dsrc=RSD  -> CONT
+  state  7  000000    -> JZ
+opcode 1C
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081255  asrc=SIC LPC=1 dsrc=SM1 dst=RLD  -> CONT
+  state  6  080055  asrc=SIC dsrc=SM1  -> CONT
+  state  7  000000    -> JZ
+opcode 1D
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081256  asrc=SIC LPC=1 dsrc=SM2 dst=RLD  -> CONT
+  state  6  080056  asrc=SIC dsrc=SM2  -> CONT
+  state  7  000000    -> JZ
+opcode 1E
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081257  asrc=SIC LPC=1 dsrc=SEX dst=RLD  -> CONT
+  state  6  080057  asrc=SIC dsrc=SEX  -> CONT
+  state  7  000000    -> JZ
+opcode 1F
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081258  asrc=SIC LPC=1 dsrc=SEY dst=RLD  -> CONT
+  state  6  080058  asrc=SIC dsrc=SEY  -> CONT
+  state  7  000000    -> JZ
+opcode 20
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0812D1  asrc=SIC LPC=1 dsrc=RSA dst=LM1  -> CONT
+  state  6  080051  asrc=SIC dsrc=RSA  -> CONT
+  state  7  000000    -> JZ
+opcode 21
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0812D2  asrc=SIC LPC=1 dsrc=RSB dst=LM1  -> CONT
+  state  6  080052  asrc=SIC dsrc=RSB  -> CONT
+  state  7  000000    -> JZ
+opcode 22
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0812D3  asrc=SIC LPC=1 dsrc=RSC dst=LM1  -> CONT
+  state  6  080053  asrc=SIC dsrc=RSC  -> CONT
+  state  7  000000    -> JZ
+opcode 23
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0812D4  asrc=SIC LPC=1 dsrc=RSD dst=LM1  -> CONT
+  state  6  080054  asrc=SIC dsrc=RSD  -> CONT
+  state  7  000000    -> JZ
+opcode 24
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0812D5  asrc=SIC LPC=1 dsrc=SM1 dst=LM1  -> CONT
+  state  6  080055  asrc=SIC dsrc=SM1  -> CONT
+  state  7  000000    -> JZ
+opcode 25
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0812D6  asrc=SIC LPC=1 dsrc=SM2 dst=LM1  -> CONT
+  state  6  080056  asrc=SIC dsrc=SM2  -> CONT
+  state  7  000000    -> JZ
+opcode 26
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0812D7  asrc=SIC LPC=1 dsrc=SEX dst=LM1  -> CONT
+  state  6  080057  asrc=SIC dsrc=SEX  -> CONT
+  state  7  000000    -> JZ
+opcode 27
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0812D8  asrc=SIC LPC=1 dsrc=SEY dst=LM1  -> CONT
+  state  6  080058  asrc=SIC dsrc=SEY  -> CONT
+  state  7  000000    -> JZ
+opcode 28
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081351  asrc=SIC LPC=1 dsrc=RSA dst=LM2  -> CONT
+  state  6  080051  asrc=SIC dsrc=RSA  -> CONT
+  state  7  000000    -> JZ
+opcode 29
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081352  asrc=SIC LPC=1 dsrc=RSB dst=LM2  -> CONT
+  state  6  080052  asrc=SIC dsrc=RSB  -> CONT
+  state  7  000000    -> JZ
+opcode 2A
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081353  asrc=SIC LPC=1 dsrc=RSC dst=LM2  -> CONT
+  state  6  080053  asrc=SIC dsrc=RSC  -> CONT
+  state  7  000000    -> JZ
+opcode 2B
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081354  asrc=SIC LPC=1 dsrc=RSD dst=LM2  -> CONT
+  state  6  080054  asrc=SIC dsrc=RSD  -> CONT
+  state  7  000000    -> JZ
+opcode 2C
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081355  asrc=SIC LPC=1 dsrc=SM1 dst=LM2  -> CONT
+  state  6  080055  asrc=SIC dsrc=SM1  -> CONT
+  state  7  000000    -> JZ
+opcode 2D
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081356  asrc=SIC LPC=1 dsrc=SM2 dst=LM2  -> CONT
+  state  6  080056  asrc=SIC dsrc=SM2  -> CONT
+  state  7  000000    -> JZ
+opcode 2E
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081357  asrc=SIC LPC=1 dsrc=SEX dst=LM2  -> CONT
+  state  6  080057  asrc=SIC dsrc=SEX  -> CONT
+  state  7  000000    -> JZ
+opcode 2F
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081358  asrc=SIC LPC=1 dsrc=SEY dst=LM2  -> CONT
+  state  6  080058  asrc=SIC dsrc=SEY  -> CONT
+  state  7  000000    -> JZ
+opcode 30
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0813D1  asrc=SIC LPC=1 dsrc=RSA dst=LDX  -> CONT
+  state  6  080051  asrc=SIC dsrc=RSA  -> CONT
+  state  7  000000    -> JZ
+opcode 31
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0813D2  asrc=SIC LPC=1 dsrc=RSB dst=LDX  -> CONT
+  state  6  080052  asrc=SIC dsrc=RSB  -> CONT
+  state  7  000000    -> JZ
+opcode 32
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0813D3  asrc=SIC LPC=1 dsrc=RSC dst=LDX  -> CONT
+  state  6  080053  asrc=SIC dsrc=RSC  -> CONT
+  state  7  000000    -> JZ
+opcode 33
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0813D4  asrc=SIC LPC=1 dsrc=RSD dst=LDX  -> CONT
+  state  6  080054  asrc=SIC dsrc=RSD  -> CONT
+  state  7  000000    -> JZ
+opcode 34
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0813D5  asrc=SIC LPC=1 dsrc=SM1 dst=LDX  -> CONT
+  state  6  080055  asrc=SIC dsrc=SM1  -> CONT
+  state  7  000000    -> JZ
+opcode 35
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0813D6  asrc=SIC LPC=1 dsrc=SM2 dst=LDX  -> CONT
+  state  6  080056  asrc=SIC dsrc=SM2  -> CONT
+  state  7  000000    -> JZ
+opcode 36
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0813D7  asrc=SIC LPC=1 dsrc=SEX dst=LDX  -> CONT
+  state  6  080057  asrc=SIC dsrc=SEX  -> CONT
+  state  7  000000    -> JZ
+opcode 37
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0813D8  asrc=SIC LPC=1 dsrc=SEY dst=LDX  -> CONT
+  state  6  080058  asrc=SIC dsrc=SEY  -> CONT
+  state  7  000000    -> JZ
+opcode 38
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081451  asrc=SIC LPC=1 dsrc=RSA dst=LDY  -> CONT
+  state  6  080051  asrc=SIC dsrc=RSA  -> CONT
+  state  7  000000    -> JZ
+opcode 39
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081452  asrc=SIC LPC=1 dsrc=RSB dst=LDY  -> CONT
+  state  6  080052  asrc=SIC dsrc=RSB  -> CONT
+  state  7  000000    -> JZ
+opcode 3A
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081453  asrc=SIC LPC=1 dsrc=RSC dst=LDY  -> CONT
+  state  6  080053  asrc=SIC dsrc=RSC  -> CONT
+  state  7  000000    -> JZ
+opcode 3B
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081454  asrc=SIC LPC=1 dsrc=RSD dst=LDY  -> CONT
+  state  6  080054  asrc=SIC dsrc=RSD  -> CONT
+  state  7  000000    -> JZ
+opcode 3C
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081455  asrc=SIC LPC=1 dsrc=SM1 dst=LDY  -> CONT
+  state  6  080055  asrc=SIC dsrc=SM1  -> CONT
+  state  7  000000    -> JZ
+opcode 3D
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081456  asrc=SIC LPC=1 dsrc=SM2 dst=LDY  -> CONT
+  state  6  080056  asrc=SIC dsrc=SM2  -> CONT
+  state  7  000000    -> JZ
+opcode 3E
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081457  asrc=SIC LPC=1 dsrc=SEX dst=LDY  -> CONT
+  state  6  080057  asrc=SIC dsrc=SEX  -> CONT
+  state  7  000000    -> JZ
+opcode 3F
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081458  asrc=SIC LPC=1 dsrc=SEY dst=LDY  -> CONT
+  state  6  080058  asrc=SIC dsrc=SEY  -> CONT
+  state  7  000000    -> JZ
+opcode 40
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D9  asrc=SIC LPC=1 dsrc=I2B dst=RLA  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 41
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D9  asrc=SIC LPC=1 dsrc=I2B dst=RLA  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 42
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D9  asrc=SIC LPC=1 dsrc=I2B dst=RLA  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 43
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D9  asrc=SIC LPC=1 dsrc=I2B dst=RLA  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 44
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D9  asrc=SIC LPC=1 dsrc=I2B dst=RLA  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 45
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D9  asrc=SIC LPC=1 dsrc=I2B dst=RLA  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 46
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D9  asrc=SIC LPC=1 dsrc=I2B dst=RLA  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 47
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D9  asrc=SIC LPC=1 dsrc=I2B dst=RLA  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 48
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D9  asrc=SIC LPC=1 dsrc=I2B dst=RLA  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 49
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D9  asrc=SIC LPC=1 dsrc=I2B dst=RLA  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 4A
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D9  asrc=SIC LPC=1 dsrc=I2B dst=RLA  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 4B
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D9  asrc=SIC LPC=1 dsrc=I2B dst=RLA  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 4C
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D9  asrc=SIC LPC=1 dsrc=I2B dst=RLA  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 4D
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D9  asrc=SIC LPC=1 dsrc=I2B dst=RLA  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 4E
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D9  asrc=SIC LPC=1 dsrc=I2B dst=RLA  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 4F
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D9  asrc=SIC LPC=1 dsrc=I2B dst=RLA  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 50
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D9  asrc=SIC LPC=1 dsrc=I2B dst=RLA  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 51
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D9  asrc=SIC LPC=1 dsrc=I2B dst=RLA  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 52
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D9  asrc=SIC LPC=1 dsrc=I2B dst=RLA  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 53
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D9  asrc=SIC LPC=1 dsrc=I2B dst=RLA  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 54
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D9  asrc=SIC LPC=1 dsrc=I2B dst=RLA  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 55
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D9  asrc=SIC LPC=1 dsrc=I2B dst=RLA  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 56
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D9  asrc=SIC LPC=1 dsrc=I2B dst=RLA  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 57
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D9  asrc=SIC LPC=1 dsrc=I2B dst=RLA  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 58
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D9  asrc=SIC LPC=1 dsrc=I2B dst=RLA  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 59
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D9  asrc=SIC LPC=1 dsrc=I2B dst=RLA  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 5A
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D9  asrc=SIC LPC=1 dsrc=I2B dst=RLA  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 5B
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D9  asrc=SIC LPC=1 dsrc=I2B dst=RLA  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 5C
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D9  asrc=SIC LPC=1 dsrc=I2B dst=RLA  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 5D
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D9  asrc=SIC LPC=1 dsrc=I2B dst=RLA  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 5E
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D9  asrc=SIC LPC=1 dsrc=I2B dst=RLA  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 5F
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810D9  asrc=SIC LPC=1 dsrc=I2B dst=RLA  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 60
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081159  asrc=SIC LPC=1 dsrc=I2B dst=RLB  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 61
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081159  asrc=SIC LPC=1 dsrc=I2B dst=RLB  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 62
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081159  asrc=SIC LPC=1 dsrc=I2B dst=RLB  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 63
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081159  asrc=SIC LPC=1 dsrc=I2B dst=RLB  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 64
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081159  asrc=SIC LPC=1 dsrc=I2B dst=RLB  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 65
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081159  asrc=SIC LPC=1 dsrc=I2B dst=RLB  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 66
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081159  asrc=SIC LPC=1 dsrc=I2B dst=RLB  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 67
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081159  asrc=SIC LPC=1 dsrc=I2B dst=RLB  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 68
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081159  asrc=SIC LPC=1 dsrc=I2B dst=RLB  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 69
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081159  asrc=SIC LPC=1 dsrc=I2B dst=RLB  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 6A
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081159  asrc=SIC LPC=1 dsrc=I2B dst=RLB  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 6B
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081159  asrc=SIC LPC=1 dsrc=I2B dst=RLB  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 6C
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081159  asrc=SIC LPC=1 dsrc=I2B dst=RLB  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 6D
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081159  asrc=SIC LPC=1 dsrc=I2B dst=RLB  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 6E
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081159  asrc=SIC LPC=1 dsrc=I2B dst=RLB  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 6F
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081159  asrc=SIC LPC=1 dsrc=I2B dst=RLB  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 70
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081159  asrc=SIC LPC=1 dsrc=I2B dst=RLB  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 71
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081159  asrc=SIC LPC=1 dsrc=I2B dst=RLB  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 72
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081159  asrc=SIC LPC=1 dsrc=I2B dst=RLB  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 73
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081159  asrc=SIC LPC=1 dsrc=I2B dst=RLB  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 74
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081159  asrc=SIC LPC=1 dsrc=I2B dst=RLB  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 75
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081159  asrc=SIC LPC=1 dsrc=I2B dst=RLB  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 76
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081159  asrc=SIC LPC=1 dsrc=I2B dst=RLB  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 77
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081159  asrc=SIC LPC=1 dsrc=I2B dst=RLB  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 78
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081159  asrc=SIC LPC=1 dsrc=I2B dst=RLB  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 79
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081159  asrc=SIC LPC=1 dsrc=I2B dst=RLB  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 7A
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081159  asrc=SIC LPC=1 dsrc=I2B dst=RLB  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 7B
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081159  asrc=SIC LPC=1 dsrc=I2B dst=RLB  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 7C
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081159  asrc=SIC LPC=1 dsrc=I2B dst=RLB  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 7D
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081159  asrc=SIC LPC=1 dsrc=I2B dst=RLB  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 7E
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081159  asrc=SIC LPC=1 dsrc=I2B dst=RLB  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 7F
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081159  asrc=SIC LPC=1 dsrc=I2B dst=RLB  -> CONT
+  state  6  080059  asrc=SIC dsrc=I2B  -> CONT
+  state  7  000000    -> JZ
+opcode 80
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0810DA  asrc=SIC LPC=1 dsrc=IALU alu=0 dst=RLA  -> CONT
+  state  6  08005A  asrc=SIC dsrc=IALU alu=0  -> CONT
+  state  7  000000    -> JZ
+opcode 81
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0850DA  asrc=SIC LPC=1 dsrc=IALU alu=1 dst=RLA  -> CONT
+  state  6  08405A  asrc=SIC dsrc=IALU alu=1  -> CONT
+  state  7  000000    -> JZ
+opcode 82
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0890DA  asrc=SIC LPC=1 dsrc=IALU alu=2 dst=RLA  -> CONT
+  state  6  08805A  asrc=SIC dsrc=IALU alu=2  -> CONT
+  state  7  000000    -> JZ
+opcode 83
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  08D0DA  asrc=SIC LPC=1 dsrc=IALU alu=3 dst=RLA  -> CONT
+  state  6  08C05A  asrc=SIC dsrc=IALU alu=3  -> CONT
+  state  7  000000    -> JZ
+opcode 84
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0910DA  asrc=SIC LPC=1 dsrc=IALU alu=4 dst=RLA  -> CONT
+  state  6  09005A  asrc=SIC dsrc=IALU alu=4  -> CONT
+  state  7  000000    -> JZ
+opcode 85
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0950DA  asrc=SIC LPC=1 dsrc=IALU alu=5 dst=RLA  -> CONT
+  state  6  09405A  asrc=SIC dsrc=IALU alu=5  -> CONT
+  state  7  000000    -> JZ
+opcode 86
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  0990DA  asrc=SIC LPC=1 dsrc=IALU alu=6 dst=RLA  -> CONT
+  state  6  09805A  asrc=SIC dsrc=IALU alu=6  -> CONT
+  state  7  000000    -> JZ
+opcode 87
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  09D0DA  asrc=SIC LPC=1 dsrc=IALU alu=7 dst=RLA  -> CONT
+  state  6  09C05A  asrc=SIC dsrc=IALU alu=7  -> CONT
+  state  7  000000    -> JZ
+opcode 88
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  08125A  asrc=SIC LPC=1 dsrc=IALU alu=0 dst=RLD  -> CONT
+  state  6  08005A  asrc=SIC dsrc=IALU alu=0  -> CONT
+  state  7  000000    -> JZ
+opcode 89
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  08525A  asrc=SIC LPC=1 dsrc=IALU alu=1 dst=RLD  -> CONT
+  state  6  08405A  asrc=SIC dsrc=IALU alu=1  -> CONT
+  state  7  000000    -> JZ
+opcode 8A
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  08925A  asrc=SIC LPC=1 dsrc=IALU alu=2 dst=RLD  -> CONT
+  state  6  08805A  asrc=SIC dsrc=IALU alu=2  -> CONT
+  state  7  000000    -> JZ
+opcode 8B
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  08D25A  asrc=SIC LPC=1 dsrc=IALU alu=3 dst=RLD  -> CONT
+  state  6  08C05A  asrc=SIC dsrc=IALU alu=3  -> CONT
+  state  7  000000    -> JZ
+opcode 8C
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  09125A  asrc=SIC LPC=1 dsrc=IALU alu=4 dst=RLD  -> CONT
+  state  6  09005A  asrc=SIC dsrc=IALU alu=4  -> CONT
+  state  7  000000    -> JZ
+opcode 8D
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  09525A  asrc=SIC LPC=1 dsrc=IALU alu=5 dst=RLD  -> CONT
+  state  6  09405A  asrc=SIC dsrc=IALU alu=5  -> CONT
+  state  7  000000    -> JZ
+opcode 8E
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  09925A  asrc=SIC LPC=1 dsrc=IALU alu=6 dst=RLD  -> CONT
+  state  6  09805A  asrc=SIC dsrc=IALU alu=6  -> CONT
+  state  7  000000    -> JZ
+opcode 8F
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  09D25A  asrc=SIC LPC=1 dsrc=IALU alu=7 dst=RLD  -> CONT
+  state  6  09C05A  asrc=SIC dsrc=IALU alu=7  -> CONT
+  state  7  000000    -> JZ
+opcode 90
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08001B  asrc=SEM dsrc=MER  -> CONT
+  state  9  08009B  asrc=SEM dsrc=MER dst=RLA  -> CONT
+  state 10  08001B  asrc=SEM dsrc=MER  -> CONT
+  state 11  000000    -> JZ
+opcode 91
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08001B  asrc=SEM dsrc=MER  -> CONT
+  state  9  08011B  asrc=SEM dsrc=MER dst=RLB  -> CONT
+  state 10  08001B  asrc=SEM dsrc=MER  -> CONT
+  state 11  000000    -> JZ
+opcode 92
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08001B  asrc=SEM dsrc=MER  -> CONT
+  state  9  08019B  asrc=SEM dsrc=MER dst=RLC  -> CONT
+  state 10  08001B  asrc=SEM dsrc=MER  -> CONT
+  state 11  000000    -> JZ
+opcode 93
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08001B  asrc=SEM dsrc=MER  -> CONT
+  state  9  08021B  asrc=SEM dsrc=MER dst=RLD  -> CONT
+  state 10  08001B  asrc=SEM dsrc=MER  -> CONT
+  state 11  000000    -> JZ
+opcode 94
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  080000    -> CONT
+  state  9  080000    -> CONT
+  state 10  080000    -> CONT
+  state 11  080000    -> CONT
+  state 12  080000    -> CONT
+  state 13  080000    -> CONT
+  state 14  080000    -> CONT
+  state 15  080000    -> CONT
+  state 16  080000    -> CONT
+  state 17  080000    -> CONT
+  state 18  080000    -> CONT
+  state 19  080000    -> CONT
+  state 20  080000    -> CONT
+  state 21  080000    -> CONT
+  state 22  080000    -> CONT
+  state 23  000000    -> JZ
+opcode 95
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  080000    -> CONT
+  state  9  080000    -> CONT
+  state 10  080000    -> CONT
+  state 11  080000    -> CONT
+  state 12  080000    -> CONT
+  state 13  080000    -> CONT
+  state 14  080000    -> CONT
+  state 15  080000    -> CONT
+  state 16  080000    -> CONT
+  state 17  080000    -> CONT
+  state 18  080000    -> CONT
+  state 19  080000    -> CONT
+  state 20  080000    -> CONT
+  state 21  080000    -> CONT
+  state 22  080000    -> CONT
+  state 23  000000    -> JZ
+opcode 96
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  080000    -> CONT
+  state  9  080000    -> CONT
+  state 10  080000    -> CONT
+  state 11  080000    -> CONT
+  state 12  080000    -> CONT
+  state 13  080000    -> CONT
+  state 14  080000    -> CONT
+  state 15  080000    -> CONT
+  state 16  080000    -> CONT
+  state 17  080000    -> CONT
+  state 18  080000    -> CONT
+  state 19  080000    -> CONT
+  state 20  080000    -> CONT
+  state 21  080000    -> CONT
+  state 22  080000    -> CONT
+  state 23  000000    -> JZ
+opcode 97
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  080000    -> CONT
+  state  9  080000    -> CONT
+  state 10  080000    -> CONT
+  state 11  080000    -> CONT
+  state 12  080000    -> CONT
+  state 13  080000    -> CONT
+  state 14  080000    -> CONT
+  state 15  080000    -> CONT
+  state 16  080000    -> CONT
+  state 17  080000    -> CONT
+  state 18  080000    -> CONT
+  state 19  080000    -> CONT
+  state 20  080000    -> CONT
+  state 21  080000    -> CONT
+  state 22  080000    -> CONT
+  state 23  000000    -> JZ
+opcode 98
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  080011  asrc=SEM dsrc=RSA  -> CONT
+  state  9  080611  asrc=SEM dsrc=RSA dst=MEW  -> CONT
+  state 10  080011  asrc=SEM dsrc=RSA  -> CONT
+  state 11  000000    -> JZ
+opcode 99
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  080012  asrc=SEM dsrc=RSB  -> CONT
+  state  9  080612  asrc=SEM dsrc=RSB dst=MEW  -> CONT
+  state 10  080012  asrc=SEM dsrc=RSB  -> CONT
+  state 11  000000    -> JZ
+opcode 9A
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  080013  asrc=SEM dsrc=RSC  -> CONT
+  state  9  080613  asrc=SEM dsrc=RSC dst=MEW  -> CONT
+  state 10  080013  asrc=SEM dsrc=RSC  -> CONT
+  state 11  000000    -> JZ
+opcode 9B
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  080014  asrc=SEM dsrc=RSD  -> CONT
+  state  9  080614  asrc=SEM dsrc=RSD dst=MEW  -> CONT
+  state 10  080014  asrc=SEM dsrc=RSD  -> CONT
+  state 11  000000    -> JZ
+opcode 9C
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  080000    -> CONT
+  state  9  080000    -> CONT
+  state 10  080000    -> CONT
+  state 11  080000    -> CONT
+  state 12  080000    -> CONT
+  state 13  080000    -> CONT
+  state 14  080000    -> CONT
+  state 15  080000    -> CONT
+  state 16  080000    -> CONT
+  state 17  080000    -> CONT
+  state 18  080000    -> CONT
+  state 19  080000    -> CONT
+  state 20  080000    -> CONT
+  state 21  080000    -> CONT
+  state 22  080000    -> CONT
+  state 23  000000    -> JZ
+opcode 9D
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  080000    -> CONT
+  state  9  080000    -> CONT
+  state 10  080000    -> CONT
+  state 11  080000    -> CONT
+  state 12  080000    -> CONT
+  state 13  080000    -> CONT
+  state 14  080000    -> CONT
+  state 15  080000    -> CONT
+  state 16  080000    -> CONT
+  state 17  080000    -> CONT
+  state 18  080000    -> CONT
+  state 19  080000    -> CONT
+  state 20  080000    -> CONT
+  state 21  080000    -> CONT
+  state 22  080000    -> CONT
+  state 23  000000    -> JZ
+opcode 9E
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  080000    -> CONT
+  state  9  080000    -> CONT
+  state 10  080000    -> CONT
+  state 11  080000    -> CONT
+  state 12  080000    -> CONT
+  state 13  080000    -> CONT
+  state 14  080000    -> CONT
+  state 15  080000    -> CONT
+  state 16  080000    -> CONT
+  state 17  080000    -> CONT
+  state 18  080000    -> CONT
+  state 19  080000    -> CONT
+  state 20  080000    -> CONT
+  state 21  080000    -> CONT
+  state 22  080000    -> CONT
+  state 23  000000    -> JZ
+opcode 9F
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  080000    -> CONT
+  state  9  080000    -> CONT
+  state 10  080000    -> CONT
+  state 11  080000    -> CONT
+  state 12  080000    -> CONT
+  state 13  080000    -> CONT
+  state 14  080000    -> CONT
+  state 15  080000    -> CONT
+  state 16  080000    -> CONT
+  state 17  080000    -> CONT
+  state 18  080000    -> CONT
+  state 19  080000    -> CONT
+  state 20  080000    -> CONT
+  state 21  080000    -> CONT
+  state 22  080000    -> CONT
+  state 23  000000    -> JZ
+opcode A0
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  080810  asrc=SEM LXY=1  -> CONT
+  state  9  000010  asrc=SEM  -> JZ
+opcode A1
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  080820  asrc=SXY LXY=1  -> CONT
+  state  9  000020  asrc=SXY  -> JZ
+opcode A2
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  080830  asrc=SEJ LXY=1  -> CONT
+  state  9  000030  asrc=SEJ  -> JZ
+opcode A3
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  080860  asrc=SWA LXY=1  -> CONT
+  state  9  000060  asrc=SWA  -> JZ
+opcode A4
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  081010  asrc=SEM LPC=1  -> CONT
+  state  9  000010  asrc=SEM  -> JZ
+opcode A5
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  081020  asrc=SXY LPC=1  -> CONT
+  state  9  000020  asrc=SXY  -> JZ
+opcode A6
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  081030  asrc=SEJ LPC=1  -> CONT
+  state  9  000030  asrc=SEJ  -> JZ
+opcode A7
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  081060  asrc=SWA LPC=1  -> CONT
+  state  9  000060  asrc=SWA  -> JZ
+opcode A8
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  080000    -> CONT
+  state  9  080000    -> CONT
+  state 10  080000    -> CONT
+  state 11  080000    -> CONT
+  state 12  080000    -> CONT
+  state 13  080000    -> CONT
+  state 14  080000    -> CONT
+  state 15  080000    -> CONT
+  state 16  080000    -> CONT
+  state 17  080000    -> CONT
+  state 18  080000    -> CONT
+  state 19  080000    -> CONT
+  state 20  080000    -> CONT
+  state 21  080000    -> CONT
+  state 22  080000    -> CONT
+  state 23  000000    -> JZ
+opcode A9
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  080000    -> CONT
+  state  9  080000    -> CONT
+  state 10  080000    -> CONT
+  state 11  080000    -> CONT
+  state 12  080000    -> CONT
+  state 13  080000    -> CONT
+  state 14  080000    -> CONT
+  state 15  080000    -> CONT
+  state 16  080000    -> CONT
+  state 17  080000    -> CONT
+  state 18  080000    -> CONT
+  state 19  080000    -> CONT
+  state 20  080000    -> CONT
+  state 21  080000    -> CONT
+  state 22  080000    -> CONT
+  state 23  000000    -> JZ
+opcode AA
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  080000    -> CONT
+  state  9  080000    -> CONT
+  state 10  080000    -> CONT
+  state 11  080000    -> CONT
+  state 12  080000    -> CONT
+  state 13  080000    -> CONT
+  state 14  080000    -> CONT
+  state 15  080000    -> CONT
+  state 16  080000    -> CONT
+  state 17  080000    -> CONT
+  state 18  080000    -> CONT
+  state 19  080000    -> CONT
+  state 20  080000    -> CONT
+  state 21  080000    -> CONT
+  state 22  080000    -> CONT
+  state 23  000000    -> JZ
+opcode AB
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  080000    -> CONT
+  state  9  080000    -> CONT
+  state 10  080000    -> CONT
+  state 11  080000    -> CONT
+  state 12  080000    -> CONT
+  state 13  080000    -> CONT
+  state 14  080000    -> CONT
+  state 15  080000    -> CONT
+  state 16  080000    -> CONT
+  state 17  080000    -> CONT
+  state 18  080000    -> CONT
+  state 19  080000    -> CONT
+  state 20  080000    -> CONT
+  state 21  080000    -> CONT
+  state 22  080000    -> CONT
+  state 23  000000    -> JZ
+opcode AC
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08008C  dsrc=SWD dst=RLA  -> CONT
+  state  9  00000C  dsrc=SWD  -> JZ
+opcode AD
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08020C  dsrc=SWD dst=RLD  -> CONT
+  state  9  00000C  dsrc=SWD  -> JZ
+opcode AE
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  080000    -> CONT
+  state  9  020000  halt=1  -> JZ
+opcode AF
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  081060  asrc=SWA LPC=1  -> CONT
+  state  9  020060  asrc=SWA halt=1  -> JZ
+opcode B0
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  082020  asrc=SXY LIC=1  -> CONT
+  state  9  080020  asrc=SXY  -> CONT
+  state 10  080000    -> CONT
+  state 11  080850  asrc=SIC LXY=1  -> CONT
+  state 12  080050  asrc=SIC  -> CONT
+  state 13  000000    -> JZ
+opcode B1
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  080000    -> CONT
+  state  9  080000    -> CONT
+  state 10  080000    -> CONT
+  state 11  080000    -> CONT
+  state 12  080000    -> CONT
+  state 13  080000    -> CONT
+  state 14  080000    -> CONT
+  state 15  080000    -> CONT
+  state 16  080000    -> CONT
+  state 17  080000    -> CONT
+  state 18  080000    -> CONT
+  state 19  080000    -> CONT
+  state 20  080000    -> CONT
+  state 21  080000    -> CONT
+  state 22  080000    -> CONT
+  state 23  000000    -> JZ
+opcode B2
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  080000    -> CONT
+  state  9  080000    -> CONT
+  state 10  080000    -> CONT
+  state 11  080000    -> CONT
+  state 12  080000    -> CONT
+  state 13  080000    -> CONT
+  state 14  080000    -> CONT
+  state 15  080000    -> CONT
+  state 16  080000    -> CONT
+  state 17  080000    -> CONT
+  state 18  080000    -> CONT
+  state 19  080000    -> CONT
+  state 20  080000    -> CONT
+  state 21  080000    -> CONT
+  state 22  080000    -> CONT
+  state 23  000000    -> JZ
+opcode B3
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  080000    -> CONT
+  state  9  080000    -> CONT
+  state 10  080000    -> CONT
+  state 11  080000    -> CONT
+  state 12  080000    -> CONT
+  state 13  080000    -> CONT
+  state 14  080000    -> CONT
+  state 15  080000    -> CONT
+  state 16  080000    -> CONT
+  state 17  080000    -> CONT
+  state 18  080000    -> CONT
+  state 19  080000    -> CONT
+  state 20  080000    -> CONT
+  state 21  080000    -> CONT
+  state 22  080000    -> CONT
+  state 23  000000    -> JZ
+opcode B4
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  080000    -> CONT
+  state  9  080000    -> CONT
+  state 10  080000    -> CONT
+  state 11  080000    -> CONT
+  state 12  080000    -> CONT
+  state 13  080000    -> CONT
+  state 14  080000    -> CONT
+  state 15  080000    -> CONT
+  state 16  080000    -> CONT
+  state 17  080000    -> CONT
+  state 18  080000    -> CONT
+  state 19  080000    -> CONT
+  state 20  080000    -> CONT
+  state 21  080000    -> CONT
+  state 22  080000    -> CONT
+  state 23  000000    -> JZ
+opcode B5
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  080000    -> CONT
+  state  9  080000    -> CONT
+  state 10  080000    -> CONT
+  state 11  080000    -> CONT
+  state 12  080000    -> CONT
+  state 13  080000    -> CONT
+  state 14  080000    -> CONT
+  state 15  080000    -> CONT
+  state 16  080000    -> CONT
+  state 17  080000    -> CONT
+  state 18  080000    -> CONT
+  state 19  080000    -> CONT
+  state 20  080000    -> CONT
+  state 21  080000    -> CONT
+  state 22  080000    -> CONT
+  state 23  000000    -> JZ
+opcode B6
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  080000    -> CONT
+  state  9  080000    -> CONT
+  state 10  080000    -> CONT
+  state 11  080000    -> CONT
+  state 12  080000    -> CONT
+  state 13  080000    -> CONT
+  state 14  080000    -> CONT
+  state 15  080000    -> CONT
+  state 16  080000    -> CONT
+  state 17  080000    -> CONT
+  state 18  080000    -> CONT
+  state 19  080000    -> CONT
+  state 20  080000    -> CONT
+  state 21  080000    -> CONT
+  state 22  080000    -> CONT
+  state 23  000000    -> JZ
+opcode B7
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  080000    -> CONT
+  state  9  080000    -> CONT
+  state 10  080000    -> CONT
+  state 11  080000    -> CONT
+  state 12  080000    -> CONT
+  state 13  080000    -> CONT
+  state 14  080000    -> CONT
+  state 15  080000    -> CONT
+  state 16  080000    -> CONT
+  state 17  080000    -> CONT
+  state 18  080000    -> CONT
+  state 19  080000    -> CONT
+  state 20  080000    -> CONT
+  state 21  080000    -> CONT
+  state 22  080000    -> CONT
+  state 23  000000    -> JZ
+opcode B8
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  080000    -> CONT
+  state  9  080000    -> CONT
+  state 10  080000    -> CONT
+  state 11  080000    -> CONT
+  state 12  080000    -> CONT
+  state 13  080000    -> CONT
+  state 14  080000    -> CONT
+  state 15  080000    -> CONT
+  state 16  080000    -> CONT
+  state 17  080000    -> CONT
+  state 18  080000    -> CONT
+  state 19  080000    -> CONT
+  state 20  080000    -> CONT
+  state 21  080000    -> CONT
+  state 22  080000    -> CONT
+  state 23  000000    -> JZ
+opcode B9
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  080000    -> CONT
+  state  9  080000    -> CONT
+  state 10  080000    -> CONT
+  state 11  080000    -> CONT
+  state 12  080000    -> CONT
+  state 13  080000    -> CONT
+  state 14  080000    -> CONT
+  state 15  080000    -> CONT
+  state 16  080000    -> CONT
+  state 17  080000    -> CONT
+  state 18  080000    -> CONT
+  state 19  080000    -> CONT
+  state 20  080000    -> CONT
+  state 21  080000    -> CONT
+  state 22  080000    -> CONT
+  state 23  000000    -> JZ
+opcode BA
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  080000    -> CONT
+  state  9  080000    -> CONT
+  state 10  080000    -> CONT
+  state 11  080000    -> CONT
+  state 12  080000    -> CONT
+  state 13  080000    -> CONT
+  state 14  080000    -> CONT
+  state 15  080000    -> CONT
+  state 16  080000    -> CONT
+  state 17  080000    -> CONT
+  state 18  080000    -> CONT
+  state 19  080000    -> CONT
+  state 20  080000    -> CONT
+  state 21  080000    -> CONT
+  state 22  080000    -> CONT
+  state 23  000000    -> JZ
+opcode BB
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  080000    -> CONT
+  state  9  080000    -> CONT
+  state 10  080000    -> CONT
+  state 11  080000    -> CONT
+  state 12  080000    -> CONT
+  state 13  080000    -> CONT
+  state 14  080000    -> CONT
+  state 15  080000    -> CONT
+  state 16  080000    -> CONT
+  state 17  080000    -> CONT
+  state 18  080000    -> CONT
+  state 19  080000    -> CONT
+  state 20  080000    -> CONT
+  state 21  080000    -> CONT
+  state 22  080000    -> CONT
+  state 23  000000    -> JZ
+opcode BC
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  080000    -> CONT
+  state  9  080000    -> CONT
+  state 10  080000    -> CONT
+  state 11  080000    -> CONT
+  state 12  080000    -> CONT
+  state 13  080000    -> CONT
+  state 14  080000    -> CONT
+  state 15  080000    -> CONT
+  state 16  080000    -> CONT
+  state 17  080000    -> CONT
+  state 18  080000    -> CONT
+  state 19  080000    -> CONT
+  state 20  080000    -> CONT
+  state 21  080000    -> CONT
+  state 22  080000    -> CONT
+  state 23  000000    -> JZ
+opcode BD
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  080000    -> CONT
+  state  9  080000    -> CONT
+  state 10  080000    -> CONT
+  state 11  080000    -> CONT
+  state 12  080000    -> CONT
+  state 13  080000    -> CONT
+  state 14  080000    -> CONT
+  state 15  080000    -> CONT
+  state 16  080000    -> CONT
+  state 17  080000    -> CONT
+  state 18  080000    -> CONT
+  state 19  080000    -> CONT
+  state 20  080000    -> CONT
+  state 21  080000    -> CONT
+  state 22  080000    -> CONT
+  state 23  000000    -> JZ
+opcode BE
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  080000    -> CONT
+  state  9  080000    -> CONT
+  state 10  080000    -> CONT
+  state 11  080000    -> CONT
+  state 12  080000    -> CONT
+  state 13  080000    -> CONT
+  state 14  080000    -> CONT
+  state 15  080000    -> CONT
+  state 16  080000    -> CONT
+  state 17  080000    -> CONT
+  state 18  080000    -> CONT
+  state 19  080000    -> CONT
+  state 20  080000    -> CONT
+  state 21  080000    -> CONT
+  state 22  080000    -> CONT
+  state 23  000000    -> JZ
+opcode BF
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  080000    -> CONT
+  state  9  080000    -> CONT
+  state 10  080000    -> CONT
+  state 11  080000    -> CONT
+  state 12  080000    -> CONT
+  state 13  080000    -> CONT
+  state 14  080000    -> CONT
+  state 15  080000    -> CONT
+  state 16  080000    -> CONT
+  state 17  080000    -> CONT
+  state 18  080000    -> CONT
+  state 19  080000    -> CONT
+  state 20  080000    -> CONT
+  state 21  080000    -> CONT
+  state 22  080000    -> CONT
+  state 23  000000    -> JZ
+opcode C0
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0822CB  asrc=SPC dsrc=MER dst=LM1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08234B  asrc=SPC dsrc=MER dst=LM2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081050  asrc=SIC LPC=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  040000  cond=0  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode C1
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0822CB  asrc=SPC dsrc=MER dst=LM1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08234B  asrc=SPC dsrc=MER dst=LM2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081850  asrc=SIC LPC=1 LXY=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  040000  cond=0  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode C2
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0822CB  asrc=SPC dsrc=MER dst=LM1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08234B  asrc=SPC dsrc=MER dst=LM2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081050  asrc=SIC LPC=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  140000  cond=1  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode C3
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0822CB  asrc=SPC dsrc=MER dst=LM1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08234B  asrc=SPC dsrc=MER dst=LM2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081850  asrc=SIC LPC=1 LXY=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  140000  cond=1  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode C4
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0822CB  asrc=SPC dsrc=MER dst=LM1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08234B  asrc=SPC dsrc=MER dst=LM2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081050  asrc=SIC LPC=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  240000  cond=2  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode C5
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0822CB  asrc=SPC dsrc=MER dst=LM1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08234B  asrc=SPC dsrc=MER dst=LM2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081850  asrc=SIC LPC=1 LXY=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  240000  cond=2  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode C6
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0822CB  asrc=SPC dsrc=MER dst=LM1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08234B  asrc=SPC dsrc=MER dst=LM2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081050  asrc=SIC LPC=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  340000  cond=3  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode C7
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0822CB  asrc=SPC dsrc=MER dst=LM1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08234B  asrc=SPC dsrc=MER dst=LM2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081850  asrc=SIC LPC=1 LXY=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  340000  cond=3  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode C8
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0822CB  asrc=SPC dsrc=MER dst=LM1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08234B  asrc=SPC dsrc=MER dst=LM2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081050  asrc=SIC LPC=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  440000  cond=4  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode C9
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0822CB  asrc=SPC dsrc=MER dst=LM1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08234B  asrc=SPC dsrc=MER dst=LM2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081850  asrc=SIC LPC=1 LXY=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  440000  cond=4  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode CA
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0822CB  asrc=SPC dsrc=MER dst=LM1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08234B  asrc=SPC dsrc=MER dst=LM2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081050  asrc=SIC LPC=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  540000  cond=5  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode CB
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0822CB  asrc=SPC dsrc=MER dst=LM1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08234B  asrc=SPC dsrc=MER dst=LM2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081850  asrc=SIC LPC=1 LXY=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  540000  cond=5  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode CC
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0822CB  asrc=SPC dsrc=MER dst=LM1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08234B  asrc=SPC dsrc=MER dst=LM2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081050  asrc=SIC LPC=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  640000  cond=6  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode CD
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0822CB  asrc=SPC dsrc=MER dst=LM1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08234B  asrc=SPC dsrc=MER dst=LM2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081850  asrc=SIC LPC=1 LXY=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  640000  cond=6  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode CE
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0822CB  asrc=SPC dsrc=MER dst=LM1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08234B  asrc=SPC dsrc=MER dst=LM2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081050  asrc=SIC LPC=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  740000  cond=7  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode CF
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0822CB  asrc=SPC dsrc=MER dst=LM1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08234B  asrc=SPC dsrc=MER dst=LM2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081850  asrc=SIC LPC=1 LXY=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  740000  cond=7  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode D0
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0822CB  asrc=SPC dsrc=MER dst=LM1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08234B  asrc=SPC dsrc=MER dst=LM2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081050  asrc=SIC LPC=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  840000  cond=8  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode D1
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0822CB  asrc=SPC dsrc=MER dst=LM1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08234B  asrc=SPC dsrc=MER dst=LM2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081850  asrc=SIC LPC=1 LXY=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  840000  cond=8  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode D2
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0822CB  asrc=SPC dsrc=MER dst=LM1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08234B  asrc=SPC dsrc=MER dst=LM2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081050  asrc=SIC LPC=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  940000  cond=9  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode D3
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0822CB  asrc=SPC dsrc=MER dst=LM1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08234B  asrc=SPC dsrc=MER dst=LM2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081850  asrc=SIC LPC=1 LXY=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  940000  cond=9  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode D4
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0822CB  asrc=SPC dsrc=MER dst=LM1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08234B  asrc=SPC dsrc=MER dst=LM2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081050  asrc=SIC LPC=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  A40000  cond=10  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode D5
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0822CB  asrc=SPC dsrc=MER dst=LM1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08234B  asrc=SPC dsrc=MER dst=LM2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081850  asrc=SIC LPC=1 LXY=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  A40000  cond=10  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode D6
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0822CB  asrc=SPC dsrc=MER dst=LM1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08234B  asrc=SPC dsrc=MER dst=LM2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081050  asrc=SIC LPC=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  B40000  cond=11  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode D7
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0822CB  asrc=SPC dsrc=MER dst=LM1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08234B  asrc=SPC dsrc=MER dst=LM2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081850  asrc=SIC LPC=1 LXY=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  B40000  cond=11  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode D8
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0822CB  asrc=SPC dsrc=MER dst=LM1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08234B  asrc=SPC dsrc=MER dst=LM2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081050  asrc=SIC LPC=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  C40000  cond=12  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode D9
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0822CB  asrc=SPC dsrc=MER dst=LM1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08234B  asrc=SPC dsrc=MER dst=LM2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081850  asrc=SIC LPC=1 LXY=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  C40000  cond=12  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode DA
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0822CB  asrc=SPC dsrc=MER dst=LM1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08234B  asrc=SPC dsrc=MER dst=LM2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081050  asrc=SIC LPC=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  D40000  cond=13  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode DB
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0822CB  asrc=SPC dsrc=MER dst=LM1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08234B  asrc=SPC dsrc=MER dst=LM2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081850  asrc=SIC LPC=1 LXY=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  D40000  cond=13  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode DC
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0822CB  asrc=SPC dsrc=MER dst=LM1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08234B  asrc=SPC dsrc=MER dst=LM2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081050  asrc=SIC LPC=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  E40000  cond=14  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode DD
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0822CB  asrc=SPC dsrc=MER dst=LM1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08234B  asrc=SPC dsrc=MER dst=LM2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081850  asrc=SIC LPC=1 LXY=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  E40000  cond=14  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode DE
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0822CB  asrc=SPC dsrc=MER dst=LM1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08234B  asrc=SPC dsrc=MER dst=LM2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081050  asrc=SIC LPC=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  F40000  cond=15  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode DF
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0822CB  asrc=SPC dsrc=MER dst=LM1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08234B  asrc=SPC dsrc=MER dst=LM2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081850  asrc=SIC LPC=1 LXY=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  F40000  cond=15  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode E0
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0824CB  asrc=SPC dsrc=MER dst=LJ1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08254B  asrc=SPC dsrc=MER dst=LJ2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081050  asrc=SIC LPC=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  040000  cond=0  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode E1
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0824CB  asrc=SPC dsrc=MER dst=LJ1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08254B  asrc=SPC dsrc=MER dst=LJ2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081850  asrc=SIC LPC=1 LXY=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  040000  cond=0  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode E2
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0824CB  asrc=SPC dsrc=MER dst=LJ1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08254B  asrc=SPC dsrc=MER dst=LJ2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081050  asrc=SIC LPC=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  140000  cond=1  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode E3
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0824CB  asrc=SPC dsrc=MER dst=LJ1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08254B  asrc=SPC dsrc=MER dst=LJ2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081850  asrc=SIC LPC=1 LXY=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  140000  cond=1  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode E4
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0824CB  asrc=SPC dsrc=MER dst=LJ1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08254B  asrc=SPC dsrc=MER dst=LJ2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081050  asrc=SIC LPC=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  240000  cond=2  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode E5
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0824CB  asrc=SPC dsrc=MER dst=LJ1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08254B  asrc=SPC dsrc=MER dst=LJ2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081850  asrc=SIC LPC=1 LXY=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  240000  cond=2  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode E6
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0824CB  asrc=SPC dsrc=MER dst=LJ1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08254B  asrc=SPC dsrc=MER dst=LJ2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081050  asrc=SIC LPC=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  340000  cond=3  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode E7
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0824CB  asrc=SPC dsrc=MER dst=LJ1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08254B  asrc=SPC dsrc=MER dst=LJ2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081850  asrc=SIC LPC=1 LXY=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  340000  cond=3  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode E8
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0824CB  asrc=SPC dsrc=MER dst=LJ1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08254B  asrc=SPC dsrc=MER dst=LJ2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081050  asrc=SIC LPC=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  440000  cond=4  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode E9
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0824CB  asrc=SPC dsrc=MER dst=LJ1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08254B  asrc=SPC dsrc=MER dst=LJ2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081850  asrc=SIC LPC=1 LXY=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  440000  cond=4  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode EA
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0824CB  asrc=SPC dsrc=MER dst=LJ1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08254B  asrc=SPC dsrc=MER dst=LJ2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081050  asrc=SIC LPC=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  540000  cond=5  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode EB
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0824CB  asrc=SPC dsrc=MER dst=LJ1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08254B  asrc=SPC dsrc=MER dst=LJ2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081850  asrc=SIC LPC=1 LXY=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  540000  cond=5  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode EC
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0824CB  asrc=SPC dsrc=MER dst=LJ1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08254B  asrc=SPC dsrc=MER dst=LJ2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081050  asrc=SIC LPC=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  640000  cond=6  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode ED
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0824CB  asrc=SPC dsrc=MER dst=LJ1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08254B  asrc=SPC dsrc=MER dst=LJ2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081850  asrc=SIC LPC=1 LXY=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  640000  cond=6  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode EE
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0824CB  asrc=SPC dsrc=MER dst=LJ1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08254B  asrc=SPC dsrc=MER dst=LJ2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081050  asrc=SIC LPC=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  740000  cond=7  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode EF
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0824CB  asrc=SPC dsrc=MER dst=LJ1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08254B  asrc=SPC dsrc=MER dst=LJ2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081850  asrc=SIC LPC=1 LXY=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  740000  cond=7  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode F0
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0824CB  asrc=SPC dsrc=MER dst=LJ1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08254B  asrc=SPC dsrc=MER dst=LJ2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081050  asrc=SIC LPC=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  840000  cond=8  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode F1
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0824CB  asrc=SPC dsrc=MER dst=LJ1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08254B  asrc=SPC dsrc=MER dst=LJ2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081850  asrc=SIC LPC=1 LXY=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  840000  cond=8  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode F2
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0824CB  asrc=SPC dsrc=MER dst=LJ1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08254B  asrc=SPC dsrc=MER dst=LJ2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081050  asrc=SIC LPC=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  940000  cond=9  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode F3
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0824CB  asrc=SPC dsrc=MER dst=LJ1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08254B  asrc=SPC dsrc=MER dst=LJ2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081850  asrc=SIC LPC=1 LXY=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  940000  cond=9  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode F4
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0824CB  asrc=SPC dsrc=MER dst=LJ1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08254B  asrc=SPC dsrc=MER dst=LJ2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081050  asrc=SIC LPC=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  A40000  cond=10  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode F5
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0824CB  asrc=SPC dsrc=MER dst=LJ1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08254B  asrc=SPC dsrc=MER dst=LJ2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081850  asrc=SIC LPC=1 LXY=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  A40000  cond=10  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode F6
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0824CB  asrc=SPC dsrc=MER dst=LJ1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08254B  asrc=SPC dsrc=MER dst=LJ2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081050  asrc=SIC LPC=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  B40000  cond=11  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode F7
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0824CB  asrc=SPC dsrc=MER dst=LJ1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08254B  asrc=SPC dsrc=MER dst=LJ2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081850  asrc=SIC LPC=1 LXY=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  B40000  cond=11  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode F8
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0824CB  asrc=SPC dsrc=MER dst=LJ1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08254B  asrc=SPC dsrc=MER dst=LJ2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081050  asrc=SIC LPC=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  C40000  cond=12  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode F9
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0824CB  asrc=SPC dsrc=MER dst=LJ1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08254B  asrc=SPC dsrc=MER dst=LJ2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081850  asrc=SIC LPC=1 LXY=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  C40000  cond=12  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode FA
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0824CB  asrc=SPC dsrc=MER dst=LJ1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08254B  asrc=SPC dsrc=MER dst=LJ2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081050  asrc=SIC LPC=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  D40000  cond=13  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode FB
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0824CB  asrc=SPC dsrc=MER dst=LJ1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08254B  asrc=SPC dsrc=MER dst=LJ2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081850  asrc=SIC LPC=1 LXY=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  D40000  cond=13  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode FC
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0824CB  asrc=SPC dsrc=MER dst=LJ1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08254B  asrc=SPC dsrc=MER dst=LJ2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081050  asrc=SIC LPC=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  E40000  cond=14  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode FD
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0824CB  asrc=SPC dsrc=MER dst=LJ1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08254B  asrc=SPC dsrc=MER dst=LJ2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081850  asrc=SIC LPC=1 LXY=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  E40000  cond=14  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode FE
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0824CB  asrc=SPC dsrc=MER dst=LJ1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08254B  asrc=SPC dsrc=MER dst=LJ2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081050  asrc=SIC LPC=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  F40000  cond=15  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
+opcode FF
+  state  0  080000    -> CONT
+  state  1  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  2  0805CB  asrc=SPC dsrc=MER dst=LIN  -> CONT
+  state  3  08204B  asrc=SPC dsrc=MER LIC=1  -> CONT
+  state  4  080000    -> CONT
+  state  5  081050  asrc=SIC LPC=1  -> CONT
+  state  6  080050  asrc=SIC  -> CONT
+  state  7  080000    -> CONT
+  state  8  08004B  asrc=SPC dsrc=MER  -> CONT
+  state  9  0824CB  asrc=SPC dsrc=MER dst=LJ1 LIC=1  -> CONT
+  state 10  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 11  080000    -> CONT
+  state 12  081050  asrc=SIC LPC=1  -> CONT
+  state 13  080050  asrc=SIC  -> CONT
+  state 14  080000    -> CONT
+  state 15  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 16  08254B  asrc=SPC dsrc=MER dst=LJ2 LIC=1  -> CONT
+  state 17  08004B  asrc=SPC dsrc=MER  -> CONT
+  state 18  080000    -> CONT
+  state 19  081850  asrc=SIC LPC=1 LXY=1  -> CONT
+  state 20  080050  asrc=SIC  -> CONT
+  state 21  F40000  cond=15  -> CJP
+  state 22  081030  asrc=SEJ LPC=1  -> CONT
+  state 23  000030  asrc=SEJ  -> JZ
+  state 24  080030  asrc=SEJ  -> CONT
+  state 25  000030  asrc=SEJ  -> JZ
