@@ -1,0 +1,101 @@
+{
+	"name": "minized-adapter",
+	"uuid": "cab3f4244c0b4679a72fbc37a408c76b",
+	"displayName": "MiniZed_Adapter (relay computer)",
+	"description": "Draws the MiniZed_Adapter schematic and places its PCB.",
+	"version": "0.2.8",
+	"publisher": "Relay computer project",
+	"engines": {
+		"eda": "^4.0.0"
+	},
+	"license": "Apache-2.0",
+	"repository": {
+		"type": "extension-store",
+		"url": ""
+	},
+	"categories": "Other",
+	"keywords": [
+		"Tool"
+	],
+	"images": {
+		"logo": "./images/logo.png"
+	},
+	"homepage": "",
+	"bugs": "",
+	"activationEvents": {},
+	"entry": "./dist/index",
+	"dependentExtensions": {},
+	"headerMenus": {
+		"sch": [
+			{
+				"id": "mzMenu",
+				"title": "MiniZed",
+				"menuItems": [
+					{
+						"id": "mzProbe",
+						"title": "M1. Probe the parts (changes nothing)",
+						"registerFn": "mzProbe"
+					},
+					{
+						"id": "mzDraw",
+						"title": "M2. Draw the schematic on this EMPTY page",
+						"registerFn": "mzDraw"
+					}
+				]
+			}
+		],
+		"pcb": [
+			{
+				"id": "mzPcbMenu",
+				"title": "MiniZed",
+				"menuItems": [
+					{
+						"id": "mzPlaceCheck",
+						"title": "M3. Check that every part fits (changes nothing)",
+						"registerFn": "mzPlaceCheck"
+					},
+					{
+						"id": "mzPlace",
+						"title": "M4. Outline, holes, parts, text (one Ctrl+Z)",
+						"registerFn": "mzPlace"
+					},
+					{
+						"id": "mzRules",
+						"title": "M5. Net classes for +5V, GND, 3V3 (no colours)",
+						"registerFn": "mzRules"
+					},
+					{
+						"id": "mzRoute",
+						"title": "M6. Route: tracks, vias, copper areas (one Ctrl+Z)",
+						"registerFn": "mzRoute"
+					},
+					{
+						"id": "mzDrc",
+						"title": "M7. Check the design rules (changes nothing)",
+						"registerFn": "mzDrc"
+					},
+					{
+						"id": "mzRepair",
+						"title": "M8. Repair missing or loose tracks and vias (one Ctrl+Z)",
+						"registerFn": "mzRepair"
+					},
+					{
+						"id": "mzSilkProbe",
+						"title": "M9. LED outlines: look (changes nothing)",
+						"registerFn": "mzSilkProbe"
+					},
+					{
+						"id": "mzSilkOff",
+						"title": "M10. Take the outlines and names of the LEDs off",
+						"registerFn": "mzSilkOff"
+					},
+					{
+						"id": "mzSilkOn",
+						"title": "M11. Put them back",
+						"registerFn": "mzSilkOn"
+					}
+				]
+			}
+		]
+	}
+}
